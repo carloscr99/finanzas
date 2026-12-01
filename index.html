@@ -661,7 +661,12 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
  .metric-value{font-size:clamp(23px,2.35vw,31px);letter-spacing:-.025em;overflow-wrap:anywhere}
  #page-dashboard.active{display:grid;gap:16px}
  #page-dashboard > :is(.page-head,.summary-grid,.section-gap){margin-block:0}
- #page-dashboard .page-head{align-items:center}
+ /* Una fila común para título, privacidad, nube y periodo; descripción en la segunda. */
+ #page-dashboard .page-head{display:grid;grid-template-columns:minmax(0,1fr) max-content;grid-template-rows:auto auto;gap:4px 16px;align-items:center}
+ #page-dashboard .dashboard-heading{display:grid;grid-column:1;grid-row:1/span 2;grid-template-rows:auto auto;grid-template-rows:subgrid;row-gap:4px}
+ #page-dashboard .dashboard-heading-top h1{margin-block:0}
+ #page-dashboard .dashboard-period{grid-column:2;grid-row:1}
+ #page-dashboard .dashboard-period summary{min-height:44px}
  .dashboard-period-fields{
    position:absolute;z-index:5;inset:calc(100% + 8px) 0 auto auto;width:min(320px,calc(100vw - 32px));
  }
