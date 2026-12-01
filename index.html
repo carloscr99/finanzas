@@ -1415,11 +1415,11 @@ let written={main:null,years:new Map()}; // JSON de lo último escrito o leído 
 const pendingRemoteSaves=new Set();
 let remoteSaveFailed=false,saveNotificationsEnabled=false,syncConflict=false,waitingForConnection=false;
 let recoveryWarningShown=false;
-function updateSaveNotification(){
+function updateSaveNotification(successText="Guardado en Firebase"){
  if(!saveNotificationsEnabled)return;
  if(remoteSaveFailed)toast("Error al guardar",true);
  else if(remoteSaveTimer||pendingRemoteSaves.size)toast(waitingForConnection||navigator.onLine===false?"Pendiente de conexión":"Guardando…",true);
- else{toast("Guardado");saveNotificationsEnabled=false}
+ else{toast(successText);saveNotificationsEnabled=false}
 }
 function trackRemoteSave(operation,onSuccess){
  const ref=userDocRef,token={};
@@ -1568,7 +1568,7 @@ function flushRemoteSave(){
  const changedYears=legacy?[]:[...new Set([...base.years.keys(),...split.years.keys()])].filter(y=>!sameSyncValue(syncContent(base.years.has(y)?JSON.parse(base.years.get(y)):undefined),split.years.get(y)));
  if(!mainChanged&&!changedYears.length){
    recoveryEntry(uid,entry=>{if(entry.pending&&sameSyncValue(entry.pending.state,local))entry.pending=null}).catch(recoveryWarning);
-   updateSaveNotification();return;
+   updateSaveNotification("Sin cambios pendientes");return;
  }
  waitingForConnection=false;
  const draft={id:uuid(),state:local,base:{main:base.main,years:[...base.years]},legacyWrites:legacy,at:new Date().toISOString()};

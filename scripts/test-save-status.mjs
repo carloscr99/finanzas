@@ -96,31 +96,31 @@ await test('Los cambios nuevos en otra cuenta no bloquean la edición de un nomb
 });
 await test('Los envíos se serializan y Guardado espera el último',async()=>{
  const a=app();a.context.state.meta.flag=1;await a.save();a.context.state.meta.flag=2;await a.save();assert.equal(a.operations.length,1);
- await a.ack(0);assert.equal(a.operations.length,2);assert.equal(a.toast.textContent,'Guardando…');await a.ack(1);assert.equal(a.toast.textContent,'Guardado');assert.equal(a.server.get('account').meta.flag,2);
+ await a.ack(0);assert.equal(a.operations.length,2);assert.equal(a.toast.textContent,'Guardando…');await a.ack(1);assert.equal(a.toast.textContent,'Guardado en Firebase');assert.equal(a.server.get('account').meta.flag,2);
 });
 await test('Los guardados automáticos no muestran avisos al abrir',async()=>{
  const a=app();a.context.state.meta.flag=1;await a.save(false);assert.equal(a.toast.hidden,true);await a.ack();assert.equal(a.toast.hidden,true);
 });
 await test('No hay Guardado antes de la confirmación ni una copia perdida al cerrar',async()=>{
  const a=app();a.context.state.meta.flag=1;await a.save();a.run('toast("Movimiento guardado")');assert.equal(a.toast.textContent,'Guardando…');assert.equal(a.backups.get('u').pending.state.meta.flag,1);
- await a.ack();assert.equal(a.toast.textContent,'Guardado');assert.equal(a.backups.get('u').pending,null);assert.equal(a.backups.get('u').confirmed.length,1);
+ await a.ack();assert.equal(a.toast.textContent,'Guardado en Firebase');assert.equal(a.backups.get('u').pending,null);assert.equal(a.backups.get('u').confirmed.length,1);
 });
 await test('Sin red el borrador permanece y se reintenta al reconectar',async()=>{
  const a=app();a.context.state.meta.flag=1;await a.save();a.context.navigator.onLine=false;a.operations[0].reject({code:'unavailable'});await settle();
  assert.equal(a.toast.textContent,'Pendiente de conexión');assert.equal(a.alerts.length,0);assert.equal(a.backups.get('u').pending.state.meta.flag,1);
- a.context.navigator.onLine=true;a.handlers.get('online')();await settle();await a.ack(1);assert.equal(a.toast.textContent,'Guardado');
+ a.context.navigator.onLine=true;a.handlers.get('online')();await settle();await a.ack(1);assert.equal(a.toast.textContent,'Guardado en Firebase');
 });
 await test('El formato antiguo también combina cambios y espera la confirmación',async()=>{
  const initial=fixture(),a=app(initial);a.server.set('account',clone(initial));a.run('legacyWrites=true;rememberWritten(state,new Map());');
  a.server.get('account').transfers.push({id:'new-transfer'});a.context.state.assets[1].invested=410;await a.save();await a.ack();
- assert.equal(a.server.get('account').transfers.length,1);assert.equal(a.server.get('account').movements.length,1);assert.equal(a.toast.textContent,'Guardado');
+ assert.equal(a.server.get('account').transfers.length,1);assert.equal(a.server.get('account').movements.length,1);assert.equal(a.toast.textContent,'Guardado en Firebase');
 });
 await test('Migración del formato antiguo conserva movimientos y crea documentos por año',async()=>{
  const initial=fixture(),a=app(initial);a.server.clear();a.server.set('account',clone(initial));a.run('rememberWritten(state,new Map());');await a.save(false);await a.ack();
  assert.equal(a.server.get('account').movements,undefined);assert.equal(a.server.get('2026').movements.length,1);
 });
 await test('Sin cambios reales no hay transacción ni Guardando permanente',async()=>{
- const a=app();await a.save();assert.equal(a.operations.length,0);assert.equal(a.toast.textContent,'Guardado');assert.equal(a.backups.get('u').pending,null);
+ const a=app();await a.save();assert.equal(a.operations.length,0);assert.equal(a.toast.textContent,'Sin cambios pendientes');assert.equal(a.backups.get('u').pending,null);
 });
 await test('Snapshots incompletos o de caché no reemplazan el estado',async()=>{
  const a=app(fixture());a.context.main=clone(a.server.get('account'));a.context.main._sync={years:{2026:'new'}};
