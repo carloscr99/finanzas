@@ -23,7 +23,7 @@ function app(initial=empty(),shared){
  });
  vm.runInContext(section('let currentUser=null','async function startApp(user)')+'\nlet toastTimer=null;\n'+section('function toast(msg,','function parseAmount(')+section('for(const event of ["online","offline"])','window.addEventListener("pagehide"')+`
  currentUser={uid:'u'};userDocRef={id:'account'};yearsColRef={id:'years'};
- recordNetWorthPoint=()=>{};
+ recordNetWorthPoint=()=>{};renderSyncStatus=()=>{};
  recoveryEntry=async(uid,change)=>{const entry=backups.get(uid)||{pending:null,confirmed:[]};if(change)change(entry);backups.set(uid,entry);return entry};
  `,Object.assign(context,{backups}));
  const run=code=>vm.runInContext(code,context);
@@ -32,8 +32,8 @@ function app(initial=empty(),shared){
  const flush=()=>run('flushRemoteSave()');
  async function save(notify=true){run(`saveState({notify:${notify}})`);flush();await settle()}
  async function ack(index=operations.length-1){assert.equal(typeof operations[index]?.resolve,'function','transacción preparada');operations[index].resolve();await settle()}
- async function start(restore=true,missing=false){
-  context.initial=missing?{snap:{exists:()=>false},years:null,serverChecked:false}: {snap:{exists:()=>true,data:()=>clone(server.get('account'))},years:{forEach:fn=>[...server].filter(([key])=>key!=='account').forEach(([id,data])=>fn({id,data:()=>clone(data)}))},serverChecked:true};
+ async function start(restore=true,missing=false,cache=false){
+  context.initial=missing?{snap:{exists:()=>false},years:null,serverChecked:false}: {snap:{exists:()=>true,data:()=>clone(server.get('account'))},years:{forEach:fn=>[...server].filter(([key])=>key!=='account').forEach(([id,data])=>fn({id,data:()=>clone(data)}))},serverChecked:!cache};
   context.restore=restore;
   run(`loadInitialState=async()=>initial;uiConfirm=async()=>restore;setAuthStatus=()=>{};showAuthScreen=()=>{};ensureInitialPortfolioUpdateReference=()=>{};generateRecurring=()=>{};updateMarketPrices=()=>{};showPage=()=>{};refreshPushUI=()=>{};onSnapshot=()=>()=>{};`);
   run(section('async function startApp(user)','function stopApp()'));
@@ -147,5 +147,62 @@ await test('Un arranque sin datos ni conexión no crea una cuenta vacía',async(
 });
 await test('La respuesta de otra sesión no modifica la nueva cuenta',async()=>{
  const a=app();a.context.state.meta.flag=1;await a.save();a.run('pendingRemoteSaves.clear();userDocRef={id:"other"};');a.operations[0].reject({code:'permission-denied'});await settle();assert.equal(a.alerts.length,0);
+});
+
+function serverState(a){
+ const main=clone(a.server.get('account'));
+ return{snap:{exists:()=>main!==undefined,data:()=>main,metadata:{fromCache:false,hasPendingWrites:false}},years:{metadata:{fromCache:false,hasPendingWrites:false},forEach:fn=>[...a.server].filter(([key])=>key!=='account').forEach(([id,data])=>fn({id,data:()=>clone(data)}))},serverChecked:true};
+}
+function freshReads(a){a.context.getFresh=()=>serverState(a);a.run('loadServerState=async()=>getFresh()');}
+const status=a=>a.run('syncStatus().state');
+await test('La nube solo se pone verde tras cargar datos confirmados por el servidor',async()=>{
+ const a=app();assert.equal(status(a),'receiving');await a.start();assert.equal(status(a),'ready');assert.ok(a.run('syncInfo.checkedAt'));
+});
+await test('Arrancar con caché sin red no inventa una confirmación con Firebase',async()=>{
+ const a=app();a.context.navigator.onLine=false;await a.start(true,false,true);assert.equal(status(a),'offline');assert.equal(a.run('syncInfo.checkedAt'),null);
+});
+await test('Tener Internet no pone la nube verde mientras la consulta sigue pendiente',async()=>{
+ const a=app();await a.start();let resolve;a.context.serverRead=new Promise(r=>resolve=r);a.run('loadServerState=()=>serverRead');const check=a.run('refreshFirebaseState()');assert.equal(status(a),'checking');
+ resolve(serverState(a));await check;assert.equal(status(a),'ready');
+});
+await test('Un fallo de lectura mantiene los datos y muestra error de actualización',async()=>{
+ const a=app(fixture());await a.start();a.run('loadServerState=async()=>{throw {code:"unavailable"}}');await a.run('refreshFirebaseState()');assert.equal(status(a),'error');assert.equal(a.context.state.assets[1].invested,400);assert.equal(a.operations.length,0);
+ freshReads(a);await a.run('refreshFirebaseState()');assert.equal(status(a),'ready');
+});
+await test('Los cambios pendientes sin conexión prevalecen sobre el estado gris sin red',async()=>{
+ const a=app();await a.start();a.context.navigator.onLine=false;a.context.state.meta.flag=1;a.run('saveState({notify:true})');assert.equal(status(a),'pending');assert.match(a.run('syncStatus().description'),/Todavía no estarán disponibles/);
+});
+await test('No se muestra actualizado hasta terminar el envío y comprobar los datos',async()=>{
+ const a=app();await a.start();let resolve;a.context.serverRead=new Promise(r=>resolve=r);a.run('loadServerState=()=>serverRead');a.context.state.meta.flag=1;await a.save();assert.equal(status(a),'uploading');await a.ack();assert.equal(status(a),'checking');
+ resolve(serverState(a));await settle();assert.equal(status(a),'ready');assert.equal(a.toast.textContent,'Guardado en Firebase');
+});
+await test('Comprobar mientras hay un borrador no sustituye los cambios locales',async()=>{
+ const a=app(fixture());await a.start();freshReads(a);a.context.state.assets[1].invested=450;a.run('saveState({notify:true})');await a.run('refreshFirebaseState()');await settle();assert.equal(a.context.state.assets[1].invested,450);assert.equal(status(a),'uploading');
+ await a.ack();assert.equal(status(a),'ready');assert.equal(a.context.state.assets[1].invested,450);
+});
+await test('Un cambio local durante la descarga impide aplicar la respuesta antigua',async()=>{
+ const a=app(fixture());await a.start();let resolve;const read=new Promise(r=>resolve=r);const old=serverState(a);a.context.getFresh=()=>serverState(a);a.context.firstRead=read;
+ a.run('let readCount=0;loadServerState=()=>++readCount===1?firstRead:Promise.resolve(getFresh())');const check=a.run('refreshFirebaseState()');a.context.state.assets[1].invested=450;await a.save();resolve(old);await check;assert.equal(a.context.state.assets[1].invested,450);
+ await a.ack();assert.equal(status(a),'ready');assert.equal(a.context.state.assets[1].invested,450);
+});
+await test('La vuelta a la app dispara una comprobación real del servidor',async()=>{
+ const a=app();await a.start();let reads=0;a.context.getFresh=()=>{reads++;return serverState(a)};a.run('loadServerState=async()=>getFresh();checkPendingRecurring=()=>{}');
+ a.context.document={visibilityState:'visible',addEventListener:(event,fn)=>a.handlers.set(event,fn)};
+ a.run(section('document.addEventListener("visibilitychange"','setInterval(checkPendingRecurring'));a.handlers.get('visibilitychange')();await settle();assert.equal(reads,1);assert.equal(status(a),'ready');
+});
+await test('La reconexión comprueba Firebase antes de volver al estado actualizado',async()=>{
+ const a=app();await a.start();a.context.navigator.onLine=false;a.handlers.get('offline')();assert.equal(status(a),'offline');let resolve;a.context.serverRead=new Promise(r=>resolve=r);a.run('loadServerState=()=>serverRead');a.context.navigator.onLine=true;a.handlers.get('online')();assert.equal(status(a),'checking');resolve(serverState(a));await settle();assert.equal(status(a),'ready');
+});
+await test('Los listeners de caché o incompletos no confirman toda la información',async()=>{
+ const a=app();await a.start();a.context.listeners=[];a.run('onSnapshot=(ref,options,next,error)=>{listeners.push({next,error});return()=>{}};subscribeRemoteState()');
+ const main=serverState(a).snap;a.context.listeners[0].next({...main,metadata:{fromCache:true}});assert.equal(status(a),'receiving');a.context.listeners[1].next(serverState(a).years);assert.equal(status(a),'receiving');a.context.listeners[0].next(main);assert.equal(status(a),'ready');
+ a.context.listeners[0].error({code:'permission-denied'});assert.equal(status(a),'error');
+});
+await test('Un conflicto de escritura se distingue de una actualización pendiente',async()=>{
+ const a=app(fixture());await a.start();a.server.get('account').assets[1].invested=500;a.context.state.assets[1].invested=450;await a.save();assert.equal(status(a),'conflict');assert.equal(a.run('syncStatus().icon'),'warning');
+});
+await test('Una respuesta de lectura de otra sesión no confirma la cuenta nueva',async()=>{
+ const a=app();await a.start();let resolve;a.context.serverRead=new Promise(r=>resolve=r);a.run('loadServerState=()=>serverRead');const check=a.run('refreshFirebaseState()');
+ a.run('userDocRef={id:"other"};syncInfo.checkedAt=null;syncInfo.awaiting=true;syncInfo.checking=false;');resolve(serverState(a));await check;assert.equal(status(a),'receiving');assert.equal(a.run('syncInfo.checkedAt'),null);
 });
 console.log(`${checks} comprobaciones correctas.`);

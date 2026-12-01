@@ -733,6 +733,35 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 @media(prefers-reduced-transparency:reduce){
  .sidebar{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
+
+/* Estado de Firebase: control compacto en cada cabecera, detalle bajo demanda. */
+.page-head.sync-page-head{display:flex;align-items:flex-start}
+.sync-page-head>div:first-child{min-width:0;flex:1}
+.page-head-actions{display:flex;align-items:center;gap:8px;flex:none}
+.sync-control{position:relative;flex:none;color:var(--muted)}
+.sync-control>summary{display:flex;align-items:center;justify-content:center;position:relative;width:48px;height:44px;padding:0 10px 0 4px;list-style:none;border:0;border-radius:14px;background:var(--btn2-bg);cursor:pointer;touch-action:manipulation}
+.sync-control>summary::-webkit-details-marker{display:none}
+.sync-control>summary::after{content:"";position:absolute;right:5px;width:5px;height:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg)}
+.sync-control[open]>summary::after{transform:rotate(225deg)}
+.sync-control[open]>summary{box-shadow:inset 0 0 0 1px var(--border-strong)}
+.sync-control[data-state="ready"]>summary{color:var(--income)}
+.sync-control:is([data-state="checking"],[data-state="uploading"])>summary{color:var(--investment)}
+.sync-control:is([data-state="pending"],[data-state="error"],[data-state="conflict"],[data-state="receiving"])>summary{color:var(--warning)}
+.sync-control .sync-motion{transform-origin:12px 17px;animation:sync-turn 1.6s linear infinite}
+@keyframes sync-turn{to{transform:rotate(360deg)}}
+.sync-panel{position:absolute;z-index:40;right:0;top:calc(100% + 10px);width:min(330px,calc(100vw - 32px));padding:20px;border:1px solid var(--border);border-radius:22px;background:var(--panel);color:var(--text);box-shadow:var(--shadow);text-align:left}
+.sync-panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.sync-panel h2{margin:0;font-size:17px;letter-spacing:-.02em}
+.sync-panel .sync-close{width:32px;height:32px;padding:0;border:0;border-radius:50%;background:var(--btn2-bg);color:var(--muted);font-size:22px;line-height:1}
+.sync-panel .sync-title{margin:0 0 6px;font-size:15px;font-weight:700;color:var(--text)}
+.sync-panel .sync-description{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
+.sync-panel .sync-time{display:block;margin:14px 0;color:var(--muted);font-size:12px}
+.sync-panel .sync-check{width:100%;min-height:44px;font-size:14px}
+.sync-warning{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px;padding:12px 16px;border:1px solid color-mix(in srgb,var(--warning) 40%,var(--border));border-radius:16px;background:color-mix(in srgb,var(--warning) 9%,var(--panel));color:var(--text);font-size:13px}
+.sync-warning[hidden]{display:none}
+.sync-warning button{min-height:36px;font-size:13px}
+.sync-announcement{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+
 </style>
 </head>
 <body>
@@ -755,6 +784,13 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
   <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></symbol>
   <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
   <symbol id="i-trend" viewBox="0 0 24 24"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></symbol>
+
+  <symbol id="i-sync-ready" viewBox="0 0 24 24"><path d="M6 17a4 4 0 0 1-.2-8A6.2 6.2 0 0 1 17.7 8a4.5 4.5 0 0 1 .3 9"/><path d="m9 16 2 2 4-4"/></symbol>
+  <symbol id="i-sync-cloud" viewBox="0 0 24 24"><path d="M6 17a4 4 0 0 1-.2-8A6.2 6.2 0 0 1 17.7 8a4.5 4.5 0 0 1 .3 9"/><g class="sync-motion"><path d="M9 15a3 3 0 0 1 5-2l1 1m0-2v2h-2M15 17a3 3 0 0 1-5 2l-1-1m0 2v-2h2"/></g></symbol>
+  <symbol id="i-sync-upload" viewBox="0 0 24 24"><path d="M6 17a4 4 0 0 1-.2-8A6.2 6.2 0 0 1 17.7 8a4.5 4.5 0 0 1 .3 9M12 21v-9m-3 3 3-3 3 3"/></symbol>
+  <symbol id="i-sync-download" viewBox="0 0 24 24"><path d="M6 17a4 4 0 0 1-.2-8A6.2 6.2 0 0 1 17.7 8a4.5 4.5 0 0 1 .3 9M12 12v9m-3-3 3 3 3-3"/></symbol>
+  <symbol id="i-sync-offline" viewBox="0 0 24 24"><path d="m3 3 18 18M6 17a4 4 0 0 1-.2-8M9 4a6.2 6.2 0 0 1 8.7 4 4.5 4.5 0 0 1 2.8 7M9 17h6"/></symbol>
+  <symbol id="i-sync-warning" viewBox="0 0 24 24"><path d="M6 17a4 4 0 0 1-.2-8A6.2 6.2 0 0 1 17.7 8a4.5 4.5 0 0 1 .3 9M12 12v4m0 3v.1"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/></symbol>
   <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="m3 3 18 18M10 6.2a11 11 0 0 1 2-.2c6.5 0 10 6 10 6a14 14 0 0 1-2.7 3.2M6.4 6.4A16 16 0 0 0 2 12s3.5 6 10 6a11 11 0 0 0 5.4-1.4"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
@@ -900,6 +936,7 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
   </aside>
 
   <main class="content">
+    <div id="syncWarning" class="sync-warning" hidden><span id="syncWarningText" role="alert"></span><button type="button" class="secondary" id="syncWarningAction">Ver estado</button></div>
     <section id="page-dashboard" class="page active">
       <div class="page-head">
         <div class="dashboard-heading">
@@ -1279,6 +1316,7 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
     <button type="submit" class="danger" value="discard">Descartar</button>
   </form>
 </dialog>
+<div class="sync-announcement" id="syncAnnouncement" role="status" aria-live="polite" aria-atomic="true"></div>
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 
 <nav class="mobile-nav" aria-label="Navegación principal" hidden>
@@ -1415,7 +1453,72 @@ let written={main:null,years:new Map()}; // JSON de lo último escrito o leído 
 const pendingRemoteSaves=new Set();
 let remoteSaveFailed=false,saveNotificationsEnabled=false,syncConflict=false,waitingForConnection=false;
 let recoveryWarningShown=false;
+const syncInfo={checkedAt:null,awaiting:true,checking:false,readError:"",listenerFailed:false,generation:0};
+let syncRefreshPromise=null,refreshAfterSave=false;
+function syncStatus(){
+ const pending=!!remoteSaveTimer||pendingRemoteSaves.size>0;
+ if(syncConflict)return{state:"conflict",title:"Conflicto de sincronización",icon:"warning",description:"Hay cambios incompatibles entre dispositivos. No se han sobrescrito en la nube. Exporta tus datos desde Ajustes antes de recargar y revisar el conflicto."};
+ if(remoteSaveFailed)return{state:"error",title:"No se han guardado los cambios",icon:"warning",description:"Tus cambios siguen en este dispositivo y no están confirmados en Firebase. Puedes reintentar el envío o exportarlos desde Ajustes."};
+ if(pending&&(navigator.onLine===false||waitingForConnection))return{state:"pending",title:"Cambios pendientes de subir",icon:"upload",description:"Se conservan en este dispositivo. Todavía no estarán disponibles en los demás. Se reintentará el envío al recuperar la conexión."};
+ if(navigator.onLine===false)return{state:"offline",title:"Sin conexión",icon:"offline",description:"Estás viendo los datos de este dispositivo. No se ha podido comprobar si hay cambios nuevos en Firebase."};
+ if(pending)return{state:"uploading",title:"Subiendo cambios a Firebase…",icon:"cloud",description:"Espera a que Firebase confirme el guardado. Los cambios aún no están confirmados en la nube."};
+ if(syncInfo.readError)return{state:"error",title:"No se ha podido actualizar",icon:"warning",description:"No se ha podido confirmar que tengas todos los datos actuales. Se conserva la información que ya ves; puedes volver a comprobar la conexión con Firebase."};
+ if(syncInfo.checking)return{state:"checking",title:"Actualizando datos…",icon:"cloud",description:"Comprobando los datos de Firebase y recibiendo los cambios de otros dispositivos."};
+ if(syncInfo.awaiting||!syncInfo.checkedAt)return{state:"receiving",title:"Pendiente de recibir datos",icon:"download",description:"Todavía no se ha confirmado la información actual del servidor. Puedes estar viendo una copia de este dispositivo."};
+ return{state:"ready",title:"Datos actualizados",icon:"ready",description:"Los datos se han confirmado con Firebase. No hay cambios locales pendientes de subir."};
+}
+function renderSyncStatus(){
+ const status=syncStatus();
+ const time=syncInfo.checkedAt?new Intl.DateTimeFormat("es-ES",{dateStyle:"short",timeStyle:"medium"}).format(syncInfo.checkedAt):null;
+ document.querySelectorAll(".sync-control").forEach(control=>{
+   control.dataset.state=status.state;
+   const summary=control.querySelector("summary");summary.setAttribute("aria-label","Sincronización: "+status.title+". Ver detalle");
+   control.querySelector("use").setAttribute("href","#i-sync-"+status.icon);
+   control.querySelector(".sync-title").textContent=status.title;
+   control.querySelector(".sync-description").textContent=status.description;
+   control.querySelector(".sync-time").textContent=time?"Última confirmación con Firebase: "+time:"Sin confirmación del servidor en esta sesión";
+   const check=control.querySelector(".sync-check");
+   check.disabled=syncInfo.checking||syncConflict||navigator.onLine===false||pendingRemoteSaves.size>0;
+   check.textContent=remoteSaveFailed?"Reintentar guardado":"Comprobar ahora";
+ });
+ const warning=el("syncWarning"),show=["error","conflict","pending"].includes(status.state)&&!!currentUser;
+ warning.hidden=!show;
+ const text=show?status.title+". "+(status.state==="pending"?"Todavía no están confirmados en Firebase.":"Abre el estado de sincronización para ver el detalle."):"";
+ if(el("syncWarningText").textContent!==text)el("syncWarningText").textContent=text;
+ const announcement=currentUser?status.title:"";
+ if(el("syncAnnouncement").textContent!==announcement)el("syncAnnouncement").textContent=announcement;
+}
+function markFirebaseReceived(){
+ syncInfo.checkedAt=Date.now();syncInfo.awaiting=false;syncInfo.readError="";renderSyncStatus();
+}
+function initSyncControls(){
+ document.querySelectorAll(".page > .page-head").forEach(head=>{
+   const control=document.createElement("details");control.className="sync-control";control.name="firebase-sync";
+   control.innerHTML=`<summary aria-label="Sincronización: pendiente de comprobar. Ver detalle"><svg class="ico" aria-hidden="true"><use href="#i-sync-download"/></svg></summary>
+     <section class="sync-panel" aria-label="Estado de sincronización">
+       <div class="sync-panel-head"><h2>Sincronización</h2><button type="button" class="sync-close" aria-label="Cerrar estado de sincronización">×</button></div>
+       <p class="sync-title"></p><p class="sync-description"></p><span class="sync-time"></span>
+       <button type="button" class="secondary sync-check">Comprobar ahora</button>
+     </section>`;
+   const top=head.querySelector(".dashboard-heading-top");
+   if(!top)head.classList.add("sync-page-head");
+   const actions=document.createElement("div");actions.className="page-head-actions";
+   if(top)actions.append(el("dashboardPrivacyToggle"));
+   actions.append(control);(top||head).append(actions);
+   control.querySelector(".sync-close").addEventListener("click",()=>{control.open=false;control.querySelector("summary").focus()});
+   control.querySelector(".sync-check").addEventListener("click",()=>refreshFirebaseState({retry:true}));
+   control.addEventListener("toggle",()=>{if(control.open)document.querySelectorAll(".sync-control").forEach(other=>{if(other!==control)other.open=false})});
+ });
+ el("syncWarningAction").addEventListener("click",()=>{
+   const control=document.querySelector(".page.active .sync-control");if(!control)return;
+   control.open=true;control.querySelector("summary").focus();
+ });
+ document.addEventListener("click",event=>{document.querySelectorAll(".sync-control[open]").forEach(control=>{if(!control.contains(event.target)&&!event.target.closest("#syncWarningAction"))control.open=false})});
+ document.addEventListener("keydown",event=>{if(event.key!=="Escape")return;document.querySelectorAll(".sync-control[open]").forEach(control=>{control.open=false;control.querySelector("summary").focus();event.stopPropagation()})});
+ renderSyncStatus();
+}
 function updateSaveNotification(successText="Guardado en Firebase"){
+ renderSyncStatus();
  if(!saveNotificationsEnabled)return;
  if(remoteSaveFailed)toast("Error al guardar",true);
  else if(remoteSaveTimer||pendingRemoteSaves.size)toast(waitingForConnection||navigator.onLine===false?"Pendiente de conexión":"Guardando…",true);
@@ -1428,7 +1531,9 @@ function trackRemoteSave(operation,onSuccess){
  Promise.resolve(operation).then(result=>{
    if(userDocRef!==ref||!pendingRemoteSaves.delete(token))return;
    onSuccess?.(result);
+   syncInfo.awaiting=true;
    if(remoteSaveTimer)flushRemoteSave();
+   if(!remoteSaveTimer&&!pendingRemoteSaves.size&&!syncConflict)refreshFirebaseState();
    updateSaveNotification();
  },err=>{
    if(userDocRef!==ref||!pendingRemoteSaves.delete(token))return;
@@ -1437,7 +1542,7 @@ function trackRemoteSave(operation,onSuccess){
    syncConflict=err.code==="sync-conflict";
    if(waitingForConnection){
      clearTimeout(remoteSaveTimer);remoteSaveTimer=setTimeout(flushRemoteSave,10000);
-     toast("Pendiente de conexión",true);
+     toast("Pendiente de conexión",true);renderSyncStatus();
    }else{
      clearTimeout(remoteSaveTimer);remoteSaveTimer=null;
      updateSaveNotification();
@@ -1547,6 +1652,7 @@ function recordNetWorthPoint(){
 function saveState({notify=false}={}){
  if(!userDocRef)return;
  if(notify)saveNotificationsEnabled=true;
+ syncInfo.generation++;syncInfo.awaiting=true;
  recordNetWorthPoint();
  const uid=currentUser.uid,draft={id:uuid(),state:cleanForFirestore(state),base:{main:written.main,years:[...written.years]},legacyWrites,at:new Date().toISOString()};
  // Iniciar la copia al pulsar Guardar, no después de la respuesta de la red.
@@ -1568,7 +1674,9 @@ function flushRemoteSave(){
  const changedYears=legacy?[]:[...new Set([...base.years.keys(),...split.years.keys()])].filter(y=>!sameSyncValue(syncContent(base.years.has(y)?JSON.parse(base.years.get(y)):undefined),split.years.get(y)));
  if(!mainChanged&&!changedYears.length){
    recoveryEntry(uid,entry=>{if(entry.pending&&sameSyncValue(entry.pending.state,local))entry.pending=null}).catch(recoveryWarning);
-   updateSaveNotification("Sin cambios pendientes");return;
+   updateSaveNotification("Sin cambios pendientes");
+   refreshAfterSave=false;refreshFirebaseState();
+   return;
  }
  waitingForConnection=false;
  const draft={id:uuid(),state:local,base:{main:base.main,years:[...base.years]},legacyWrites:legacy,at:new Date().toISOString()};
@@ -1629,25 +1737,73 @@ function readLegacyLocalState(){
 }
 // Lee el documento principal y los de año: primero del servidor; sin conexión, de la caché local.
 // Si las reglas de Firestore todavía no permiten leer los años (reglas antiguas), se sigue con el formato antiguo (yearsDenied).
+async function loadServerState(ref,colRef){
+ const snap=await getDocFromServer(ref);
+ let years;
+ try{years=await getDocsFromServer(colRef)}catch(err){if(err.code==="permission-denied"&&!(snap.data()?.schema>=2||snap.data()?._sync))return{snap,years:null,yearsDenied:true,serverChecked:true};throw err}
+ return runTransaction(db,async tx=>{
+   const main=await tx.get(ref),ids=new Set(Object.keys(main.data()?._sync?.years||{}));
+   years.forEach(d=>ids.add(d.id));
+   const docs=await Promise.all([...ids].map(id=>tx.get(doc(colRef,id))));
+   return{snap:main,years:{metadata:{fromCache:false,hasPendingWrites:false},forEach:fn=>docs.filter(d=>d.exists()).forEach(fn)},yearsDenied:false,serverChecked:true};
+ });
+}
 async function loadInitialState(ref,colRef){
- const years=async get=>{try{return{snap:await get(colRef),denied:false}}catch(err){if(err.code==="permission-denied")return{snap:null,denied:true};throw err}};
- const fromServer=async()=>{
-   const [snap,y]=await Promise.all([getDocFromServer(ref),years(getDocsFromServer)]);
-   if(y.denied)return{snap,years:null,yearsDenied:true,serverChecked:true};
-   return runTransaction(db,async tx=>{
-     const main=await tx.get(ref),ids=new Set(Object.keys(main.data()?._sync?.years||{}));
-     y.snap.forEach(d=>ids.add(d.id));
-     const docs=await Promise.all([...ids].map(id=>tx.get(doc(colRef,id))));
-     return{snap:main,years:{forEach:fn=>docs.filter(d=>d.exists()).forEach(fn)},yearsDenied:false,serverChecked:true};
-   });
- };
- const fromCache=async()=>{const [snap,y]=await Promise.all([getDoc(ref),years(getDocs)]);return{snap,years:y.snap,yearsDenied:y.denied,serverChecked:false}};
- try{return await fromServer()}
- catch(err){
+ try{return await loadServerState(ref,colRef)}catch(err){
    if(err.code==="permission-denied")throw err;
-   try{return await fromCache()}
-   catch(e2){if(e2.code==="permission-denied")throw e2;return{snap:null,years:null,yearsDenied:false,serverChecked:false}}
+   try{
+     const snap=await getDoc(ref);let years=null,yearsDenied=false;
+     try{years=await getDocs(colRef)}catch(e){if(e.code==="permission-denied")yearsDenied=true;else throw e}
+     return{snap,years,yearsDenied,serverChecked:false};
+   }catch(e){if(e.code==="permission-denied")throw e;return{snap:null,years:null,yearsDenied:false,serverChecked:false}}
  }
+}
+// Al volver a la app no se sustituye ningún borrador local: primero se termina de guardar.
+function refreshFirebaseState({retry=false}={}){
+ if(!userDocRef||!appReady)return Promise.resolve();
+ if(navigator.onLine===false||syncConflict){renderSyncStatus();return Promise.resolve()}
+ if(remoteSaveFailed){if(retry){refreshAfterSave=true;saveState({notify:true});flushRemoteSave()}renderSyncStatus();return Promise.resolve()}
+ if(remoteSaveTimer||pendingRemoteSaves.size){refreshAfterSave=true;syncInfo.awaiting=true;flushRemoteSave();renderSyncStatus();return Promise.resolve()}
+ if(syncRefreshPromise)return syncRefreshPromise;
+ refreshAfterSave=false;
+ const ref=userDocRef,colRef=yearsColRef,generation=syncInfo.generation;
+ syncInfo.checking=true;syncInfo.awaiting=true;syncInfo.readError="";renderSyncStatus();
+ const task=(async()=>{
+   try{
+     const fresh=await loadServerState(ref,colRef);
+     if(userDocRef!==ref)return;
+     if(syncInfo.generation!==generation||remoteSaveTimer||pendingRemoteSaves.size||remoteSaveFailed){refreshAfterSave=true;return}
+     if(!fresh.snap?.exists()||fresh.yearsDenied&&!legacyWrites)throw new Error("incomplete-server-state");
+     const main=fresh.snap.data(),years=yearDocsMap(fresh.years),incoming=legacyWrites?{state:normalizeState(main),needsMigration:false}:assembleState(main,years);
+     rememberWritten(main,years);lastMainSnap=fresh.snap;lastYearsSnap=fresh.years;
+     if(stateSignature(state)!==stateSignature(incoming.state)){state=incoming.state;updateYearOptions();renderAll()}
+     if(syncInfo.listenerFailed){syncInfo.listenerFailed=false;subscribeRemoteState()}
+     markFirebaseReceived();
+     if(incoming.needsMigration&&!legacyWrites)saveState();
+   }catch(err){if(userDocRef===ref){syncInfo.readError=err.code||err.message||"unknown";syncInfo.awaiting=true}}
+   finally{
+     if(syncRefreshPromise===task)syncRefreshPromise=null;
+     if(userDocRef===ref){
+       syncInfo.checking=false;renderSyncStatus();
+       if(refreshAfterSave&&!remoteSaveTimer&&!pendingRemoteSaves.size&&!remoteSaveFailed&&!syncInfo.readError){refreshAfterSave=false;refreshFirebaseState()}
+     }
+   }
+ })();
+ syncRefreshPromise=task;return task;
+}
+function subscribeRemoteState(){
+ if(unsubscribeMain)unsubscribeMain();if(unsubscribeYears)unsubscribeYears();unsubscribeYears=null;
+ const ref=userDocRef;
+ const failed=err=>{if(userDocRef!==ref)return;syncInfo.listenerFailed=true;syncInfo.readError=err.code||"listener-error";syncInfo.awaiting=true;renderSyncStatus()};
+ const observe=()=>{
+   if(userDocRef!==ref)return;
+   syncInfo.awaiting=true;
+   if(lastMainSnap&&!lastMainSnap.metadata.fromCache&&!lastMainSnap.exists()){syncInfo.readError="missing-server-document";renderSyncStatus();return}
+   if(legacyWrites)applyLegacySnapshot(lastMainSnap);else applyRemoteSnapshots();
+   renderSyncStatus();
+ };
+ unsubscribeMain=onSnapshot(ref,{includeMetadataChanges:true},snap=>{if(userDocRef===ref){lastMainSnap=snap;observe()}},failed);
+ if(!legacyWrites)unsubscribeYears=onSnapshot(yearsColRef,{includeMetadataChanges:true},snap=>{if(userDocRef===ref){lastYearsSnap=snap;observe()}},failed);
 }
 function yearDocsMap(yearsSnap){const m=new Map();if(yearsSnap)yearsSnap.forEach(d=>m.set(d.id,d.data()));return m}
 // Recuerda el contenido leído de cada documento para que el primer guardado solo escriba lo que cambie de verdad.
@@ -1664,29 +1820,37 @@ function applyRemoteSnapshots(){
  if(versions&&(Object.entries(versions).some(([y,v])=>yearDocs.get(y)?._syncRevision!==v)||[...yearDocs].some(([y,d])=>d._syncRevision&&!Object.hasOwn(versions,y))))return;
  const {state:incoming,needsMigration}=assembleState(mainData,yearDocs);
  rememberWritten(mainData,yearDocs);
+ if(!syncInfo.checking&&!syncInfo.listenerFailed)markFirebaseReceived();
  if(stateSignature(incoming)===stateSignature(state))return;
  state=incoming;updateYearOptions();renderAll();
  if(needsMigration)saveState(); // otra versión de la web ha escrito movimientos en el principal: se pasan a los años
 }
 // Formato antiguo (reglas sin publicar): el documento principal lleva todo, como en la versión anterior.
 function applyLegacySnapshot(snap){
- if(!snap.exists()||snap.metadata.fromCache||snap.metadata.hasPendingWrites||remoteSaveTimer||pendingRemoteSaves.size||remoteSaveFailed)return;
+ if(!snap||!snap.exists()||snap.metadata.fromCache||snap.metadata.hasPendingWrites||remoteSaveTimer||pendingRemoteSaves.size||remoteSaveFailed)return;
  const incoming=normalizeState(snap.data());
  rememberWritten(snap.data(),new Map());
+ if(!syncInfo.checking&&!syncInfo.listenerFailed)markFirebaseReceived();
  if(stateSignature(incoming)===stateSignature(state))return;
  state=incoming;updateYearOptions();renderAll();
 }
 async function startApp(user){
+ appReady=false;
  clearTimeout(remoteSaveTimer);remoteSaveTimer=null;
  pendingRemoteSaves.clear();remoteSaveFailed=false;saveNotificationsEnabled=false;syncConflict=false;waitingForConnection=false;
  if(unsubscribeMain){unsubscribeMain();unsubscribeMain=null} // por si se reintenta tras un error
  if(unsubscribeYears){unsubscribeYears();unsubscribeYears=null}
  currentUser=user;userDocRef=doc(db,"users",user.uid);yearsColRef=collection(userDocRef,"years");
  lastMainSnap=null;lastYearsSnap=null;written={main:null,years:new Map()};legacyWrites=false;
+ Object.assign(syncInfo,{checkedAt:null,awaiting:true,checking:true,readError:"",listenerFailed:false,generation:0});syncRefreshPromise=null;refreshAfterSave=false;renderSyncStatus();
  el("userEmail").textContent=user.email||"";el("settingsEmail").textContent=user.email||"";el("moreEmail").textContent=user.email||"";
  el("moreAvatar").textContent=(user.email||"?").trim().charAt(0).toUpperCase();
  setAuthStatus("Cargando tus datos…",false,true);
  const initial=await loadInitialState(userDocRef,yearsColRef);
+ syncInfo.checking=false;syncInfo.awaiting=!initial.serverChecked;
+ if(initial.serverChecked)syncInfo.checkedAt=Date.now();
+ else if(navigator.onLine!==false)syncInfo.readError="initial-server-unavailable";
+ renderSyncStatus();
  let recovery=null;try{recovery=(await recoveryEntry(user.uid)).pending}catch{recoveryWarning()}
  if(!initial.serverChecked&&!initial.snap?.exists()&&!recovery)throw new Error("No se han podido cargar tus datos. Conecta a Internet y vuelve a intentarlo.");
  let needsMigration=false;
@@ -1718,8 +1882,7 @@ async function startApp(user){
    })}catch{recoveryWarning()}
    // La edición descartada de la vista queda disponible entre las copias exportables.
  }
- unsubscribeMain=onSnapshot(userDocRef,{includeMetadataChanges:true},snap=>{lastMainSnap=snap;if(legacyWrites)applyLegacySnapshot(snap);else applyRemoteSnapshots()},err=>console.error("Firestore snapshot",err));
- if(!legacyWrites)unsubscribeYears=onSnapshot(yearsColRef,{includeMetadataChanges:true},snap=>{lastYearsSnap=snap;applyRemoteSnapshots()},err=>console.error("Firestore snapshot (años)",err));
+ subscribeRemoteState();
  setAuthStatus("");
  showAuthScreen(false);
  updateYearOptions();ensureInitialPortfolioUpdateReference();generateRecurring(false);renderAll();updateMarketPrices(false);
@@ -1727,10 +1890,13 @@ async function startApp(user){
  if(deepPage&&document.getElementById("page-"+deepPage)){showPage(deepPage,"instant");history.replaceState(null,"",location.pathname)}
  else showPage("dashboard","instant");
  appReady=true;
+ renderSyncStatus();
  refreshPushUI();
 }
 function stopApp(){
  appReady=false;
+ syncInfo.checkedAt=null;syncInfo.awaiting=true;syncInfo.checking=false;syncInfo.readError="";syncRefreshPromise=null;refreshAfterSave=false;
+ document.querySelectorAll(".sync-control").forEach(control=>{control.open=false});
  if(remoteSaveTimer)flushRemoteSave();
  pendingRemoteSaves.clear();remoteSaveFailed=false;saveNotificationsEnabled=false;syncConflict=false;waitingForConnection=false;
  clearTimeout(toastTimer);el("toast").hidden=true;
@@ -3547,6 +3713,7 @@ let monthlyShowAll=false;
 
 function showPage(name,scrollBehavior="smooth"){
  currentPage=name;
+ document.querySelectorAll(".sync-control").forEach(control=>{control.open=false});
  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));
  const navName=["categories","recurring","settings","budget"].includes(name)?"more":name;
  document.querySelectorAll("[data-page]").forEach(b=>{
@@ -3583,7 +3750,7 @@ window.addEventListener("popstate",()=>{
  else if(currentPage!=="dashboard")showPage(SUBPAGES.includes(currentPage)&&isMobile()?"more":"dashboard");
 });
 // Si el navegador restaura la página desde su caché al volver (bfcache), los lienzos de los gráficos pueden quedar vacíos.
-window.addEventListener("pageshow",e=>{if(!e.persisted)return;if(el("page-dashboard").classList.contains("active"))renderCharts();if(el("page-assets").classList.contains("active"))drawNetWorthChart();checkPendingRecurring()});
+window.addEventListener("pageshow",e=>{if(!e.persisted)return;if(el("page-dashboard").classList.contains("active"))renderCharts();if(el("page-assets").classList.contains("active"))drawNetWorthChart();refreshFirebaseState();checkPendingRecurring()});
 function exportData(){
  const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`mis-finanzas-${todayISO()}.json`;a.click();URL.revokeObjectURL(url);
 }
@@ -3732,11 +3899,13 @@ window.matchMedia("(max-width:1200px), (max-width:1366px) and (any-hover:none)")
 el("loginGoogle").onclick=login;el("loginFallback").onclick=login;el("logoutSidebar").onclick=logout;el("logoutSettings").onclick=logout;el("logoutMore").onclick=logout;
 el("authRetry").onclick=()=>{if(pendingUser)enterApp(pendingUser)};
 enableSheetSwipe();
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushRemoteSave();else checkPendingRecurring()});
+initSyncControls();
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushRemoteSave();else{refreshFirebaseState();checkPendingRecurring()}});
 setInterval(checkPendingRecurring,60000); // por si la app se queda abierta y cambia el día sin salir de ella
 for(const event of ["online","offline"])window.addEventListener(event,()=>{
  if(event==="online"&&remoteSaveTimer&&!pendingRemoteSaves.size)flushRemoteSave();
- if(remoteSaveTimer||pendingRemoteSaves.size)updateSaveNotification();
+ if(event==="online"){refreshAfterSave=true;refreshFirebaseState()}else syncInfo.awaiting=true;
+ updateSaveNotification();
 });
 window.addEventListener("pagehide",flushRemoteSave);
 // Service worker: cachea la app (HTML, iconos y librerías de CDN) para abrir al instante y sin conexión cuando está instalada.
