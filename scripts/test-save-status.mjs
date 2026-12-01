@@ -1,234 +1,151 @@
-import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import vm from "node:vm";
-
-const source = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-function section(start, end) {
-  const from = source.indexOf(start);
-  assert.ok(from >= 0, start);
-  const to = source.indexOf(end, from);
-  assert.ok(to > from, end);
-  return source.slice(from, to);
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const source=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+function section(start,end){const from=source.indexOf(start),to=source.indexOf(end,from);assert.ok(from>=0&&to>from,start);return source.slice(from,to)}
+const clone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
+const empty=()=>({categories:[],movements:[],recurring:[],assets:[],transfers:[],budgets:{},meta:{netWorthHistory:[]}});
+const settle=async()=>{for(let i=0;i<60;i++)await Promise.resolve()};
+function app(initial=empty(),shared){
+ const server=shared||new Map(),timers=new Map(),operations=[],alerts=[],handlers=new Map(),backups=new Map();
+ const toast={textContent:'',hidden:true};let timerId=0,id=0;
+ if(!shared){const {movements,...main}=clone(initial);server.set('account',{...main,schema:2});for(const m of movements){const y=m.date.slice(0,4);if(!server.has(y))server.set(y,{movements:[]});server.get(y).movements.push(m)}}
+ const context=vm.createContext({state:clone(initial),db:{},navigator:{onLine:true},Date,uuid:()=>`uuid-${++id}`,
+  window:{addEventListener:(event,fn)=>handlers.set(event,fn)},console:{error(){},warn(){},info(){}},el:()=>toast,uiAlert:msg=>alerts.push(msg),
+  normalizeState:s=>Object.fromEntries(Object.entries(empty()).map(([k,v])=>[k,clone(s?.[k]??v)])),updateYearOptions(){},renderAll(){},
+  doc:(_, ...parts)=>({id:parts.at(-1)==='u'?'account':parts.at(-1)}),collection:()=>({id:'years'}),URLSearchParams,location:{search:'',pathname:'/'},
+  runTransaction:(_,fn)=>new Promise((resolve,reject)=>{
+   const op={writes:[],reject};operations.push(op);
+   const tx={get:async ref=>{const data=clone(server.get(ref.id));return{exists:()=>data!==undefined,data:()=>data}},set:(ref,data)=>op.writes.push({ref,data:clone(data)}),delete:ref=>op.writes.push({ref,deleted:true})};
+   op.retry=()=>{op.writes.length=0;return Promise.resolve(fn(tx)).then(result=>{op.resolve=()=>{for(const w of op.writes){if(w.deleted)server.delete(w.ref.id);else server.set(w.ref.id,clone(w.data))}resolve(result)}},reject)};op.retry();
+  }),
+  setTimeout(fn,delay){const id=++timerId;timers.set(id,{fn,delay});return id},clearTimeout:id=>timers.delete(id)
+ });
+ vm.runInContext(section('let currentUser=null','async function startApp(user)')+'\nlet toastTimer=null;\n'+section('function toast(msg,','function parseAmount(')+section('for(const event of ["online","offline"])','window.addEventListener("pagehide"')+`
+ currentUser={uid:'u'};userDocRef={id:'account'};yearsColRef={id:'years'};
+ recordNetWorthPoint=()=>{};
+ recoveryEntry=async(uid,change)=>{const entry=backups.get(uid)||{pending:null,confirmed:[]};if(change)change(entry);backups.set(uid,entry);return entry};
+ `,Object.assign(context,{backups}));
+ const run=code=>vm.runInContext(code,context);
+ context.main=clone(server.get('account'));context.years=[...server].filter(([key])=>key!=='account').map(([key,data])=>[key,clone(data)]);
+ run('rememberWritten(main,new Map(years));');
+ const flush=()=>run('flushRemoteSave()');
+ async function save(notify=true){run(`saveState({notify:${notify}})`);flush();await settle()}
+ async function ack(index=operations.length-1){assert.equal(typeof operations[index]?.resolve,'function','transacción preparada');operations[index].resolve();await settle()}
+ async function start(restore=true,missing=false){
+  context.initial=missing?{snap:{exists:()=>false},years:null,serverChecked:false}: {snap:{exists:()=>true,data:()=>clone(server.get('account'))},years:{forEach:fn=>[...server].filter(([key])=>key!=='account').forEach(([id,data])=>fn({id,data:()=>clone(data)}))},serverChecked:true};
+  context.restore=restore;
+  run(`loadInitialState=async()=>initial;uiConfirm=async()=>restore;setAuthStatus=()=>{};showAuthScreen=()=>{};ensureInitialPortfolioUpdateReference=()=>{};generateRecurring=()=>{};updateMarketPrices=()=>{};showPage=()=>{};refreshPushUI=()=>{};onSnapshot=()=>()=>{};`);
+  run(section('async function startApp(user)','function stopApp()'));
+  await run('startApp({uid:"u",email:"test@example.invalid"})');await settle();
+ }
+ return{run,context,server,operations,timers,alerts,toast,handlers,backups,flush,save,ack,start};
 }
-
-function app() {
-  const timers = new Map();
-  const operations = [];
-  const alerts = [];
-  const handlers = new Map();
-  const toast = { textContent: "", hidden: true };
-  let timerId = 0;
-  function operation(writes) {
-    let resolve, reject;
-    const promise = new Promise((done, fail) => { resolve = done; reject = fail; });
-    operations.push({ resolve, reject, writes });
-    return promise;
-  }
-  const context = vm.createContext({
-    state: { assets: [], movements: [], meta: {} },
-    db: {},
-    navigator: { onLine: true },
-    window: { addEventListener: (event, handler) => handlers.set(event, handler) },
-    console: { error() {} },
-    el: () => toast,
-    uiAlert: message => alerts.push(message),
-    doc: (_, id) => ({ id }),
-    setDoc: (ref, data) => operation([{ ref, data }]),
-    writeBatch() {
-      const writes = [];
-      return {
-        set: (ref, data) => writes.push({ ref, data }),
-        delete: ref => writes.push({ ref, deleted: true }),
-        commit: () => operation(writes)
-      };
-    },
-    setTimeout(fn, delay) { const id = ++timerId; timers.set(id, { fn, delay }); return id; },
-    clearTimeout: id => timers.delete(id)
-  });
-  vm.runInContext(
-    section("let currentUser=null", "function readLegacyLocalState()") +
-    "\nlet toastTimer=null;\n" +
-    section("function toast(msg,", "function parseAmount(") +
-    section('for(const event of ["online","offline"])', 'window.addEventListener("pagehide"') +
-    "\nuserDocRef={id:'account'};yearsColRef={id:'years'};",
-    context
-  );
-  function run(code) { return vm.runInContext(code, context); }
-  function flush() {
-    const timer = [...timers.entries()].find(([, value]) => value.delay === 300);
-    assert.ok(timer, "Hay un guardado programado");
-    timers.delete(timer[0]);
-    timer[1].fn();
-  }
-  return { context, operations, timers, alerts, toast, handlers, run, flush };
-}
-const settle = async () => { await Promise.resolve(); await Promise.resolve(); };
-let checks = 0;
-async function test(name, fn) {
-  await fn();
-  console.log(`ok ${++checks} - ${name}`);
-}
-
-await test("Los guardados automáticos al abrir no muestran avisos", async () => {
-  const a = app();
-  a.run("saveState()");
-  assert.equal(a.toast.hidden, true);
-  a.flush();
-  assert.equal(a.toast.hidden, true);
-  a.operations[0].resolve();
-  await settle();
-  assert.equal(a.toast.hidden, true);
+let checks=0;
+async function test(name,fn){await fn();console.log(`ok ${++checks} - ${name}`)}
+function fixture(){return{...empty(),assets:[{id:'cash',value:100,invested:100},{id:'fund',value:500,invested:400}],movements:[{id:'old',date:'2026-11-30',amount:20,type:'Gasto'}]}}
+await test('Un activo editado desde datos antiguos conserva traspasos e ingresos del PC',async()=>{
+ const base=fixture(),pc=app(base),mobile=app(base,pc.server);
+ pc.context.state.transfers.push({id:'transfer',amount:30});pc.context.state.assets[0].value=70;
+ pc.context.state.movements.push({id:'income',date:'2026-12-01',amount:50,type:'Ingreso'});
+ await pc.save();await pc.ack();
+ mobile.context.state.assets[1].invested=450;await mobile.save();await mobile.ack();
+ assert.equal(pc.server.get('account').transfers[0].id,'transfer');assert.equal(pc.server.get('account').assets[0].value,70);
+ assert.equal(pc.server.get('account').assets[1].invested,450);assert.equal(pc.server.get('2026').movements.length,2);
+ assert.equal(mobile.context.state.movements.length,2);assert.equal(mobile.context.state.transfers.length,1);
+ // El segundo guardado tampoco puede deshacer lo que acabamos de combinar.
+ mobile.context.state.assets[1].invested=460;await mobile.save();await mobile.ack();assert.equal(pc.server.get('account').transfers.length,1);
 });
-
-await test("Un movimiento durante un guardado automático activa el aviso", async () => {
-  const a = app();
-  a.run("saveState()");
-  a.flush();
-  a.context.state.meta.changed = 1;
-  a.run("saveState({notify:true})");
-  assert.equal(a.toast.textContent, "Guardando…");
-  a.flush();
-  a.operations[0].resolve();
-  await settle();
-  assert.equal(a.toast.textContent, "Guardando…");
-  a.operations[1].resolve();
-  await settle();
-  assert.equal(a.toast.textContent, "Guardado");
-  a.context.state.meta.changed = 2;
-  a.run("saveState()");
-  a.flush();
-  a.operations[2].resolve();
-  await settle();
-  a.run('toast("Otra acción")');
-  assert.equal(a.toast.textContent, "Otra acción");
+await test('Dos movimientos nuevos en un año que el cliente desconocía se conservan',async()=>{
+ const a=app(),b=app(empty(),a.server);a.context.state.movements.push({id:'a',date:'2027-01-01'});await a.save();await a.ack();
+ b.context.state.movements.push({id:'b',date:'2027-01-02'});await b.save();await b.ack();
+ assert.deepEqual(a.server.get('2027').movements.map(m=>m.id).sort(),['a','b']);
 });
-
-await test("Guardado espera la confirmación y sustituye los avisos prematuros", async () => {
-  const a = app();
-  a.run('saveState({notify:true});toast("Movimiento guardado");');
-  assert.equal(a.toast.textContent, "Guardando…");
-  a.flush();
-  assert.equal(a.toast.textContent, "Guardando…");
-  a.operations[0].resolve();
-  await settle();
-  assert.equal(a.toast.textContent, "Guardado");
-  assert.ok([...a.timers.values()].some(t => t.delay === 2200));
+await test('Eliminar el último movimiento conocido no borra los nuevos del servidor',async()=>{
+ const initial=fixture(),a=app(initial),b=app(initial,a.server);
+ a.context.state.movements.push({id:'new',date:'2026-12-01'});await a.save();await a.ack();
+ b.context.state.movements=[];await b.save();await b.ack();assert.deepEqual(a.server.get('2026').movements.map(m=>m.id),['new']);
 });
-
-await test("Dos confirmaciones en orden inverso no adelantan Guardado", async () => {
-  const a = app();
-  a.run("saveState({notify:true})");
-  a.flush();
-  a.context.state.meta.changed = 1;
-  a.run("saveState({notify:true})");
-  a.flush();
-  a.operations[1].resolve();
-  await settle();
-  assert.equal(a.toast.textContent, "Guardando…");
-  a.operations[0].resolve();
-  await settle();
-  assert.equal(a.toast.textContent, "Guardado");
+await test('Mover un movimiento de año lo elimina del antiguo y lo añade al nuevo',async()=>{
+ const a=app(fixture());a.context.state.movements[0].date='2027-01-01';await a.save();await a.ack();
+ assert.equal(a.server.has('2026'),false);assert.equal(a.server.get('2027').movements[0].id,'old');
 });
-
-await test("Una confirmación con cambios aún por enviar sigue mostrando Guardando", async () => {
-  const a = app();
-  a.run("saveState({notify:true})");
-  a.flush();
-  a.context.state.meta.changed = 2;
-  a.run("saveState({notify:true})");
-  a.operations[0].resolve();
-  await settle();
-  assert.equal(a.toast.textContent, "Guardando…");
-  a.flush();
-  a.operations[1].resolve();
-  await settle();
-  assert.equal(a.toast.textContent, "Guardado");
+await test('Mover simultáneamente el mismo movimiento a dos años distintos produce conflicto',async()=>{
+ const initial=fixture(),a=app(initial),b=app(initial,a.server);a.context.state.movements[0].date='2028-01-01';await a.save();await a.ack();
+ b.context.state.movements[0].date='2027-01-01';await b.save();assert.equal(b.alerts.length,1);assert.equal(a.server.has('2027'),false);assert.equal(a.server.get('2028').movements[0].id,'old');
 });
-
-await test("Sin conexión el aviso persiste y vuelve a Guardando al reconectar", async () => {
-  const a = app();
-  a.context.navigator.onLine = false;
-  a.run("saveState({notify:true})");
-  a.flush();
-  assert.equal(a.toast.textContent, "Pendiente de conexión");
-  assert.ok(![...a.timers.values()].some(t => t.delay === 2200));
-  a.context.navigator.onLine = true;
-  a.handlers.get("online")();
-  assert.equal(a.toast.textContent, "Guardando…");
-  a.context.navigator.onLine = false;
-  a.handlers.get("offline")();
-  assert.equal(a.toast.textContent, "Pendiente de conexión");
-  a.operations[0].resolve();
-  await settle();
-  assert.equal(a.toast.textContent, "Guardado");
+await test('Dos cambios incompatibles sobre el capital detienen todo el envío',async()=>{
+ const initial=fixture(),a=app(initial),b=app(initial,a.server);a.context.state.assets[1].invested=600;await a.save();await a.ack();
+ b.context.state.assets[1].invested=700;b.context.state.movements.push({id:'pending',date:'2026-12-01'});await b.save();
+ assert.equal(a.server.get('account').assets[1].invested,600);assert.equal(a.server.get('2026').movements.length,1);
+ assert.equal(b.toast.textContent,'Error al guardar');assert.match(b.alerts[0],/No se ha sobrescrito/);assert.equal(b.backups.get('u').pending.state.assets[1].invested,700);
+ assert.equal(b.operations[0].writes.length,0);assert.equal(b.context.state.assets[1].invested,700);
 });
-
-await test("Un error se muestra y el siguiente guardado puede recuperarse", async () => {
-  const a = app();
-  a.run("saveState({notify:true})");
-  a.flush();
-  a.operations[0].reject({ code: "permission-denied" });
-  await settle();
-  assert.equal(a.toast.textContent, "Error al guardar");
-  assert.equal(a.alerts.length, 1);
-  a.run("saveState({notify:true})");
-  a.flush();
-  a.operations[1].resolve();
-  await settle();
-  assert.equal(a.toast.textContent, "Guardado");
+await test('No se recrea un activo eliminado remotamente si se edita desde datos antiguos',async()=>{
+ const initial=fixture(),a=app(initial),b=app(initial,a.server);a.context.state.assets.pop();await a.save();await a.ack();
+ b.context.state.assets[1].invested=700;await b.save();assert.equal(a.server.get('account').assets.length,1);assert.equal(b.alerts.length,1);
 });
-
-await test("El fallo de un envío antiguo no permite un éxito engañoso", async () => {
-  const a = app();
-  a.run("saveState({notify:true})");
-  a.flush();
-  a.context.state.meta.changed = 3;
-  a.run("saveState({notify:true})");
-  a.flush();
-  a.operations[0].reject({ code: "unavailable" });
-  await settle();
-  a.operations[1].resolve();
-  await settle();
-  assert.equal(a.toast.textContent, "Error al guardar");
-  a.run("saveState({notify:true})");
-  a.flush();
-  assert.ok(a.operations[2].writes.length > 0);
-  a.operations[2].resolve();
-  await settle();
-  assert.equal(a.toast.textContent, "Guardado");
+await test('Una transacción reintentada usa el servidor nuevo y no una escritura precalculada',async()=>{
+ const a=app(fixture());a.context.state.assets[1].invested=450;await a.save();
+ a.server.get('account').transfers.push({id:'while-saving'});
+ await a.operations[0].retry();await settle();await a.ack();assert.equal(a.server.get('account').transfers[0].id,'while-saving');
 });
-
-await test("El formato antiguo también espera la confirmación", async () => {
-  const a = app();
-  a.run("legacyWrites=true;saveState({notify:true})");
-  a.flush();
-  assert.equal(a.toast.textContent, "Guardando…");
-  a.operations[0].resolve();
-  await settle();
-  assert.equal(a.toast.textContent, "Guardado");
+await test('Los cambios nuevos en otra cuenta no bloquean la edición de un nombre',async()=>{
+ const initial=fixture(),a=app(initial),b=app(initial,a.server);a.context.state.assets[0].value=800;await a.save();await a.ack();
+ b.context.state.assets[1].name='Nuevo nombre';await b.save();await b.ack();assert.equal(a.server.get('account').assets[0].value,800);assert.equal(a.server.get('account').assets[1].name,'Nuevo nombre');
 });
-
-await test("Sin cambios reales no queda bloqueado en Guardando", async () => {
-  const a = app();
-  a.run("saveState({notify:true})");
-  a.flush();
-  a.operations[0].resolve();
-  await settle();
-  a.run("saveState({notify:true})");
-  a.flush();
-  assert.equal(a.operations.length, 1);
-  assert.equal(a.toast.textContent, "Guardado");
+await test('Los envíos se serializan y Guardado espera el último',async()=>{
+ const a=app();a.context.state.meta.flag=1;await a.save();a.context.state.meta.flag=2;await a.save();assert.equal(a.operations.length,1);
+ await a.ack(0);assert.equal(a.operations.length,2);assert.equal(a.toast.textContent,'Guardando…');await a.ack(1);assert.equal(a.toast.textContent,'Guardado');assert.equal(a.server.get('account').meta.flag,2);
 });
-
-await test("La respuesta de otra sesión no muestra mensajes ni errores", async () => {
-  const a = app();
-  a.run("saveState({notify:true})");
-  a.flush();
-  a.run('pendingRemoteSaves.clear();userDocRef={id:"other"};');
-  a.operations[0].reject({ code: "permission-denied" });
-  await settle();
-  assert.equal(a.alerts.length, 0);
-  assert.equal(a.toast.textContent, "Guardando…");
+await test('Los guardados automáticos no muestran avisos al abrir',async()=>{
+ const a=app();a.context.state.meta.flag=1;await a.save(false);assert.equal(a.toast.hidden,true);await a.ack();assert.equal(a.toast.hidden,true);
 });
-
+await test('No hay Guardado antes de la confirmación ni una copia perdida al cerrar',async()=>{
+ const a=app();a.context.state.meta.flag=1;await a.save();a.run('toast("Movimiento guardado")');assert.equal(a.toast.textContent,'Guardando…');assert.equal(a.backups.get('u').pending.state.meta.flag,1);
+ await a.ack();assert.equal(a.toast.textContent,'Guardado');assert.equal(a.backups.get('u').pending,null);assert.equal(a.backups.get('u').confirmed.length,1);
+});
+await test('Sin red el borrador permanece y se reintenta al reconectar',async()=>{
+ const a=app();a.context.state.meta.flag=1;await a.save();a.context.navigator.onLine=false;a.operations[0].reject({code:'unavailable'});await settle();
+ assert.equal(a.toast.textContent,'Pendiente de conexión');assert.equal(a.alerts.length,0);assert.equal(a.backups.get('u').pending.state.meta.flag,1);
+ a.context.navigator.onLine=true;a.handlers.get('online')();await settle();await a.ack(1);assert.equal(a.toast.textContent,'Guardado');
+});
+await test('El formato antiguo también combina cambios y espera la confirmación',async()=>{
+ const initial=fixture(),a=app(initial);a.server.set('account',clone(initial));a.run('legacyWrites=true;rememberWritten(state,new Map());');
+ a.server.get('account').transfers.push({id:'new-transfer'});a.context.state.assets[1].invested=410;await a.save();await a.ack();
+ assert.equal(a.server.get('account').transfers.length,1);assert.equal(a.server.get('account').movements.length,1);assert.equal(a.toast.textContent,'Guardado');
+});
+await test('Migración del formato antiguo conserva movimientos y crea documentos por año',async()=>{
+ const initial=fixture(),a=app(initial);a.server.clear();a.server.set('account',clone(initial));a.run('rememberWritten(state,new Map());');await a.save(false);await a.ack();
+ assert.equal(a.server.get('account').movements,undefined);assert.equal(a.server.get('2026').movements.length,1);
+});
+await test('Sin cambios reales no hay transacción ni Guardando permanente',async()=>{
+ const a=app();await a.save();assert.equal(a.operations.length,0);assert.equal(a.toast.textContent,'Guardado');assert.equal(a.backups.get('u').pending,null);
+});
+await test('Snapshots incompletos o de caché no reemplazan el estado',async()=>{
+ const a=app(fixture());a.context.main=clone(a.server.get('account'));a.context.main._sync={years:{2026:'new'}};
+ a.run(`lastMainSnap={exists:()=>true,data:()=>main,metadata:{}};lastYearsSnap={metadata:{},forEach:fn=>fn({id:'2026',data:()=>({movements:[],_syncRevision:'old'})})};applyRemoteSnapshots();`);
+ assert.equal(a.context.state.movements.length,1);
+ a.run(`lastMainSnap={exists:()=>true,data:()=>({...main,assets:[]}),metadata:{fromCache:true}};applyRemoteSnapshots();`);assert.equal(a.context.state.assets.length,2);
+});
+await test('Un eco idéntico actualiza la base sin generar una escritura espuria',async()=>{
+ const a=app();a.context.main=clone(a.server.get('account'));a.context.main._sync={revision:'new',years:{}};
+ a.run(`lastMainSnap={exists:()=>true,data:()=>main,metadata:{}};lastYearsSnap={metadata:{},forEach:()=>{}};applyRemoteSnapshots();`);
+ assert.equal(a.run('JSON.parse(written.main)._sync.revision'),'new');await a.save();assert.equal(a.operations.length,0);
+});
+await test('Reabrir recupera el borrador y su base original sin sobrescribir la nube',async()=>{
+ const a=app(fixture());a.context.state.assets[1].invested=450;await a.save();a.operations[0].reject({code:'unavailable'});await settle();
+ a.server.get('account').transfers.push({id:'after-offline'});await a.start();assert.equal(a.context.state.assets[1].invested,450);assert.equal(a.server.get('account').assets[1].invested,400);
+ a.flush();await settle();await a.ack();assert.equal(a.server.get('account').transfers.length,1);assert.equal(a.server.get('account').assets[1].invested,450);
+});
+await test('Elegir la nube archiva el borrador para exportarlo sin cambiar los datos remotos',async()=>{
+ const a=app(fixture());a.context.state.assets[1].invested=450;await a.save();a.operations[0].reject({code:'unavailable'});await settle();
+ await a.start(false);assert.equal(a.context.state.assets[1].invested,400);assert.equal(a.backups.get('u').pending,null);assert.equal(a.backups.get('u').confirmed[0].state.assets[1].invested,450);
+});
+await test('Un arranque sin datos ni conexión no crea una cuenta vacía',async()=>{
+ const a=app();await assert.rejects(a.start(true,true),/No se han podido cargar/);assert.equal(a.operations.length,0);
+});
+await test('La respuesta de otra sesión no modifica la nueva cuenta',async()=>{
+ const a=app();a.context.state.meta.flag=1;await a.save();a.run('pendingRemoteSaves.clear();userDocRef={id:"other"};');a.operations[0].reject({code:'permission-denied'});await settle();assert.equal(a.alerts.length,0);
+});
 console.log(`${checks} comprobaciones correctas.`);

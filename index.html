@@ -1136,9 +1136,10 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
         <hr>
         <section class="settings-group">
         <h2>Copia de seguridad</h2>
-        <p class="muted">Exporta un archivo .json como copia de seguridad, o importa el que exportaste desde la versión anterior.</p>
+        <p class="muted">Exporta un archivo .json como copia de seguridad, o importa el que exportaste desde la versión anterior. Las copias locales conservan los cambios pendientes y hasta tres versiones guardadas en este dispositivo; permanecen al cerrar sesión para poder recuperarlas.</p>
         <div class="footer-tools">
           <button class="secondary" id="exportData">Exportar datos</button>
+          <button class="secondary" id="exportRecovery">Exportar copias locales</button>
           <label class="file-label">Importar datos<input id="importData" type="file" accept="application/json"></label>
           <button class="danger" id="clearAll">Borrar todos los datos</button>
         </div>
@@ -1294,7 +1295,7 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCredential, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, getDoc, getDocFromServer, getDocs, getDocsFromServer, setDoc, deleteDoc, writeBatch, onSnapshot } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, getDoc, getDocFromServer, getDocs, getDocsFromServer, setDoc, deleteDoc, runTransaction, onSnapshot } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { VAPID_PUBLIC_KEY } from "./push-config.js";
 
@@ -1388,7 +1389,7 @@ async function uiAlert(msg,opts={}){const S=swalBase();if(!S){alert(msg);return}
 function uiError(msg,title="Revisa los datos"){return uiAlert(msg,{icon:"error",title})}
 async function uiConfirm(msg,opts={}){
  const S=swalBase();if(!S)return confirm((opts.title?opts.title+" ":"")+msg);
- const r=await S.fire({title:opts.title||"¿Seguro?",text:msg,icon:opts.icon||(opts.danger?"warning":"question"),showCancelButton:true,confirmButtonText:opts.confirmText||"Sí, continuar",cancelButtonText:"Cancelar",confirmButtonColor:opts.danger?tok("--danger"):tok("--action-blue"),focusCancel:!!opts.danger});
+ const r=await S.fire({title:opts.title||"¿Seguro?",text:msg,icon:opts.icon||(opts.danger?"warning":"question"),showCancelButton:true,confirmButtonText:opts.confirmText||"Sí, continuar",cancelButtonText:opts.cancelText||"Cancelar",confirmButtonColor:opts.danger?tok("--danger"):tok("--action-blue"),focusCancel:!!opts.danger});
  return r.isConfirmed;
 }
 async function uiPrompt(msg,def,opts={}){
@@ -1405,35 +1406,107 @@ async function uiSelect(msg,options,def,opts={}){
 // Documento principal users/{uid}: categorías, recurrentes, activos, traspasos, presupuestos y meta (pequeño).
 // Movimientos: un documento por año en users/{uid}/years/{yyyy} ({movements:[…]}), para no acercarse al límite de 1 MiB
 // por documento. Al abrir se cargan todos y se juntan en memoria: la app trabaja siempre con la lista completa.
-// Al guardar se escriben, en un solo lote atómico, solo los documentos cuyo contenido ha cambiado.
+// Al guardar se combinan únicamente los cambios locales con el servidor en una transacción.
+// Un conflicto sobre el mismo dato detiene el guardado y conserva una copia local recuperable.
 // Las cuentas con el formato antiguo (movimientos dentro del principal) se migran la primera vez que se guardan.
 let currentUser=null,userDocRef=null,yearsColRef=null,unsubscribeMain=null,unsubscribeYears=null,remoteSaveTimer=null,appReady=false;
 let lastMainSnap=null,lastYearsSnap=null; // últimas instantáneas recibidas, para reconstruir el estado al cambiar cualquiera
 let written={main:null,years:new Map()}; // JSON de lo último escrito o leído por documento: solo se reescribe lo que cambia
 const pendingRemoteSaves=new Set();
-let remoteSaveFailed=false,saveNotificationsEnabled=false;
+let remoteSaveFailed=false,saveNotificationsEnabled=false,syncConflict=false,waitingForConnection=false;
+let recoveryWarningShown=false;
 function updateSaveNotification(){
  if(!saveNotificationsEnabled)return;
  if(remoteSaveFailed)toast("Error al guardar",true);
- else if(remoteSaveTimer||pendingRemoteSaves.size)toast(navigator.onLine===false?"Pendiente de conexión":"Guardando…",true);
+ else if(remoteSaveTimer||pendingRemoteSaves.size)toast(waitingForConnection||navigator.onLine===false?"Pendiente de conexión":"Guardando…",true);
  else{toast("Guardado");saveNotificationsEnabled=false}
 }
-function trackRemoteSave(operation,onFailure){
+function trackRemoteSave(operation,onSuccess){
  const ref=userDocRef,token={};
  pendingRemoteSaves.add(token);
  updateSaveNotification();
- Promise.resolve(operation).then(()=>{
+ Promise.resolve(operation).then(result=>{
    if(userDocRef!==ref||!pendingRemoteSaves.delete(token))return;
+   onSuccess?.(result);
+   if(remoteSaveTimer)flushRemoteSave();
    updateSaveNotification();
  },err=>{
    if(userDocRef!==ref||!pendingRemoteSaves.delete(token))return;
-   remoteSaveFailed=true;
-   onFailure?.();
-   updateSaveNotification();
-   console.error("Error guardando en Firestore",err);
-   const hint=err.code==="permission-denied"?" Si acabas de actualizar la web, publica las reglas nuevas de firestore.rules en la consola de Firebase.":"";
-   uiAlert("No se han podido guardar los cambios en tu cuenta ("+(err.code||err.message)+")."+hint+" Exporta tus datos por seguridad.",{icon:"error",title:"Error al guardar"});
+   waitingForConnection=["unavailable","deadline-exceeded"].includes(err.code)||navigator.onLine===false;
+   remoteSaveFailed=!waitingForConnection;
+   syncConflict=err.code==="sync-conflict";
+   if(waitingForConnection){
+     clearTimeout(remoteSaveTimer);remoteSaveTimer=setTimeout(flushRemoteSave,10000);
+     toast("Pendiente de conexión",true);
+   }else{
+     clearTimeout(remoteSaveTimer);remoteSaveTimer=null;
+     updateSaveNotification();
+     console.error("Error guardando en Firestore",err.code||"unknown");
+     uiAlert(syncConflict
+       ?"Hay cambios de otro dispositivo sobre los mismos datos. No se ha sobrescrito nada en la nube. Tus cambios locales siguen aquí: expórtalos en Ajustes antes de recargar y revisar los datos de la nube."
+       :"No se han podido guardar los cambios en tu cuenta ("+(err.code||err.message)+"). Exporta tus datos desde Ajustes antes de cerrar.",
+       {icon:"error",title:syncConflict?"Conflicto de sincronización":"Error al guardar"});
+   }
  });
+}
+// Copia por cuenta en IndexedDB, igual que la caché de Firestore. Nunca se envía a terceros.
+// Conserva el borrador pendiente y las tres últimas versiones confirmadas en este dispositivo.
+let recoveryDBPromise;
+function recoveryDB(){
+ return recoveryDBPromise||=new Promise((resolve,reject)=>{
+   const request=indexedDB.open("finanzas-recovery",1);
+   request.onupgradeneeded=()=>request.result.createObjectStore("accounts");
+   request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
+ });
+}
+async function recoveryEntry(uid,change){
+ const db=await recoveryDB();
+ return new Promise((resolve,reject)=>{
+   const tx=db.transaction("accounts",change?"readwrite":"readonly"),store=tx.objectStore("accounts"),req=store.get(uid);
+   let value;
+   req.onsuccess=()=>{value=req.result||{pending:null,confirmed:[]};if(change){change(value);store.put(value,uid)}};
+   tx.oncomplete=()=>resolve(value);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+ });
+}
+function recoveryWarning(){
+ if(recoveryWarningShown)return;recoveryWarningShown=true;
+ uiAlert("El navegador no ha permitido crear la copia local de recuperación. Exporta tus datos desde Ajustes antes de cerrar si hay cambios pendientes.",{icon:"warning",title:"Copia local no disponible"});
+}
+function syncContent(data){
+ if(!data)return data;
+ const {_sync,_syncRevision,...content}=data;return content;
+}
+function sameSyncValue(a,b){
+ const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
+ return JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+}
+function syncConflictError(){return Object.assign(new Error("Concurrent changes"),{code:"sync-conflict"})}
+// Tres versiones: lo leído, la edición local y el servidor actual. Nunca unir listas a ciegas:
+// una baja local solo borra un registro conocido y las ediciones incompatibles se rechazan.
+function mergeSyncValue(base,local,remote,path=""){
+ if(sameSyncValue(local,base))return remote;
+ if(sameSyncValue(remote,base)||sameSyncValue(local,remote))return local;
+ const object=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
+ if(object(base)&&object(local)&&object(remote)){
+   const out={};
+   for(const key of new Set([...Object.keys(base),...Object.keys(local),...Object.keys(remote)])){
+     const value=mergeSyncValue(base[key],local[key],remote[key],path+"/"+key);
+     if(value!==undefined)out[key]=value;
+   }
+   return out;
+ }
+ const key=path==="/meta/netWorthHistory"?"date":"id";
+ if([base,local,remote].every(Array.isArray)&&[base,local,remote].every(list=>list.every(x=>x&&typeof x==="object"&&x[key])&&new Set(list.map(x=>x[key])).size===list.length)){
+   const maps=[base,local,remote].map(list=>new Map(list.map(x=>[x[key],x]))),out=[];
+   for(const id of new Set([...maps[2].keys(),...maps[1].keys(),...maps[0].keys()])){
+     // El histórico es una estimación diaria, no un movimiento contable. Prima la versión del servidor.
+     const value=path==="/meta/netWorthHistory"&&maps[2].has(id)?maps[2].get(id):mergeSyncValue(...maps.map(m=>m.get(id)),path+"/"+id);
+     if(value!==undefined)out.push(value);
+   }
+   return out;
+ }
+ if(/^\/meta\/last.*At$/.test(path)&&typeof local==="string"&&typeof remote==="string")return local>remote?local:remote;
+ throw syncConflictError();
 }
 let legacyWrites=false; // true si las reglas de Firestore aún no permiten los documentos de año: se guarda todo en el principal, como antes
 const SCHEMA_VERSION=2;
@@ -1475,36 +1548,76 @@ function saveState({notify=false}={}){
  if(!userDocRef)return;
  if(notify)saveNotificationsEnabled=true;
  recordNetWorthPoint();
+ const uid=currentUser.uid,draft={id:uuid(),state:cleanForFirestore(state),base:{main:written.main,years:[...written.years]},legacyWrites,at:new Date().toISOString()};
+ // Iniciar la copia al pulsar Guardar, no después de la respuesta de la red.
+ recoveryEntry(uid,entry=>{entry.pending=draft}).catch(recoveryWarning);
+ if(syncConflict){remoteSaveFailed=true;updateSaveNotification();return}
  clearTimeout(remoteSaveTimer);
  remoteSaveFailed=false;
- remoteSaveTimer=setTimeout(flushRemoteSave,300); // agrupa ráfagas de cambios en una sola escritura
+ remoteSaveTimer=setTimeout(flushRemoteSave,300);
  updateSaveNotification();
 }
 function flushRemoteSave(){
- if(!remoteSaveTimer||!userDocRef)return;
+ if(!remoteSaveTimer||!userDocRef||pendingRemoteSaves.size||syncConflict)return;
  clearTimeout(remoteSaveTimer);remoteSaveTimer=null;
- if(legacyWrites){ // formato antiguo mientras no estén publicadas las reglas nuevas
-   trackRemoteSave(setDoc(userDocRef,cleanForFirestore(state)));
-   return;
+ const ref=userDocRef,colRef=yearsColRef,uid=currentUser.uid,legacy=legacyWrites;
+ const local=cleanForFirestore(state),base={main:written.main,years:new Map(written.years)};
+ const split=splitState(local),baseMain=base.main?JSON.parse(base.main):undefined;
+ const mainLocal=legacy?local:split.main;
+ const mainChanged=!sameSyncValue(syncContent(baseMain),mainLocal);
+ const changedYears=legacy?[]:[...new Set([...base.years.keys(),...split.years.keys()])].filter(y=>!sameSyncValue(syncContent(base.years.has(y)?JSON.parse(base.years.get(y)):undefined),split.years.get(y)));
+ if(!mainChanged&&!changedYears.length){
+   recoveryEntry(uid,entry=>{if(entry.pending&&sameSyncValue(entry.pending.state,local))entry.pending=null}).catch(recoveryWarning);
+   updateSaveNotification();return;
  }
- const {main,years}=splitState(state);
- const batch=writeBatch(db);let ops=0;
- const mainJson=JSON.stringify(main);
- if(mainJson!==written.main){batch.set(userDocRef,main);ops++}
- const next=new Map();
- for(const [y,d] of years){const j=JSON.stringify(d);next.set(y,j);if(j!==written.years.get(y)){batch.set(doc(yearsColRef,y),d);ops++}}
- for(const y of written.years.keys())if(!years.has(y)){batch.delete(doc(yearsColRef,y));ops++} // un año que se ha quedado sin movimientos
- if(!ops){updateSaveNotification();return}
- const before={main:written.main,years:new Map(written.years)};
- const submitted={main:mainJson,years:next};
- written=submitted;
- trackRemoteSave(batch.commit(),()=>{
-   if(written===submitted)written=before;
-   else{
-     // Un fallo antiguo no puede marcar como confirmado un envío posterior.
-     const years=new Set([...before.years.keys(),...submitted.years.keys(),...written.years.keys()]);
-     written={main:null,years:new Map([...years].map(year=>[year,null]))};
-   }
+ waitingForConnection=false;
+ const draft={id:uuid(),state:local,base:{main:base.main,years:[...base.years]},legacyWrites:legacy,at:new Date().toISOString()};
+ const operation=(async()=>{
+   try{await recoveryEntry(uid,entry=>{entry.pending=draft})}catch{recoveryWarning()}
+   const result=await runTransaction(db,async tx=>{
+     const mainSnap=await tx.get(ref);
+     const remoteMain=mainSnap.exists()?mainSnap.data():undefined;
+     const yearIds=legacy?[]:[...new Set([...base.years.keys(),...changedYears,...Object.keys(remoteMain?._sync?.years||{}),...yearDocsMap(lastYearsSnap).keys()])];
+     const snaps=await Promise.all(yearIds.map(y=>tx.get(doc(colRef,y))));
+     const serverYears=new Map(yearIds.map((y,i)=>[y,snaps[i].exists()?snaps[i].data():null]));
+     // Cuenta nueva: nunca sustituir una cuenta existente que no llegó a cargarse.
+     let main=mergeSyncValue(syncContent(baseMain),mainLocal,syncContent(remoteMain));
+     if(!main)throw syncConflictError();
+     const years=new Map(serverYears),revision=uuid(),versions={...(remoteMain?._sync?.years||{})};
+     for(const [y,value] of serverYears){if(value?._syncRevision)versions[y]=value._syncRevision;else delete versions[y]}
+     for(const y of changedYears){
+       const remote=serverYears.get(y);
+       const value=mergeSyncValue(syncContent(base.years.has(y)?JSON.parse(base.years.get(y)):{movements:[]}),split.years.get(y)||{movements:[]},syncContent(remote)||{movements:[]});
+       if(value.movements.length){const data={...value,_syncRevision:revision};years.set(y,data);versions[y]=revision}
+       else{years.set(y,null);delete versions[y]}
+     }
+     if(!legacy){
+       // Dos cambios simultáneos de fecha no pueden dejar el mismo movimiento en dos años.
+       const ids=new Set();
+       for(const data of years.values())for(const movement of data?.movements||[]){
+         if(movement.id&&ids.has(movement.id))throw syncConflictError();
+         if(movement.id)ids.add(movement.id);
+       }
+       main={...main,_sync:{revision,years:versions}};
+     }
+     tx.set(ref,main);
+     for(const y of changedYears){const value=years.get(y);if(value)tx.set(doc(colRef,y),value);else tx.delete(doc(colRef,y))}
+     return{main,years};
+   });
+   try{await recoveryEntry(uid,entry=>{
+     const confirmed=legacy?normalizeState(result.main):assembleState(result.main,new Map([...result.years].filter(([,data])=>data))).state;
+     entry.confirmed=[{at:new Date().toISOString(),state:confirmed},...(entry.confirmed||[])].slice(0,3);
+     if(entry.pending?.id===draft.id)entry.pending=null;
+   })}catch{recoveryWarning()}
+   return result;
+ })();
+ trackRemoteSave(operation,result=>{
+   written.main=JSON.stringify(result.main);
+   for(const [y,value] of result.years){if(value)written.years.set(y,JSON.stringify(value));else written.years.delete(y)}
+   // Rebasar también la vista local para que el siguiente guardado no deshaga lo combinado.
+   const merged=legacy?normalizeState(result.main):assembleState(result.main,new Map([...written.years].map(([y,json])=>[y,JSON.parse(json)]))).state;
+   try{state=normalizeState(mergeSyncValue(local,cleanForFirestore(state),merged));updateYearOptions();renderAll()}
+   catch{syncConflict=true;remoteSaveFailed=true;uiAlert("Se ha guardado la primera edición, pero hay otra edición local incompatible con cambios de otro dispositivo. Exporta tus datos antes de recargar.",{icon:"error",title:"Revisar cambios pendientes"})}
  });
 }
 function readLegacyLocalState(){
@@ -1518,7 +1631,16 @@ function readLegacyLocalState(){
 // Si las reglas de Firestore todavía no permiten leer los años (reglas antiguas), se sigue con el formato antiguo (yearsDenied).
 async function loadInitialState(ref,colRef){
  const years=async get=>{try{return{snap:await get(colRef),denied:false}}catch(err){if(err.code==="permission-denied")return{snap:null,denied:true};throw err}};
- const fromServer=async()=>{const [snap,y]=await Promise.all([getDocFromServer(ref),years(getDocsFromServer)]);return{snap,years:y.snap,yearsDenied:y.denied,serverChecked:true}};
+ const fromServer=async()=>{
+   const [snap,y]=await Promise.all([getDocFromServer(ref),years(getDocsFromServer)]);
+   if(y.denied)return{snap,years:null,yearsDenied:true,serverChecked:true};
+   return runTransaction(db,async tx=>{
+     const main=await tx.get(ref),ids=new Set(Object.keys(main.data()?._sync?.years||{}));
+     y.snap.forEach(d=>ids.add(d.id));
+     const docs=await Promise.all([...ids].map(id=>tx.get(doc(colRef,id))));
+     return{snap:main,years:{forEach:fn=>docs.filter(d=>d.exists()).forEach(fn)},yearsDenied:false,serverChecked:true};
+   });
+ };
  const fromCache=async()=>{const [snap,y]=await Promise.all([getDoc(ref),years(getDocs)]);return{snap,years:y.snap,yearsDenied:y.denied,serverChecked:false}};
  try{return await fromServer()}
  catch(err){
@@ -1536,24 +1658,27 @@ function rememberWritten(mainData,yearDocs){
 // Cambio llegado de otro dispositivo (o eco tardío): se reconstruye el estado con las últimas instantáneas de todo.
 function applyRemoteSnapshots(){
  if(!lastMainSnap||!lastYearsSnap||!lastMainSnap.exists())return;
- if(lastMainSnap.metadata.hasPendingWrites||lastYearsSnap.metadata.hasPendingWrites||remoteSaveTimer||pendingRemoteSaves.size||remoteSaveFailed)return;
+ if(lastMainSnap.metadata.fromCache||lastYearsSnap.metadata.fromCache||lastMainSnap.metadata.hasPendingWrites||lastYearsSnap.metadata.hasPendingWrites||remoteSaveTimer||pendingRemoteSaves.size||remoteSaveFailed)return;
  const mainData=lastMainSnap.data(),yearDocs=yearDocsMap(lastYearsSnap);
+ const versions=mainData._sync?.years;
+ if(versions&&(Object.entries(versions).some(([y,v])=>yearDocs.get(y)?._syncRevision!==v)||[...yearDocs].some(([y,d])=>d._syncRevision&&!Object.hasOwn(versions,y))))return;
  const {state:incoming,needsMigration}=assembleState(mainData,yearDocs);
- if(stateSignature(incoming)===stateSignature(state))return;
  rememberWritten(mainData,yearDocs);
+ if(stateSignature(incoming)===stateSignature(state))return;
  state=incoming;updateYearOptions();renderAll();
  if(needsMigration)saveState(); // otra versión de la web ha escrito movimientos en el principal: se pasan a los años
 }
 // Formato antiguo (reglas sin publicar): el documento principal lleva todo, como en la versión anterior.
 function applyLegacySnapshot(snap){
- if(!snap.exists()||snap.metadata.hasPendingWrites||remoteSaveTimer||pendingRemoteSaves.size||remoteSaveFailed)return;
+ if(!snap.exists()||snap.metadata.fromCache||snap.metadata.hasPendingWrites||remoteSaveTimer||pendingRemoteSaves.size||remoteSaveFailed)return;
  const incoming=normalizeState(snap.data());
+ rememberWritten(snap.data(),new Map());
  if(stateSignature(incoming)===stateSignature(state))return;
  state=incoming;updateYearOptions();renderAll();
 }
 async function startApp(user){
  clearTimeout(remoteSaveTimer);remoteSaveTimer=null;
- pendingRemoteSaves.clear();remoteSaveFailed=false;saveNotificationsEnabled=false;
+ pendingRemoteSaves.clear();remoteSaveFailed=false;saveNotificationsEnabled=false;syncConflict=false;waitingForConnection=false;
  if(unsubscribeMain){unsubscribeMain();unsubscribeMain=null} // por si se reintenta tras un error
  if(unsubscribeYears){unsubscribeYears();unsubscribeYears=null}
  currentUser=user;userDocRef=doc(db,"users",user.uid);yearsColRef=collection(userDocRef,"years");
@@ -1562,6 +1687,8 @@ async function startApp(user){
  el("moreAvatar").textContent=(user.email||"?").trim().charAt(0).toUpperCase();
  setAuthStatus("Cargando tus datos…",false,true);
  const initial=await loadInitialState(userDocRef,yearsColRef);
+ let recovery=null;try{recovery=(await recoveryEntry(user.uid)).pending}catch{recoveryWarning()}
+ if(!initial.serverChecked&&!initial.snap?.exists()&&!recovery)throw new Error("No se han podido cargar tus datos. Conecta a Internet y vuelve a intentarlo.");
  let needsMigration=false;
  if(initial.snap&&initial.snap.exists()){
    const mainData=initial.snap.data(),yearDocs=yearDocsMap(initial.years);
@@ -1572,17 +1699,27 @@ async function startApp(user){
    const legacy=readLegacyLocalState();
    if(initial.serverChecked&&legacy&&await uiConfirm("Hay datos de la versión anterior guardados en este navegador. ¿Quieres subirlos a tu cuenta?",{title:"Datos antiguos",confirmText:"Sí, subirlos"}))state=legacy;
    else state=defaultState();
-   if(initial.serverChecked)saveState(); // cuenta nueva: crea el documento
+   if(initial.serverChecked&&!recovery)saveState(); // cuenta nueva: crea el documento
  }
  legacyWrites=!!initial.yearsDenied;
  if(legacyWrites)console.warn("Las reglas de Firestore no permiten los documentos de año: se guarda en el formato antiguo. Publica firestore.rules en la consola de Firebase.");
- else if(needsMigration&&initial.serverChecked){
-   // Formato antiguo: el principal todavía lleva los movimientos. Se escriben por años y se quitan del principal, todo en un lote.
-   written.main=null;saveState();
+ else if(needsMigration&&initial.serverChecked&&!recovery){
+   // Formato antiguo: se pasan los movimientos a años y se quitan del principal en la misma transacción.
+   saveState();
    console.info(`Movimientos migrados a documentos por año: ${state.movements.length}`);
  }
- unsubscribeMain=onSnapshot(userDocRef,snap=>{lastMainSnap=snap;if(legacyWrites)applyLegacySnapshot(snap);else applyRemoteSnapshots()},err=>console.error("Firestore snapshot",err));
- if(!legacyWrites)unsubscribeYears=onSnapshot(yearsColRef,snap=>{lastYearsSnap=snap;applyRemoteSnapshots()},err=>console.error("Firestore snapshot (años)",err));
+ if(recovery){
+   clearTimeout(remoteSaveTimer);remoteSaveTimer=null;
+   const restore=await uiConfirm("Este dispositivo conserva cambios cuyo guardado no se confirmó. ¿Quieres recuperarlos? Se comprobarán con la nube antes de guardarlos.",{title:"Cambios pendientes",confirmText:"Recuperar",cancelText:"Usar datos de la nube"});
+   if(restore){state=normalizeState(recovery.state);written={main:recovery.base.main,years:new Map(recovery.base.years)};legacyWrites=!!recovery.legacyWrites;saveState({notify:true})}
+   else try{await recoveryEntry(user.uid,entry=>{
+     entry.confirmed=[{at:recovery.at,state:recovery.state,pending:true},...(entry.confirmed||[])].slice(0,3);
+     if(entry.pending?.id===recovery.id)entry.pending=null;
+   })}catch{recoveryWarning()}
+   // La edición descartada de la vista queda disponible entre las copias exportables.
+ }
+ unsubscribeMain=onSnapshot(userDocRef,{includeMetadataChanges:true},snap=>{lastMainSnap=snap;if(legacyWrites)applyLegacySnapshot(snap);else applyRemoteSnapshots()},err=>console.error("Firestore snapshot",err));
+ if(!legacyWrites)unsubscribeYears=onSnapshot(yearsColRef,{includeMetadataChanges:true},snap=>{lastYearsSnap=snap;applyRemoteSnapshots()},err=>console.error("Firestore snapshot (años)",err));
  setAuthStatus("");
  showAuthScreen(false);
  updateYearOptions();ensureInitialPortfolioUpdateReference();generateRecurring(false);renderAll();updateMarketPrices(false);
@@ -1595,7 +1732,7 @@ async function startApp(user){
 function stopApp(){
  appReady=false;
  if(remoteSaveTimer)flushRemoteSave();
- pendingRemoteSaves.clear();remoteSaveFailed=false;saveNotificationsEnabled=false;
+ pendingRemoteSaves.clear();remoteSaveFailed=false;saveNotificationsEnabled=false;syncConflict=false;waitingForConnection=false;
  clearTimeout(toastTimer);el("toast").hidden=true;
  if(unsubscribeMain){unsubscribeMain();unsubscribeMain=null}
  if(unsubscribeYears){unsubscribeYears();unsubscribeYears=null}
@@ -2127,7 +2264,7 @@ async function doTransfer(){
  applyTransferToAsset(from,-amount);applyTransferToAsset(to,amount);
  state.transfers=state.transfers||[];state.transfers.push({id:uuid(),date,fromId,toId,amount,createdAt:nowISO()});
  if(state.transfers.length>200)state.transfers=state.transfers.slice(-200);
- el("tAmount").value="";markDataUpdate("portfolio");saveState();renderAll();toast("Traspaso registrado");
+ el("tAmount").value="";markDataUpdate("portfolio");saveState({notify:true});renderAll();toast("Traspaso registrado");
 }
 async function updateMarketPrices(showAlert=false){
  if(priceUpdateInProgress)return;
@@ -2780,7 +2917,7 @@ async function editAsset(id){
      current.updatedAt=todayISO();current.priceSource="Manual";
    }
  }
- markDataUpdate("portfolio");saveState();renderAll();toast("Activo actualizado");
+ markDataUpdate("portfolio");saveState({notify:true});renderAll();toast("Activo actualizado");
 }
 function renderAssetGroups(grid){
  const transfer=el("transferDetails");
@@ -3171,7 +3308,7 @@ function toast(msg,persistent=false){
  const t=el("toast");
  if(saveNotificationsEnabled&&remoteSaveFailed){msg="Error al guardar";persistent=true}
  else if(saveNotificationsEnabled&&(remoteSaveTimer||pendingRemoteSaves.size)){
-   msg=navigator.onLine===false?"Pendiente de conexión":"Guardando…";
+   msg=waitingForConnection||navigator.onLine===false?"Pendiente de conexión":"Guardando…";
    persistent=true;
  }
  t.hidden=false;
@@ -3450,8 +3587,15 @@ window.addEventListener("pageshow",e=>{if(!e.persisted)return;if(el("page-dashbo
 function exportData(){
  const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`mis-finanzas-${todayISO()}.json`;a.click();URL.revokeObjectURL(url);
 }
+async function exportRecovery(){
+ try{
+   const entry=await recoveryEntry(currentUser.uid);
+   const blob=new Blob([JSON.stringify(entry,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+   a.href=url;a.download=`mis-finanzas-recuperacion-${todayISO()}.json`;a.click();URL.revokeObjectURL(url);
+ }catch{uiError("No se han podido leer las copias locales.")}
+}
 function importData(file){
- if(!file)return;const r=new FileReader();r.onload=()=>{try{state=normalizeState(JSON.parse(r.result));markDataUpdate("movement+portfolio");saveState();updateYearOptions();generateRecurring(false);renderAll();updateMarketPrices(false);uiAlert("Datos importados correctamente.",{icon:"success",title:"Importación"})}catch{uiError("Archivo no válido.","Importación")}};r.readAsText(file);
+ if(!file)return;const r=new FileReader();r.onload=()=>{try{const data=JSON.parse(r.result);if(!Array.isArray(data?.assets)||!Array.isArray(data?.movements)||!Array.isArray(data?.categories))throw new Error("Formato no válido");state=normalizeState(data);markDataUpdate("movement+portfolio");saveState();updateYearOptions();generateRecurring(false);renderAll();updateMarketPrices(false);uiAlert("Datos importados correctamente.",{icon:"success",title:"Importación"})}catch{uiError("Archivo no válido.","Importación")}};r.readAsText(file);
 }
 async function clearAll(){if(!(await uiConfirm("Se borrarán movimientos, categorías, recurrentes y patrimonio de tu cuenta. Exporta antes una copia.",{title:"¿Borrar todos los datos?",danger:true,confirmText:"Borrar todo"})))return;state=defaultState();saveState();setupPeriodSelectors();renderAll()}
 function renderAll(){
@@ -3498,7 +3642,7 @@ dashboardPeriod.addEventListener("keydown",event=>{
 el("periodMode").onchange=()=>{updatePeriodControls();renderAll()};el("monthFilter").onchange=renderAll;el("yearFilter").onchange=renderAll;
 el("goCurrent").onclick=()=>{const n=new Date();el("periodMode").value="month";el("monthFilter").value=n.getMonth()+1;updateYearOptions();el("yearFilter").value=n.getFullYear();updatePeriodControls();renderAll()};
 ["searchText","searchType","searchCategory","searchFrom","searchTo"].forEach(id=>el(id).addEventListener(id==="searchText"?"input":"change",()=>{el("filterNotice").hidden=true;renderMovements()}));
-el("exportData").onclick=exportData;el("importData").onchange=e=>importData(e.target.files[0]);el("clearAll").onclick=clearAll;
+el("exportData").onclick=exportData;el("exportRecovery").onclick=exportRecovery;el("importData").onchange=e=>importData(e.target.files[0]);el("clearAll").onclick=clearAll;
 el("pushEnable").onclick=enablePush;el("pushDisable").onclick=disablePush;el("pushTest").onclick=sendTestPush;el("pushExpenses").onchange=updatePushPrefs;el("pushInvestments").onchange=updatePushPrefs;
 el("sumTypeToggle").querySelectorAll("[data-sumtype]").forEach(b=>b.onclick=()=>{sumType=b.dataset.sumtype;renderCategorySummary()});
 el("clearFilters").onclick=clearMovementFilters;
@@ -3591,6 +3735,7 @@ enableSheetSwipe();
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushRemoteSave();else checkPendingRecurring()});
 setInterval(checkPendingRecurring,60000); // por si la app se queda abierta y cambia el día sin salir de ella
 for(const event of ["online","offline"])window.addEventListener(event,()=>{
+ if(event==="online"&&remoteSaveTimer&&!pendingRemoteSaves.size)flushRemoteSave();
  if(remoteSaveTimer||pendingRemoteSaves.size)updateSaveNotification();
 });
 window.addEventListener("pagehide",flushRemoteSave);
