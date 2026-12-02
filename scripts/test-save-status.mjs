@@ -10,7 +10,7 @@ function app(initial=empty(),shared){
  const server=shared||new Map(),timers=new Map(),operations=[],alerts=[],handlers=new Map(),backups=new Map();
  const toast={textContent:'',hidden:true};let timerId=0,id=0;
  if(!shared){const {movements,...main}=clone(initial);server.set('account',{...main,schema:2});for(const m of movements){const y=m.date.slice(0,4);if(!server.has(y))server.set(y,{movements:[]});server.get(y).movements.push(m)}}
- const context=vm.createContext({state:clone(initial),db:{},navigator:{onLine:true},Date,uuid:()=>`uuid-${++id}`,
+ const context=vm.createContext({state:clone(initial),defaultState:empty,db:{},navigator:{onLine:true},Date,uuid:()=>`uuid-${++id}`,
   window:{addEventListener:(event,fn)=>handlers.set(event,fn)},console:{error(){},warn(){},info(){}},el:()=>toast,uiAlert:msg=>alerts.push(msg),
   normalizeState:s=>Object.fromEntries(Object.entries(empty()).map(([k,v])=>[k,clone(s?.[k]??v)])),updateYearOptions(){},renderAll(){},
   doc:(_, ...parts)=>({id:parts.at(-1)==='u'?'account':parts.at(-1)}),collection:()=>({id:'years'}),URLSearchParams,location:{search:'',pathname:'/'},
@@ -34,8 +34,8 @@ function app(initial=empty(),shared){
  async function ack(index=operations.length-1){assert.equal(typeof operations[index]?.resolve,'function','transacción preparada');operations[index].resolve();await settle()}
  async function start(restore=true,missing=false,cache=false){
   context.initial=missing?{snap:{exists:()=>false},years:null,serverChecked:false}: {snap:{exists:()=>true,data:()=>clone(server.get('account'))},years:{forEach:fn=>[...server].filter(([key])=>key!=='account').forEach(([id,data])=>fn({id,data:()=>clone(data)}))},serverChecked:!cache};
-  context.restore=restore;
-  run(`loadInitialState=async()=>initial;uiConfirm=async()=>restore;setAuthStatus=()=>{};showAuthScreen=()=>{};ensureInitialPortfolioUpdateReference=()=>{};generateRecurring=()=>{};updateMarketPrices=()=>{};showPage=()=>{};refreshPushUI=()=>{};onSnapshot=()=>()=>{};`);
+  context.restore=restore;context.startupCalls=[];
+  run(`loadInitialState=async()=>initial;uiConfirm=async()=>restore;setAuthStatus=()=>{};showAuthScreen=()=>{};ensureInitialPortfolioUpdateReference=()=>startupCalls.push("reference");generateRecurring=()=>startupCalls.push("recurring");updateMarketPrices=()=>startupCalls.push("prices");showPage=()=>{};refreshPushUI=()=>{};onSnapshot=()=>()=>{};`);
   run(section('async function startApp(user)','function stopApp()'));
   await run('startApp({uid:"u",email:"test@example.invalid"})');await settle();
  }
@@ -204,5 +204,50 @@ await test('Un conflicto de escritura se distingue de una actualización pendien
 await test('Una respuesta de lectura de otra sesión no confirma la cuenta nueva',async()=>{
  const a=app();await a.start();let resolve;a.context.serverRead=new Promise(r=>resolve=r);a.run('loadServerState=()=>serverRead');const check=a.run('refreshFirebaseState()');
  a.run('userDocRef={id:"other"};syncInfo.checkedAt=null;syncInfo.awaiting=true;syncInfo.checking=false;');resolve(serverState(a));await check;assert.equal(status(a),'receiving');assert.equal(a.run('syncInfo.checkedAt'),null);
+});
+
+function fireTimer(a,delay){const timer=[...a.timers].find(([,t])=>t.delay===delay);assert.ok(timer,'Temporizador '+delay);a.timers.delete(timer[0]);timer[1].fn();}
+function cachedReads(a,revision='r1'){
+ const main={...clone(a.server.get('account')),_sync:{revision:'r1',years:{2026:'r1'}}};
+ a.context.cachedMain={exists:()=>true,data:()=>main,metadata:{fromCache:true,hasPendingWrites:false}};
+ a.context.cachedYears={metadata:{fromCache:true,hasPendingWrites:false},forEach:fn=>fn({id:'2026',data:()=>({movements:clone(a.context.state.movements),_syncRevision:revision})})};
+ a.run('getDocFromCache=async()=>cachedMain;getDocsFromCache=async()=>cachedYears');
+}
+await test('Una caché completa abre sin esperar a una red que no responde',async()=>{
+ const a=app(fixture());cachedReads(a);a.run('loadServerState=()=>{throw new Error("No debe bloquear con una copia local válida")};');
+ const loaded=await a.run('loadInitialState(userDocRef,yearsColRef)');assert.equal(loaded.serverChecked,false);assert.equal(loaded.deferredServer,true);assert.equal(loaded.snap.exists(),true);assert.equal(a.operations.length,0);
+});
+await test('Una caché con revisiones incompletas no se utiliza para abrir la app',async()=>{
+ const a=app(fixture());cachedReads(a,'old');freshReads(a);const loaded=await a.run('loadInitialState(userDocRef,yearsColRef)');assert.equal(loaded.serverChecked,true);assert.equal(loaded.snap.data().assets[1].invested,400);
+});
+await test('Sin caché la lectura se corta con un error recuperable en lugar de quedarse cargando',async()=>{
+ const a=app();a.run('loadCachedState=async()=>null;loadServerState=()=>new Promise(()=>{})');const loading=a.run('loadInitialState(userDocRef,yearsColRef)');await settle();fireTimer(a,8000);const result=await loading;assert.equal(result.error.code,'deadline-exceeded');assert.equal(result.snap,null);assert.equal(a.operations.length,0);
+});
+await test('Una lectura lenta de IndexedDB tampoco deja el arranque esperando sin límite',async()=>{
+ const a=app();a.run('getDocFromCache=()=>new Promise(()=>{});getDocsFromCache=()=>new Promise(()=>{})');const cached=a.run('loadCachedState(userDocRef,yearsColRef)');fireTimer(a,2000);assert.equal(await cached,null);
+});
+await test('Una respuesta tardía después del plazo no modifica el estado',async()=>{
+ const a=app();let resolve;a.context.lateRead=new Promise(r=>resolve=r);const read=a.run('withReadTimeout(lateRead)');fireTimer(a,8000);await assert.rejects(read,e=>e.code==='deadline-exceeded');resolve({assets:[{id:'unexpected'}]});await settle();assert.equal(a.context.state.assets.length,0);
+});
+await test('Las primeras lecturas del servidor se lanzan en paralelo y no escriben datos',async()=>{
+ const a=app(fixture());let mainResolve,yearsResolve;a.context.firstMain=new Promise(r=>mainResolve=r);a.context.firstYears=new Promise(r=>yearsResolve=r);
+ a.run('let mainStarted=false,yearsStarted=false;getDocFromServer=()=>{mainStarted=true;return firstMain};getDocsFromServer=()=>{yearsStarted=true;return firstYears}');const load=a.run('loadServerState(userDocRef,yearsColRef)');assert.equal(a.run('mainStarted&&yearsStarted'),true);
+ const fresh=serverState(a);mainResolve(fresh.snap);yearsResolve(fresh.years);await settle();await a.ack();assert.equal((await load).serverChecked,true);assert.equal(a.operations[0].writes.length,0);
+});
+await test('Abrir la copia local no genera recurrentes ni actualiza activos antes de recibir Firebase',async()=>{
+ const a=app(fixture());let resolve;a.context.slowServer=new Promise(r=>resolve=r);a.run('loadServerState=()=>slowServer');await a.start(true,false,true);
+ assert.equal(a.run('appReady'),true);assert.deepEqual(a.context.startupCalls,[]);assert.equal(status(a),'checking');resolve(serverState(a));await settle();assert.deepEqual(a.context.startupCalls,['reference','recurring','prices']);assert.equal(status(a),'ready');
+ await a.run('refreshFirebaseState()');assert.deepEqual(a.context.startupCalls,['reference','recurring','prices']);
+});
+await test('El acceso queda pendiente de reintentar si la comprobación de permisos tarda demasiado',async()=>{
+ const a=app();a.run(section('async function checkAllowed(email)','// Botón oficial de Google'));a.run('getDoc=()=>new Promise(()=>{})');const allowed=a.run('checkAllowed("fixture@example.invalid")');fireTimer(a,4000);assert.equal(await allowed,'unknown');
+ a.run('getDoc=async()=>{throw {code:"permission-denied"}}');assert.equal(await a.run('checkAllowed("fixture@example.invalid")'),'no');
+});
+await test('Un borrador pendiente se puede recuperar aunque no haya caché ni respuesta del servidor',async()=>{
+ const a=app(fixture());a.context.state.assets[1].invested=450;await a.save();a.operations[0].reject({code:'unavailable'});await settle();a.context.navigator.onLine=false;
+ await a.start(true,true,true);assert.equal(a.run('appReady'),true);assert.equal(a.context.state.assets[1].invested,450);assert.equal(status(a),'pending');assert.equal(a.backups.get('u').pending.state.assets[1].invested,450);
+});
+await test('Si no puede leerse la recuperación local se permite reintentar sin olvidar los borradores',async()=>{
+ const a=app();a.run('recoveryEntry=()=>new Promise(()=>{})');const loading=a.start();await settle();fireTimer(a,4000);await assert.rejects(loading,e=>e.code==='local-storage-timeout');assert.equal(a.run('appReady'),false);assert.equal(a.operations.length,0);
 });
 console.log(`${checks} comprobaciones correctas.`);

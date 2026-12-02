@@ -1356,7 +1356,7 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCredential, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, getDoc, getDocFromServer, getDocs, getDocsFromServer, setDoc, deleteDoc, runTransaction, onSnapshot } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, getDoc, getDocFromServer, getDocFromCache, getDocs, getDocsFromServer, getDocsFromCache, setDoc, deleteDoc, runTransaction, onSnapshot } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { VAPID_PUBLIC_KEY } from "./push-config.js";
 
@@ -1477,7 +1477,7 @@ const pendingRemoteSaves=new Set();
 let remoteSaveFailed=false,saveNotificationsEnabled=false,syncConflict=false,waitingForConnection=false;
 let recoveryWarningShown=false;
 const syncInfo={checkedAt:null,awaiting:true,checking:false,readError:"",listenerFailed:false,generation:0};
-let syncRefreshPromise=null,refreshAfterSave=false;
+let syncRefreshPromise=null,refreshAfterSave=false,startupUpdatesPending=false;
 function syncStatus(){
  const pending=!!remoteSaveTimer||pendingRemoteSaves.size>0;
  if(syncConflict)return{state:"conflict",title:"Conflicto de sincronización",icon:"warning",description:"Hay cambios incompatibles entre dispositivos. No se han sobrescrito en la nube. Exporta tus datos desde Ajustes antes de recargar y revisar el conflicto."};
@@ -1764,10 +1764,24 @@ function readLegacyLocalState(){
 }
 // Lee el documento principal y los de año: primero del servidor; sin conexión, de la caché local.
 // Si las reglas de Firestore todavía no permiten leer los años (reglas antiguas), se sigue con el formato antiguo (yearsDenied).
+// Estos límites solo dejan de esperar lecturas; no cancelan ni abandonan guardados.
+function withReadTimeout(operation,ms=8000,code="deadline-exceeded"){
+ return new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(Object.assign(new Error(code==="local-storage-timeout"?"El almacenamiento local tarda en responder. Pulsa Reintentar.":"La conexión tarda demasiado. Revisa Internet y pulsa Reintentar."),{code})),ms);
+   Promise.resolve(operation).then(value=>{clearTimeout(timer);resolve(value)},err=>{clearTimeout(timer);reject(err)});
+ });
+}
 async function loadServerState(ref,colRef){
- const snap=await getDocFromServer(ref);
- let years;
- try{years=await getDocsFromServer(colRef)}catch(err){if(err.code==="permission-denied"&&!(snap.data()?.schema>=2||snap.data()?._sync))return{snap,years:null,yearsDenied:true,serverChecked:true};throw err}
+ // El principal y la lista de años son independientes: no encadenar dos viajes de red.
+ const [mainResult,yearsResult]=await Promise.allSettled([getDocFromServer(ref),getDocsFromServer(colRef)]);
+ if(mainResult.status==="rejected")throw mainResult.reason;
+ const snap=mainResult.value;
+ if(yearsResult.status==="rejected"){
+   const err=yearsResult.reason;
+   if(err.code==="permission-denied"&&!(snap.data()?.schema>=2||snap.data()?._sync))return{snap,years:null,yearsDenied:true,serverChecked:true};
+   throw err;
+ }
+ const years=yearsResult.value;
  return runTransaction(db,async tx=>{
    const main=await tx.get(ref),ids=new Set(Object.keys(main.data()?._sync?.years||{}));
    years.forEach(d=>ids.add(d.id));
@@ -1775,15 +1789,32 @@ async function loadServerState(ref,colRef){
    return{snap:main,years:{metadata:{fromCache:false,hasPendingWrites:false},forEach:fn=>docs.filter(d=>d.exists()).forEach(fn)},yearsDenied:false,serverChecked:true};
  });
 }
+async function loadCachedState(ref,colRef){
+ try{
+   const [snap,years]=await withReadTimeout(Promise.all([getDocFromCache(ref),getDocsFromCache(colRef)]),2000,"local-storage-timeout");
+   if(!snap.exists()||snap.metadata.hasPendingWrites||years.metadata.hasPendingWrites)return null;
+   const main=snap.data(),docs=yearDocsMap(years),versions=main._sync?.years;
+   // No abrir una copia partida entre una revisión del principal y otra de los años.
+   if(main.schema>=2&&!versions)return null;
+   if(versions&&(Object.entries(versions).some(([y,v])=>docs.get(y)?._syncRevision!==v)||[...docs].some(([y,d])=>d._syncRevision&&!Object.hasOwn(versions,y))))return null;
+   return{snap,years,yearsDenied:false,serverChecked:false,deferredServer:true};
+ }catch{return null}
+}
 async function loadInitialState(ref,colRef){
- try{return await loadServerState(ref,colRef)}catch(err){
+ const cached=await loadCachedState(ref,colRef);
+ if(cached)return cached;
+ try{return await withReadTimeout(loadServerState(ref,colRef))}catch(err){
    if(err.code==="permission-denied")throw err;
-   try{
-     const snap=await getDoc(ref);let years=null,yearsDenied=false;
-     try{years=await getDocs(colRef)}catch(e){if(e.code==="permission-denied")yearsDenied=true;else throw e}
-     return{snap,years,yearsDenied,serverChecked:false};
-   }catch(e){if(e.code==="permission-denied")throw e;return{snap:null,years:null,yearsDenied:false,serverChecked:false}}
+   // La caché puede haberse completado mientras se esperaba la respuesta del servidor.
+   const fallback=await loadCachedState(ref,colRef);
+   if(fallback)return{...fallback,deferredServer:false};
+   return{snap:null,years:null,yearsDenied:false,serverChecked:false,deferredServer:false,error:err};
  }
+}
+function finishStartupUpdates(){
+ if(!startupUpdatesPending||!appReady||!syncInfo.checkedAt||syncInfo.awaiting||syncInfo.checking||remoteSaveTimer||pendingRemoteSaves.size||remoteSaveFailed)return;
+ startupUpdatesPending=false;
+ ensureInitialPortfolioUpdateReference();generateRecurring(false);updateMarketPrices(false);
 }
 // Al volver a la app no se sustituye ningún borrador local: primero se termina de guardar.
 function refreshFirebaseState({retry=false}={}){
@@ -1797,7 +1828,7 @@ function refreshFirebaseState({retry=false}={}){
  syncInfo.checking=true;syncInfo.awaiting=true;syncInfo.readError="";renderSyncStatus();
  const task=(async()=>{
    try{
-     const fresh=await loadServerState(ref,colRef);
+     const fresh=await withReadTimeout(loadServerState(ref,colRef));
      if(userDocRef!==ref)return;
      if(syncInfo.generation!==generation||remoteSaveTimer||pendingRemoteSaves.size||remoteSaveFailed){refreshAfterSave=true;return}
      if(!fresh.snap?.exists()||fresh.yearsDenied&&!legacyWrites)throw new Error("incomplete-server-state");
@@ -1805,13 +1836,13 @@ function refreshFirebaseState({retry=false}={}){
      rememberWritten(main,years);lastMainSnap=fresh.snap;lastYearsSnap=fresh.years;
      if(stateSignature(state)!==stateSignature(incoming.state)){state=incoming.state;updateYearOptions();renderAll()}
      if(syncInfo.listenerFailed){syncInfo.listenerFailed=false;subscribeRemoteState()}
-     markFirebaseReceived();
+     markFirebaseReceived();finishStartupUpdates();
      if(incoming.needsMigration&&!legacyWrites)saveState();
    }catch(err){if(userDocRef===ref){syncInfo.readError=err.code||err.message||"unknown";syncInfo.awaiting=true}}
    finally{
      if(syncRefreshPromise===task)syncRefreshPromise=null;
      if(userDocRef===ref){
-       syncInfo.checking=false;renderSyncStatus();
+       syncInfo.checking=false;finishStartupUpdates();renderSyncStatus();
        if(refreshAfterSave&&!remoteSaveTimer&&!pendingRemoteSaves.size&&!remoteSaveFailed&&!syncInfo.readError){refreshAfterSave=false;refreshFirebaseState()}
      }
    }
@@ -1847,9 +1878,8 @@ function applyRemoteSnapshots(){
  if(versions&&(Object.entries(versions).some(([y,v])=>yearDocs.get(y)?._syncRevision!==v)||[...yearDocs].some(([y,d])=>d._syncRevision&&!Object.hasOwn(versions,y))))return;
  const {state:incoming,needsMigration}=assembleState(mainData,yearDocs);
  rememberWritten(mainData,yearDocs);
- if(!syncInfo.checking&&!syncInfo.listenerFailed)markFirebaseReceived();
- if(stateSignature(incoming)===stateSignature(state))return;
- state=incoming;updateYearOptions();renderAll();
+ if(stateSignature(incoming)!==stateSignature(state)){state=incoming;updateYearOptions();renderAll()}
+ if(!syncInfo.checking&&!syncInfo.listenerFailed){markFirebaseReceived();finishStartupUpdates()}
  if(needsMigration)saveState(); // otra versión de la web ha escrito movimientos en el principal: se pasan a los años
 }
 // Formato antiguo (reglas sin publicar): el documento principal lleva todo, como en la versión anterior.
@@ -1857,9 +1887,8 @@ function applyLegacySnapshot(snap){
  if(!snap||!snap.exists()||snap.metadata.fromCache||snap.metadata.hasPendingWrites||remoteSaveTimer||pendingRemoteSaves.size||remoteSaveFailed)return;
  const incoming=normalizeState(snap.data());
  rememberWritten(snap.data(),new Map());
- if(!syncInfo.checking&&!syncInfo.listenerFailed)markFirebaseReceived();
- if(stateSignature(incoming)===stateSignature(state))return;
- state=incoming;updateYearOptions();renderAll();
+ if(stateSignature(incoming)!==stateSignature(state)){state=incoming;updateYearOptions();renderAll()}
+ if(!syncInfo.checking&&!syncInfo.listenerFailed){markFirebaseReceived();finishStartupUpdates()}
 }
 async function startApp(user){
  appReady=false;
@@ -1869,17 +1898,21 @@ async function startApp(user){
  if(unsubscribeYears){unsubscribeYears();unsubscribeYears=null}
  currentUser=user;userDocRef=doc(db,"users",user.uid);yearsColRef=collection(userDocRef,"years");
  lastMainSnap=null;lastYearsSnap=null;written={main:null,years:new Map()};legacyWrites=false;
+ startupUpdatesPending=true;
  Object.assign(syncInfo,{checkedAt:null,awaiting:true,checking:true,readError:"",listenerFailed:false,generation:0});syncRefreshPromise=null;refreshAfterSave=false;renderSyncStatus();
  el("userEmail").textContent=user.email||"";el("settingsEmail").textContent=user.email||"";el("moreEmail").textContent=user.email||"";
  el("moreAvatar").textContent=(user.email||"?").trim().charAt(0).toUpperCase();
  setAuthStatus("Cargando tus datos…",false,true);
- const initial=await loadInitialState(userDocRef,yearsColRef);
+ const initialRef=userDocRef;
+ const recoveryTask=withReadTimeout(recoveryEntry(user.uid),4000,"local-storage-timeout").catch(err=>{if(err.code==="local-storage-timeout")throw err;recoveryWarning();return null});
+ const [initial,recoveryEntryData]=await Promise.all([loadInitialState(userDocRef,yearsColRef),recoveryTask]);
+ if(userDocRef!==initialRef)return;
  syncInfo.checking=false;syncInfo.awaiting=!initial.serverChecked;
  if(initial.serverChecked)syncInfo.checkedAt=Date.now();
- else if(navigator.onLine!==false)syncInfo.readError="initial-server-unavailable";
+ else if(navigator.onLine!==false&&!initial.deferredServer)syncInfo.readError="initial-server-unavailable";
  renderSyncStatus();
- let recovery=null;try{recovery=(await recoveryEntry(user.uid)).pending}catch{recoveryWarning()}
- if(!initial.serverChecked&&!initial.snap?.exists()&&!recovery)throw new Error("No se han podido cargar tus datos. Conecta a Internet y vuelve a intentarlo.");
+ const recovery=recoveryEntryData?.pending||null;
+ if(!initial.serverChecked&&!initial.snap?.exists()&&!recovery)throw initial.error||new Error("No se han podido cargar tus datos. Conecta a Internet y vuelve a intentarlo.");
  let needsMigration=false;
  if(initial.snap&&initial.snap.exists()){
    const mainData=initial.snap.data(),yearDocs=yearDocsMap(initial.years);
@@ -1903,6 +1936,7 @@ async function startApp(user){
    clearTimeout(remoteSaveTimer);remoteSaveTimer=null;
    const restore=await uiConfirm("Este dispositivo conserva cambios cuyo guardado no se confirmó. ¿Quieres recuperarlos? Se comprobarán con la nube antes de guardarlos.",{title:"Cambios pendientes",confirmText:"Recuperar",cancelText:"Usar datos de la nube"});
    if(restore){state=normalizeState(recovery.state);written={main:recovery.base.main,years:new Map(recovery.base.years)};legacyWrites=!!recovery.legacyWrites;saveState({notify:true})}
+   else if(!initial.serverChecked&&!initial.snap?.exists())throw new Error("No hay una copia de la nube disponible. Recupera los cambios pendientes o vuelve a intentarlo con conexión.");
    else try{await recoveryEntry(user.uid,entry=>{
      entry.confirmed=[{at:recovery.at,state:recovery.state,pending:true},...(entry.confirmed||[])].slice(0,3);
      if(entry.pending?.id===recovery.id)entry.pending=null;
@@ -1912,17 +1946,19 @@ async function startApp(user){
  subscribeRemoteState();
  setAuthStatus("");
  showAuthScreen(false);
- updateYearOptions();ensureInitialPortfolioUpdateReference();generateRecurring(false);renderAll();updateMarketPrices(false);
+ updateYearOptions();renderAll();
  const deepPage=new URLSearchParams(location.search).get("page");
  if(deepPage&&document.getElementById("page-"+deepPage)){showPage(deepPage,"instant");history.replaceState(null,"",location.pathname)}
  else showPage("dashboard","instant");
  appReady=true;
+ if(initial.serverChecked)finishStartupUpdates();
+ else refreshFirebaseState();
  renderSyncStatus();
  refreshPushUI();
 }
 function stopApp(){
  appReady=false;
- syncInfo.checkedAt=null;syncInfo.awaiting=true;syncInfo.checking=false;syncInfo.readError="";syncRefreshPromise=null;refreshAfterSave=false;
+ syncInfo.checkedAt=null;syncInfo.awaiting=true;syncInfo.checking=false;syncInfo.readError="";syncRefreshPromise=null;refreshAfterSave=false;startupUpdatesPending=false;
  document.querySelectorAll(".sync-control").forEach(control=>{control.open=false});
  if(remoteSaveTimer)flushRemoteSave();
  pendingRemoteSaves.clear();remoteSaveFailed=false;saveNotificationsEnabled=false;syncConflict=false;waitingForConnection=false;
@@ -1947,7 +1983,7 @@ function setAuthStatus(msg,isError=false,busy=false){
 }
 // Devuelve "yes" (está en la lista), "no" (no está o Firestore lo deniega) o "unknown" (sin conexión u otro error temporal).
 async function checkAllowed(email){
- try{const snap=await getDoc(doc(db,"allowlist",String(email||"").toLowerCase()));return snap.exists()?"yes":"no"}
+ try{const snap=await withReadTimeout(getDoc(doc(db,"allowlist",String(email||"").toLowerCase())),4000);return snap.exists()?"yes":"no"}
  catch(err){return err.code==="permission-denied"?"no":"unknown"}
 }
 // Botón oficial de Google (Google Identity Services): entrega el token de identidad directamente a la web, sin pasar por
@@ -2021,7 +2057,7 @@ async function enterApp(user){
      setAuthStatus("Firestore ha denegado el acceso. Revisa las reglas (firestore.rules) y la lista de permitidos.",true);
      await signOut(auth);return;
    }
-   setAuthStatus("Error cargando los datos: "+(err.code||err.message),true);
+   setAuthStatus("Error cargando los datos: "+(["deadline-exceeded","local-storage-timeout"].includes(err.code)?err.message:(err.code||err.message)),true);
    el("authRetry").hidden=false;
  }
 }
@@ -2870,7 +2906,7 @@ function generateRecurring(showAlert=false){
 // En el móvil la app instalada puede quedar días en segundo plano sin recargarse, así que los recurrentes del día no se
 // generaban hasta refrescar. Al volver a primer plano (o al día siguiente, si queda abierta) se comprueban solos.
 function checkPendingRecurring(){
- if(!appReady||!currentUser||document.visibilityState!=="visible")return;
+ if(!appReady||!currentUser||startupUpdatesPending||document.visibilityState!=="visible")return;
  generateRecurring(false);
 }
 
