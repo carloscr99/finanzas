@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-01T08:08:43.034Z",
+  "updatedAt": "2026-12-02T01:30:52.686Z",
   "currency": "EUR",
   "assets": {
     "LU0996182563": {
@@ -40,8 +40,8 @@
     },
     "LU0996177134": {
       "name": "Amundi Index MSCI Emerging Markets AE-C",
-      "price": 230.98,
-      "priceDate": "2026-11-27",
+      "price": 240.65,
+      "priceDate": "2026-11-30",
       "source": "Financial Times (markets.ft.com)",
       "history": {
         "2026-10-21": 247.05,
@@ -70,13 +70,14 @@
         "2026-11-24": 229.3,
         "2026-11-25": 223.15,
         "2026-11-26": 225.67,
-        "2026-11-27": 230.98
+        "2026-11-27": 230.98,
+        "2026-11-30": 240.65
       }
     },
     "IE00BFZMJT78": {
       "name": "Neuberger Berman Short Duration Euro Bond Fund EUR I Acc",
-      "price": 118.27,
-      "priceDate": "2026-11-27",
+      "price": 118.4,
+      "priceDate": "2026-11-30",
       "source": "Financial Times (markets.ft.com)",
       "history": {
         "2026-10-23": 117.45,
@@ -104,13 +105,14 @@
         "2026-11-24": 118.22,
         "2026-11-25": 118.16,
         "2026-11-26": 118.14,
-        "2026-11-27": 118.27
+        "2026-11-27": 118.27,
+        "2026-11-30": 118.4
       }
     },
     "BTC": {
       "name": "Bitcoin",
-      "price": 55576,
-      "priceDate": "2026-12-01",
+      "price": 55012,
+      "priceDate": "2026-12-02",
       "source": "CoinGecko",
       "history": {
         "2026-10-24": 71794,
@@ -151,7 +153,8 @@
         "2026-11-28": 54255,
         "2026-11-29": 54197,
         "2026-11-30": 53600,
-        "2026-12-01": 55576
+        "2026-12-01": 55576,
+        "2026-12-02": 55012
       }
     },
     "IE00BYX5NX33": {
@@ -191,8 +194,8 @@
     },
     "IE0031786696": {
       "name": "Vanguard Emerging Markets Stock Index Fund EUR Acc",
-      "price": 295.87,
-      "priceDate": "2026-11-30",
+      "price": 296.2,
+      "priceDate": "2026-12-01",
       "source": "Financial Times (markets.ft.com)",
       "history": {
         "2026-10-23": 297.31,
@@ -220,14 +223,15 @@
         "2026-11-25": 274.57,
         "2026-11-26": 277.53,
         "2026-11-27": 283.95,
-        "2026-11-30": 295.87
+        "2026-11-30": 295.87,
+        "2026-12-01": 296.2
       }
     },
     "IE00B4ND3602": {
       "name": "iShares Physical Gold ETC",
       "symbol": "PPFB:GER:EUR",
-      "price": 64.76,
-      "priceDate": "2026-11-30",
+      "price": 64.34,
+      "priceDate": "2026-12-01",
       "source": "Financial Times (markets.ft.com)",
       "history": {
         "2026-10-23": 69.23,
@@ -256,13 +260,14 @@
         "2026-11-25": 61.15,
         "2026-11-26": 63.13,
         "2026-11-27": 64.34,
-        "2026-11-30": 64.76
+        "2026-11-30": 64.76,
+        "2026-12-01": 64.34
       }
     },
     "IE00BH65QP47": {
       "name": "Vanguard Global Short-Term Bond Index Fund EUR Hedged Acc",
-      "price": 105.42,
-      "priceDate": "2026-11-30",
+      "price": 105.19,
+      "priceDate": "2026-12-01",
       "source": "Financial Times (markets.ft.com)",
       "history": {
         "2026-10-23": 104.88,
@@ -290,7 +295,8 @@
         "2026-11-25": 105.49,
         "2026-11-26": 105.46,
         "2026-11-27": 105.42,
-        "2026-11-30": 105.42
+        "2026-11-30": 105.42,
+        "2026-12-01": 105.19
       }
     }
   }
