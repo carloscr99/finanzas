@@ -743,7 +743,10 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 .page-head.sync-page-head{display:flex;align-items:flex-start}
 .sync-page-head>div:first-child{min-width:0;flex:1}
 .page-head-actions{display:flex;align-items:center;gap:8px;flex:none}
-.sync-control{position:relative;flex:none;color:var(--muted)}
+.sync-control{--sync-accent:var(--muted);position:relative;flex:none;color:var(--muted)}
+.sync-control[data-state="ready"]{--sync-accent:var(--income)}
+.sync-control:is([data-state="checking"],[data-state="uploading"]){--sync-accent:var(--investment)}
+.sync-control:is([data-state="pending"],[data-state="error"],[data-state="conflict"],[data-state="receiving"]){--sync-accent:var(--warning)}
 .sync-control>summary{display:flex;align-items:center;justify-content:center;position:relative;width:48px;height:44px;padding:0 10px 0 4px;list-style:none;border:0;border-radius:14px;background:var(--btn2-bg);cursor:pointer;touch-action:manipulation}
 .sync-control>summary::-webkit-details-marker{display:none}
 .sync-control>summary::after{content:"";position:absolute;right:5px;width:5px;height:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg)}
@@ -756,14 +759,27 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 .sync-control:is([data-state="checking"],[data-state="uploading"]) .sync-motion{display:inline;animation:sync-turn 1.6s linear infinite}
 @media(prefers-reduced-motion:reduce){.sync-control .sync-motion{animation-duration:6s!important}}
 @keyframes sync-turn{to{transform:rotate(360deg)}}
-.sync-panel{position:absolute;z-index:40;right:0;top:calc(100% + 10px);width:min(330px,calc(100vw - 32px));padding:20px;border:1px solid var(--border);border-radius:22px;background:var(--panel);color:var(--text);box-shadow:var(--shadow);text-align:left}
-.sync-panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
-.sync-panel h2{margin:0;font-size:17px;letter-spacing:-.02em}
-.sync-panel .sync-close{width:32px;height:32px;padding:0;border:0;border-radius:50%;background:var(--btn2-bg);color:var(--muted);font-size:22px;line-height:1}
-.sync-panel .sync-title{margin:0 0 6px;font-size:15px;font-weight:700;color:var(--text)}
-.sync-panel .sync-description{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
-.sync-panel .sync-time{display:block;margin:14px 0;color:var(--muted);font-size:12px}
-.sync-panel .sync-check{width:100%;min-height:44px;font-size:14px}
+.sync-panel{position:absolute;z-index:40;right:0;top:calc(100% + 10px);width:min(344px,calc(100vw - 32px));max-block-size:calc(100dvh - 120px);overflow:auto;overscroll-behavior:contain;padding:18px;border:1px solid var(--border);border-radius:26px;background:var(--panel);color:var(--text);box-shadow:0 16px 48px color-mix(in srgb,var(--text) 10%,transparent),0 2px 8px color-mix(in srgb,var(--text) 4%,transparent);text-align:left}
+.sync-panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:4px}
+.sync-panel h2{margin:0;color:var(--muted);font-size:13px;font-weight:600;letter-spacing:.01em}
+.sync-panel .sync-close{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--soft);color:var(--muted)}
+.sync-panel .sync-close:hover{background:var(--btn2-bg);color:var(--text)}
+.sync-state{text-align:center;padding:4px 8px 18px}
+.sync-hero{display:grid;place-items:center;width:60px;height:60px;margin:0 auto 14px;border-radius:21px;color:var(--sync-accent);background:color-mix(in srgb,var(--sync-accent) 12%,var(--panel));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sync-accent) 10%,transparent)}
+.sync-hero .ico{width:32px;height:32px}
+.sync-panel .sync-title{margin:0 0 8px;color:var(--text);font-size:20px;font-weight:750;line-height:1.25;letter-spacing:-.025em;text-wrap:balance;overflow-wrap:anywhere}
+.sync-panel .sync-description{margin:0;color:var(--muted);font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.sync-confirmation{display:grid;gap:4px;margin:0 0 14px;padding:13px 14px;border-radius:16px;background:var(--soft)}
+.sync-confirmation dt{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+.sync-confirmation dt .ico{width:17px;height:17px}
+.sync-confirmation dd{margin:0;padding-inline-start:25px}
+.sync-panel .sync-time{display:block;color:var(--text);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.45}
+.sync-panel .sync-actions{margin:0}
+.sync-panel .sync-check{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--border);border-radius:14px;background:var(--btn2-bg);color:var(--text);font-size:13px;font-weight:650}
+.sync-panel .sync-check:not(:disabled):hover{background:color-mix(in srgb,var(--text) 8%,var(--btn2-bg))}
+.sync-panel .sync-check:disabled{opacity:.6;cursor:default}
+.sync-control:is([data-state="checking"],[data-state="uploading"]) .sync-check .ico{animation:sync-turn 1.6s linear infinite}
+@media(prefers-reduced-motion:reduce){.sync-control .sync-check .ico{animation-duration:6s!important}}
 .sync-warning{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px;padding:12px 16px;border:1px solid color-mix(in srgb,var(--warning) 40%,var(--border));border-radius:16px;background:color-mix(in srgb,var(--warning) 9%,var(--panel));color:var(--text);font-size:13px}
 .sync-warning[hidden]{display:none}
 .sync-warning button{min-height:36px;font-size:13px}
@@ -1476,17 +1492,20 @@ function syncStatus(){
 }
 function renderSyncStatus(){
  const status=syncStatus();
- const time=syncInfo.checkedAt?new Intl.DateTimeFormat("es-ES",{dateStyle:"short",timeStyle:"medium"}).format(syncInfo.checkedAt):null;
+ const checked=syncInfo.checkedAt?new Date(syncInfo.checkedAt):null;
+ const time=checked?(checked.toDateString()===new Date().toDateString()?"Hoy, "+new Intl.DateTimeFormat("es-ES",{timeStyle:"medium"}).format(checked):new Intl.DateTimeFormat("es-ES",{dateStyle:"medium",timeStyle:"medium"}).format(checked)):null;
  document.querySelectorAll(".sync-control").forEach(control=>{
    control.dataset.state=status.state;
    const summary=control.querySelector("summary");summary.setAttribute("aria-label","Sincronización: "+status.title+". Ver detalle");
-   control.querySelector("use").setAttribute("href","#i-sync-"+status.icon);
+   control.querySelectorAll("[data-sync-icon]").forEach(icon=>icon.setAttribute("href","#i-sync-"+status.icon));
    control.querySelector(".sync-title").textContent=status.title;
    control.querySelector(".sync-description").textContent=status.description;
-   control.querySelector(".sync-time").textContent=time?"Última confirmación con Firebase: "+time:"Sin confirmación del servidor en esta sesión";
+   const timestamp=control.querySelector(".sync-time");
+   timestamp.textContent=time||"Aún sin confirmar en esta sesión";
+   if(checked)timestamp.dateTime=checked.toISOString();else timestamp.removeAttribute("datetime");
    const check=control.querySelector(".sync-check");
    check.disabled=syncInfo.checking||syncConflict||navigator.onLine===false||pendingRemoteSaves.size>0;
-   check.textContent=remoteSaveFailed?"Reintentar guardado":"Comprobar ahora";
+   check.querySelector("span").textContent=remoteSaveFailed?"Reintentar guardado":status.state==="uploading"?"Guardando cambios…":syncInfo.checking?"Comprobando…":"Comprobar ahora";
  });
  const warning=el("syncWarning"),show=["error","conflict","pending"].includes(status.state)&&!!currentUser;
  warning.hidden=!show;
@@ -1501,12 +1520,13 @@ function markFirebaseReceived(){
 function initSyncControls(){
  document.querySelectorAll(".page > .page-head").forEach(head=>{
    const control=document.createElement("details");control.className="sync-control";control.name="firebase-sync";
-   control.innerHTML=`<summary aria-label="Sincronización: pendiente de comprobar. Ver detalle"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sync-download"/><g class="sync-motion"><path d="M9 15a3 3 0 0 1 5-2l1 1m0-2v2h-2M15 17a3 3 0 0 1-5 2l-1-1m0 2v-2h2"/></g></svg></summary>
-     <section class="sync-panel" aria-label="Estado de sincronización">
-       <div class="sync-panel-head"><h2>Sincronización</h2><button type="button" class="sync-close" aria-label="Cerrar estado de sincronización">×</button></div>
-       <p class="sync-title"></p><p class="sync-description"></p><span class="sync-time"></span>
-       <button type="button" class="secondary sync-check">Comprobar ahora</button>
-     </section>`;
+   control.innerHTML=`<summary aria-label="Sincronización: pendiente de comprobar. Ver detalle"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use data-sync-icon href="#i-sync-download"/><g class="sync-motion"><path d="M9 15a3 3 0 0 1 5-2l1 1m0-2v2h-2M15 17a3 3 0 0 1-5 2l-1-1m0 2v-2h2"/></g></svg></summary>
+     <article class="sync-panel" aria-label="Estado de sincronización">
+       <header class="sync-panel-head"><h2>Sincronización</h2><button type="button" class="sync-close" aria-label="Cerrar estado de sincronización"><svg class="ico sm" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+       <div class="sync-state"><div class="sync-hero"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use data-sync-icon href="#i-sync-download"/><g class="sync-motion"><path d="M9 15a3 3 0 0 1 5-2l1 1m0-2v2h-2M15 17a3 3 0 0 1-5 2l-1-1m0 2v-2h2"/></g></svg></div><p class="sync-title"></p><p class="sync-description"></p></div>
+       <dl class="sync-confirmation"><dt><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Última confirmación</dt><dd><time class="sync-time"></time></dd></dl>
+       <footer class="sync-actions"><button type="button" class="sync-check"><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6.1 7a7 7 0 0 1 11.6-1L20 9M4 15l2.3 3A7 7 0 0 0 17.9 17"/></svg><span>Comprobar ahora</span></button></footer>
+     </article>`;
    const top=head.querySelector(".dashboard-heading-top");
    if(!top)head.classList.add("sync-page-head");
    const actions=document.createElement("div");actions.className="page-head-actions";
