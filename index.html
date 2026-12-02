@@ -1477,7 +1477,7 @@ const pendingRemoteSaves=new Set();
 let remoteSaveFailed=false,saveNotificationsEnabled=false,syncConflict=false,waitingForConnection=false;
 let recoveryWarningShown=false;
 const syncInfo={checkedAt:null,awaiting:true,checking:false,readError:"",listenerFailed:false,generation:0};
-let syncRefreshPromise=null,refreshAfterSave=false,startupUpdatesPending=false;
+let syncRefreshPromise=null,refreshAfterSave=false,startupUpdatesPending=false,startupUpdatesRunning=false,startupUpdatesToken=null;
 function syncStatus(){
  const pending=!!remoteSaveTimer||pendingRemoteSaves.size>0;
  if(syncConflict)return{state:"conflict",title:"Conflicto de sincronización",icon:"warning",description:"Hay cambios incompatibles entre dispositivos. No se han sobrescrito en la nube. Exporta tus datos desde Ajustes antes de recargar y revisar el conflicto."};
@@ -1486,6 +1486,7 @@ function syncStatus(){
  if(navigator.onLine===false)return{state:"offline",title:"Sin conexión",icon:"offline",description:"Estás viendo los datos de este dispositivo. No se ha podido comprobar si hay cambios nuevos en Firebase."};
  if(pending)return{state:"uploading",title:"Subiendo cambios a Firebase…",icon:"cloud",description:"Espera a que Firebase confirme el guardado. Los cambios aún no están confirmados en la nube."};
  if(syncInfo.readError)return{state:"error",title:"No se ha podido actualizar",icon:"warning",description:"No se ha podido confirmar que tengas todos los datos actuales. Se conserva la información que ya ves; puedes volver a comprobar la conexión con Firebase."};
+ if(startupUpdatesRunning||startupUpdatesPending&&syncInfo.checkedAt)return{state:"checking",title:"Completando actualización…",icon:"cloud",description:"Comprobando recurrentes y cotizaciones antes de confirmar el estado final con Firebase."};
  if(syncInfo.checking)return{state:"checking",title:"Actualizando datos…",icon:"cloud",description:"Comprobando los datos de Firebase y recibiendo los cambios de otros dispositivos."};
  if(syncInfo.awaiting||!syncInfo.checkedAt)return{state:"receiving",title:"Pendiente de recibir datos",icon:"download",description:"Todavía no se ha confirmado la información actual del servidor. Puedes estar viendo una copia de este dispositivo."};
  return{state:"ready",title:"Datos actualizados",icon:"ready",description:"Los datos se han confirmado con Firebase. No hay cambios locales pendientes de subir."};
@@ -1504,8 +1505,8 @@ function renderSyncStatus(){
    timestamp.textContent=time||"Aún sin confirmar en esta sesión";
    if(checked)timestamp.dateTime=checked.toISOString();else timestamp.removeAttribute("datetime");
    const check=control.querySelector(".sync-check");
-   check.disabled=syncInfo.checking||syncConflict||navigator.onLine===false||pendingRemoteSaves.size>0;
-   check.querySelector("span").textContent=remoteSaveFailed?"Reintentar guardado":status.state==="uploading"?"Guardando cambios…":syncInfo.checking?"Comprobando…":"Comprobar ahora";
+   check.disabled=status.state==="checking"||status.state==="uploading"||syncConflict||navigator.onLine===false||pendingRemoteSaves.size>0;
+   check.querySelector("span").textContent=remoteSaveFailed?"Reintentar guardado":status.state==="uploading"?"Guardando cambios…":status.state==="checking"?"Comprobando…":"Comprobar ahora";
  });
  const warning=el("syncWarning"),show=["error","conflict","pending"].includes(status.state)&&!!currentUser;
  warning.hidden=!show;
@@ -1813,8 +1814,16 @@ async function loadInitialState(ref,colRef){
 }
 function finishStartupUpdates(){
  if(!startupUpdatesPending||!appReady||!syncInfo.checkedAt||syncInfo.awaiting||syncInfo.checking||remoteSaveTimer||pendingRemoteSaves.size||remoteSaveFailed)return;
- startupUpdatesPending=false;
- ensureInitialPortfolioUpdateReference();generateRecurring(false);updateMarketPrices(false);
+ // Mantener una sola fase de actividad, incluido el tiempo que tarda la consulta de cotizaciones.
+ const ref=userDocRef,token={};startupUpdatesToken=token;
+ startupUpdatesRunning=true;startupUpdatesPending=false;renderSyncStatus();
+ (async()=>{
+   try{ensureInitialPortfolioUpdateReference();generateRecurring(false);await updateMarketPrices(false)}
+   catch(err){if(userDocRef===ref&&startupUpdatesToken===token)syncInfo.readError=err.code||"startup-update-error"}
+   finally{
+     if(userDocRef===ref&&startupUpdatesToken===token){startupUpdatesRunning=false;startupUpdatesToken=null;renderSyncStatus()}
+   }
+ })();
 }
 // Al volver a la app no se sustituye ningún borrador local: primero se termina de guardar.
 function refreshFirebaseState({retry=false}={}){
@@ -1898,7 +1907,7 @@ async function startApp(user){
  if(unsubscribeYears){unsubscribeYears();unsubscribeYears=null}
  currentUser=user;userDocRef=doc(db,"users",user.uid);yearsColRef=collection(userDocRef,"years");
  lastMainSnap=null;lastYearsSnap=null;written={main:null,years:new Map()};legacyWrites=false;
- startupUpdatesPending=true;
+ startupUpdatesPending=true;startupUpdatesRunning=false;startupUpdatesToken=null;
  Object.assign(syncInfo,{checkedAt:null,awaiting:true,checking:true,readError:"",listenerFailed:false,generation:0});syncRefreshPromise=null;refreshAfterSave=false;renderSyncStatus();
  el("userEmail").textContent=user.email||"";el("settingsEmail").textContent=user.email||"";el("moreEmail").textContent=user.email||"";
  el("moreAvatar").textContent=(user.email||"?").trim().charAt(0).toUpperCase();
@@ -1958,7 +1967,7 @@ async function startApp(user){
 }
 function stopApp(){
  appReady=false;
- syncInfo.checkedAt=null;syncInfo.awaiting=true;syncInfo.checking=false;syncInfo.readError="";syncRefreshPromise=null;refreshAfterSave=false;startupUpdatesPending=false;
+ syncInfo.checkedAt=null;syncInfo.awaiting=true;syncInfo.checking=false;syncInfo.readError="";syncRefreshPromise=null;refreshAfterSave=false;startupUpdatesPending=false;startupUpdatesRunning=false;startupUpdatesToken=null;
  document.querySelectorAll(".sync-control").forEach(control=>{control.open=false});
  if(remoteSaveTimer)flushRemoteSave();
  pendingRemoteSaves.clear();remoteSaveFailed=false;saveNotificationsEnabled=false;syncConflict=false;waitingForConnection=false;
@@ -2504,11 +2513,13 @@ async function updateMarketPrices(showAlert=false){
    return;
  }
  priceUpdateInProgress=true;
+ const activeRef=userDocRef,controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
  if(status)status.textContent="Cotizaciones: sincronizando con GitHub…";
  try{
-   const response=await fetch(`${PRICE_FEED_URL}?t=${Date.now()}`,{cache:"no-store"});
+   const response=await fetch(`${PRICE_FEED_URL}?t=${Date.now()}`,{cache:"no-store",signal:controller.signal});
    if(!response.ok)throw new Error(`HTTP ${response.status}`);
    const feed=await response.json();
+   if(userDocRef!==activeRef)return;
    if(!feed||!feed.assets)throw new Error("Formato de prices.json no válido");
    let changed=0;const missing=[];
    for(const a of targets){
@@ -2545,7 +2556,7 @@ async function updateMarketPrices(showAlert=false){
    }
    if(showAlert)uiAlert("No se han podido sincronizar las cotizaciones desde GitHub. Se mantienen los últimos precios guardados.",{icon:"warning",title:"Sin conexión con GitHub"});
  }finally{
-   priceUpdateInProgress=false;
+   clearTimeout(timeout);priceUpdateInProgress=false;
  }
 }
 
@@ -2906,7 +2917,7 @@ function generateRecurring(showAlert=false){
 // En el móvil la app instalada puede quedar días en segundo plano sin recargarse, así que los recurrentes del día no se
 // generaban hasta refrescar. Al volver a primer plano (o al día siguiente, si queda abierta) se comprueban solos.
 function checkPendingRecurring(){
- if(!appReady||!currentUser||startupUpdatesPending||document.visibilityState!=="visible")return;
+ if(!appReady||!currentUser||startupUpdatesPending||startupUpdatesRunning||document.visibilityState!=="visible")return;
  generateRecurring(false);
 }
 

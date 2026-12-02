@@ -23,9 +23,9 @@ function app(initial=empty(),shared){
  });
  vm.runInContext(section('let currentUser=null','async function startApp(user)')+'\nlet toastTimer=null;\n'+section('function toast(msg,','function parseAmount(')+section('for(const event of ["online","offline"])','window.addEventListener("pagehide"')+`
  currentUser={uid:'u'};userDocRef={id:'account'};yearsColRef={id:'years'};
- recordNetWorthPoint=()=>{};renderSyncStatus=()=>{};
+ recordNetWorthPoint=()=>{};renderSyncStatus=()=>{syncStates.push(syncStatus().state)};
  recoveryEntry=async(uid,change)=>{const entry=backups.get(uid)||{pending:null,confirmed:[]};if(change)change(entry);backups.set(uid,entry);return entry};
- `,Object.assign(context,{backups}));
+ `,Object.assign(context,{backups,syncStates:[]}));
  const run=code=>vm.runInContext(code,context);
  context.main=clone(server.get('account'));context.years=[...server].filter(([key])=>key!=='account').map(([key,data])=>[key,clone(data)]);
  run('rememberWritten(main,new Map(years));');
@@ -34,8 +34,8 @@ function app(initial=empty(),shared){
  async function ack(index=operations.length-1){assert.equal(typeof operations[index]?.resolve,'function','transacción preparada');operations[index].resolve();await settle()}
  async function start(restore=true,missing=false,cache=false){
   context.initial=missing?{snap:{exists:()=>false},years:null,serverChecked:false}: {snap:{exists:()=>true,data:()=>clone(server.get('account'))},years:{forEach:fn=>[...server].filter(([key])=>key!=='account').forEach(([id,data])=>fn({id,data:()=>clone(data)}))},serverChecked:!cache};
-  context.restore=restore;context.startupCalls=[];
-  run(`loadInitialState=async()=>initial;uiConfirm=async()=>restore;setAuthStatus=()=>{};showAuthScreen=()=>{};ensureInitialPortfolioUpdateReference=()=>startupCalls.push("reference");generateRecurring=()=>startupCalls.push("recurring");updateMarketPrices=()=>startupCalls.push("prices");showPage=()=>{};refreshPushUI=()=>{};onSnapshot=()=>()=>{};`);
+  context.restore=restore;context.startupCalls=[];context.startupPriceTask??=null;
+  run(`loadInitialState=async()=>initial;uiConfirm=async()=>restore;setAuthStatus=()=>{};showAuthScreen=()=>{};ensureInitialPortfolioUpdateReference=()=>startupCalls.push("reference");generateRecurring=()=>startupCalls.push("recurring");updateMarketPrices=()=>{startupCalls.push("prices");return startupPriceTask};showPage=()=>{};refreshPushUI=()=>{};onSnapshot=()=>()=>{};`);
   run(section('async function startApp(user)','function stopApp()'));
   await run('startApp({uid:"u",email:"test@example.invalid"})');await settle();
  }
@@ -249,5 +249,28 @@ await test('Un borrador pendiente se puede recuperar aunque no haya caché ni re
 });
 await test('Si no puede leerse la recuperación local se permite reintentar sin olvidar los borradores',async()=>{
  const a=app();a.run('recoveryEntry=()=>new Promise(()=>{})');const loading=a.start();await settle();fireTimer(a,4000);await assert.rejects(loading,e=>e.code==='local-storage-timeout');assert.equal(a.run('appReady'),false);assert.equal(a.operations.length,0);
+});
+
+await test('El arranque no pasa a verde entre la recepción de Firebase y las cotizaciones',async()=>{
+ const a=app(fixture());let finishPrices;a.context.startupPriceTask=new Promise(r=>finishPrices=r);await a.start();assert.equal(status(a),'checking');assert.equal(a.context.syncStates.includes('ready'),false);
+ finishPrices();await settle();assert.equal(status(a),'ready');assert.equal(a.run('startupUpdatesRunning'),false);
+});
+await test('Las confirmaciones intermedias no ponen la nube verde antes del último guardado',async()=>{
+ const a=app(fixture());let finishPrices;a.context.startupPriceTask=new Promise(r=>finishPrices=r);await a.start();freshReads(a);
+ a.context.state.meta.reference=1;await a.save(false);await a.ack();assert.equal(status(a),'checking');assert.equal(a.context.syncStates.includes('ready'),false);
+ a.context.state.meta.lastPricesSyncAt='2026-12-02T18:00:00Z';await a.save(false);finishPrices();await settle();assert.equal(status(a),'uploading');assert.equal(a.context.syncStates.includes('ready'),false);
+ await a.ack();assert.equal(status(a),'ready');
+});
+await test('Los errores y la desconexión prevalecen sobre la actividad inicial',async()=>{
+ const a=app();let finishPrices;a.context.startupPriceTask=new Promise(r=>finishPrices=r);await a.start();a.context.navigator.onLine=false;assert.equal(status(a),'offline');a.context.navigator.onLine=true;
+ a.run('syncConflict=true;remoteSaveFailed=true');assert.equal(status(a),'conflict');finishPrices();await settle();assert.equal(status(a),'conflict');
+});
+await test('Una tarea antigua de arranque no cambia el estado de otra sesión',async()=>{
+ const a=app();let finishPrices;a.context.startupPriceTask=new Promise(r=>finishPrices=r);await a.start();a.run('userDocRef={id:"other"};startupUpdatesToken={};startupUpdatesRunning=true');finishPrices();await settle();assert.equal(a.run('startupUpdatesRunning'),true);
+});
+await test('Las cotizaciones no dejan el indicador girando indefinidamente si la red no responde',async()=>{
+ const a=app(fixture());a.context.AbortController=AbortController;
+ a.run('priceUpdateInProgress=false;PRICE_FEED_URL="./prices.json";assetMarketConfig=()=>({feedKey:"fund"});fetch=(_,options)=>new Promise((resolve,reject)=>options.signal.addEventListener("abort",()=>reject(new Error("aborted"))));');
+ a.run(section('async function updateMarketPrices(', 'function monthKey('));const prices=a.run('updateMarketPrices(false)');fireTimer(a,8000);await prices;assert.equal(a.run('priceUpdateInProgress'),false);assert.equal(a.operations.length,0);
 });
 console.log(`${checks} comprobaciones correctas.`);
