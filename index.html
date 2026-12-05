@@ -2563,9 +2563,32 @@ async function updateMarketPrices(showAlert=false){
 }
 
 function monthKey(iso){return iso.slice(0,7)}
-function addMonthsISO(iso,n){const [y,m,d]=iso.split("-").map(Number);const x=new Date(y,m-1+n,d);if(x.getDate()!==d)x.setDate(0);return x.toISOString().slice(0,10)}
-function addDaysISO(iso,n){const d=new Date(iso+"T12:00:00");d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)}
-function nextDate(iso,f){return f==="weekly"?addDaysISO(iso,7):f==="yearly"?addMonthsISO(iso,12):addMonthsISO(iso,1)}
+// Todo el cálculo de fechas va en UTC: antes se creaba la fecha a las 00:00 hora local y se pasaba a texto con
+// toISOString() (UTC), que en España da el día anterior, y cada recurrente mensual retrocedía un día al mes (1 → 30 → 29…).
+// `day` es el día del mes elegido (1–31): si un mes no lo tiene se usa su último día, y al mes siguiente se vuelve a él.
+function daysInMonthUTC(y,m){return new Date(Date.UTC(y,m+1,0)).getUTCDate()}
+function addMonthsISO(iso,n,day){
+ const [y,m,d]=iso.split("-").map(Number),t=new Date(Date.UTC(y,m-1+n,1)),ty=t.getUTCFullYear(),tm=t.getUTCMonth();
+ const dd=Math.min(day||d,daysInMonthUTC(ty,tm));
+ return `${ty}-${String(tm+1).padStart(2,"0")}-${String(dd).padStart(2,"0")}`;
+}
+function addDaysISO(iso,n){const d=new Date(iso+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
+function nextDate(iso,f,day){return f==="weekly"?addDaysISO(iso,7):f==="yearly"?addMonthsISO(iso,12,day):addMonthsISO(iso,1,day)}
+// Recurrentes mensuales o anuales creados antes del arreglo: guarda su día del mes (el de su primer movimiento generado o,
+// si no tiene, el de su próxima fecha) y, si la próxima fecha se había adelantado por el error, la devuelve a ese día.
+// El retroceso es como mucho de unos días, así que se avanza hasta la siguiente fecha con el día correcto.
+function repairRecurringDay(r){
+ if(!r?.nextDate||r.frequency==="weekly"||r.day)return false;
+ const first=state.movements.filter(m=>m.recurringId===r.id&&m.recurrenceDate).map(m=>m.recurrenceDate).sort()[0];
+ const day=Number((first||r.nextDate).slice(8,10));if(!(day>=1&&day<=31))return false;
+ r.day=day;
+ const [y,m,d]=r.nextDate.split("-").map(Number),dim=daysInMonthUTC(y,m-1),want=Math.min(day,dim);
+ if(d!==want){
+   const fixed=d<want&&want-d<=7?`${r.nextDate.slice(0,8)}${String(want).padStart(2,"0")}`:d>want&&(dim-d)+want<=7?addMonthsISO(r.nextDate,1,day):null;
+   if(fixed)r.nextDate=fixed;
+ }
+ return true;
+}
 function freqLabel(f){return f==="weekly"?"Semanal":f==="yearly"?"Anual":"Mensual"}
 
 function setupPeriodSelectors(){
@@ -2886,8 +2909,8 @@ function addRecurring(){
  if(!categoryId||!description||!startDate||!Number.isFinite(amount)||amount<=0)return uiError("Completa todos los campos.");
  const accountId=el("rAccountWrap").hidden?"":el("rAccount").value;
  const editing=editingRecurringId&&state.recurring.find(x=>x.id===editingRecurringId);
- if(editing){Object.assign(editing,{type,categoryId,description,amount,frequency,nextDate:startDate});if(accountId)editing.accountId=accountId;else delete editing.accountId;toast("Recurrente actualizado")}
- else{const r={id:uuid(),type,categoryId,description,amount,frequency,nextDate:startDate,active:true};if(accountId)r.accountId=accountId;state.recurring.push(r)}
+ if(editing){Object.assign(editing,{type,categoryId,description,amount,frequency,nextDate:startDate,day:Number(startDate.slice(8,10))});if(accountId)editing.accountId=accountId;else delete editing.accountId;toast("Recurrente actualizado")}
+ else{const r={id:uuid(),type,categoryId,description,amount,frequency,nextDate:startDate,day:Number(startDate.slice(8,10)),active:true};if(accountId)r.accountId=accountId;state.recurring.push(r)}
  cancelRecurringEdit();saveState();renderAll();
 }
 function editRecurring(id){
@@ -2904,16 +2927,18 @@ function cancelRecurringEdit(){
  el("rStartDateLabel").textContent="Primera fecha";el("addRecurring").textContent="Añadir recurrente";el("cancelRecurringEdit").hidden=true;
 }
 function generateRecurring(showAlert=false){
- const today=todayISO();let created=0;
+ const today=todayISO();let created=0,repaired=0;
+ state.recurring.forEach(r=>{if(repairRecurringDay(r))repaired++});
  state.recurring.filter(r=>r.active!==false).forEach(r=>{
    let guard=0;
    while(r.nextDate&&r.nextDate<=today&&guard<500){
      const exists=state.movements.some(m=>m.recurringId===r.id&&m.recurrenceDate===r.nextDate);
      if(!exists){const m={id:uuid(),date:r.nextDate,type:r.type,categoryId:r.categoryId,description:r.description,amount:Number(r.amount),recurringId:r.id,recurrenceDate:r.nextDate,createdAt:nowISO()};if(r.accountId)m.accountId=r.accountId;linkSavingsAccount(m)||linkFundEstimate(m);applyMovementEffects(m,1);state.movements.push(m);created++}
-     r.nextDate=nextDate(r.nextDate,r.frequency);guard++;
+     r.nextDate=nextDate(r.nextDate,r.frequency,r.day);guard++;
    }
  });
  if(created){markDataUpdate("movement+portfolio");saveState();updateYearOptions();renderAll()}
+ else if(repaired){saveState();renderAll()}
  if(showAlert)uiAlert(created?`Se han generado ${created} movimiento${created===1?"":"s"} pendiente${created===1?"":"s"}.`:"No había movimientos pendientes.");
 }
 // En el móvil la app instalada puede quedar días en segundo plano sin recargarse, así que los recurrentes del día no se
