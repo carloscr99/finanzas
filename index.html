@@ -264,6 +264,8 @@ tr.clickable{cursor:pointer}tr.clickable:hover td{background:var(--soft)}
 .asset-edit-fields{display:grid;gap:18px;text-align:left}
 .asset-edit-fields label{font-size:14px}
 .asset-edit-fields input{min-height:48px;font-size:16px}
+.asset-edit-fields .asset-edit-check{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.35;cursor:pointer}
+.asset-edit-fields .asset-edit-check input{min-height:0;width:18px;height:18px;flex:0 0 auto;margin-top:1px}
 .chart-pop{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--soft);border:1px solid var(--border);font-size:13px;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
 .period-compact{justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .period-nav{display:flex;align-items:center;gap:8px}.period-nav b{min-width:128px;text-align:center}.period-nav button{width:38px;min-height:38px;padding:0;font-size:20px}
@@ -2930,6 +2932,7 @@ function cancelRecurringEdit(){
 function generateRecurring(showAlert=false){
  const today=todayISO();let created=0,repaired=0;
  state.recurring.forEach(r=>{if(repairRecurringDay(r))repaired++});
+ if(accrueInterest())repaired++;
  state.recurring.filter(r=>r.active!==false).forEach(r=>{
    let guard=0;
    while(r.nextDate&&r.nextDate<=today&&guard<500){
@@ -3105,6 +3108,29 @@ function renderRecurring(){
 function supportsInterest(a){return !!a&&!isDebt(a)&&!isInvestmentAsset(a)&&!["Fondo","Cripto","Oro"].includes(String(a.type||""))}
 function assetInterestRate(a){const r=Number(a?.interestRate);return supportsInterest(a)&&Number.isFinite(r)&&r>0?r:0}
 function fmtRate(r){return `${Number(r).toLocaleString("es-ES",{maximumFractionDigits:2})} %`}
+// Intereses que se suman solos (interestAuto): cada día 1 se añade al saldo el interés neto del mes anterior, calculado
+// sobre el saldo de ese momento y descontada la retención del IRPF del ahorro (19 %). Es una estimación: al poner el saldo
+// real con «Editar activo», ese manda y se reinicia el cálculo. interestAccruedTo = primer día del último mes ya sumado.
+const SAVINGS_TAX=19;
+function netRate(r){return r*(1-SAVINGS_TAX/100)}
+function monthStartISO(iso){return iso.slice(0,8)+"01"}
+function accrueInterest(){
+ const cur=monthStartISO(todayISO());let changed=false;
+ for(const a of state.assets){
+   if(!a.interestAuto||isCurrentAccount(a))continue;
+   const r=assetInterestRate(a);if(!r)continue;
+   if(!a.interestAccruedTo){a.interestAccruedTo=cur;changed=true;continue}
+   let d=a.interestAccruedTo,guard=0;
+   while(d<cur&&guard<120){
+     d=addMonthsISO(d,1,1);guard++;
+     const gain=Math.round(Math.max(0,Number(a.value||0))*netRate(r)/1200*100)/100;
+     a.value=Math.round((Number(a.value||0)+gain)*100)/100;
+     a.interestEstimated=Math.round((Number(a.interestEstimated||0)+gain)*100)/100;
+   }
+   if(d!==a.interestAccruedTo){a.interestAccruedTo=d;a.updatedAt=d;a.priceSource="Intereses estimados";changed=true}
+ }
+ return changed;
+}
 function parseRate(t){const x=String(t??"").trim().replace("%","").trim();if(x==="")return 0;const n=Number(x.replace(",","."));return Number.isFinite(n)&&n>=0&&n<100?n:null}
 function addAsset(){
  const name=el("aName").value.trim(),type=el("aType").value,value=Number(el("aValue").value||0),invested=el("aInvested").value===""?0:Number(el("aInvested").value),units=el("aUnits").value===""?0:Number(el("aUnits").value),isin=el("aIsin").value.trim().toUpperCase(),interestRate=parseRate(el("aRate").value);
@@ -3124,13 +3150,14 @@ async function editAsset(id){
  const asset=state.assets.find(a=>a.id===id);if(!asset)return;
  const initialName=asset.name,isAccount=isCurrentAccount(asset),hasUnits=Number(asset.units)>0,invest=isInvestmentAsset(asset),withRate=supportsInterest(asset);
  const initialRate=assetInterestRate(asset)?String(assetInterestRate(asset)).replace(".",","):"";
+ const withAuto=withRate&&!isAccount,initialAuto=!!asset.interestAuto;
  const label=isAccount?"Saldo real de hoy":hasUnits?"Precio por participación o título":"Valor actual";
  const initialAmount=isAccount?currentAccountValue(asset).toFixed(2):String((hasUnits?asset.unitPrice:asset.value)??"");
  const fmt=(v,d)=>String(Math.round(Number(v||0)*10**d)/10**d).replace(".",",");
  const num=t=>{const x=String(t).trim();const n=Number(x.replace(",","."));return x!==""&&Number.isFinite(n)&&n>=0?n:null};
  const unitName=assetUnitLabel(asset,true),UnitName=unitName[0].toUpperCase()+unitName.slice(1);
  // Fondos y cripto: además del nombre y el precio se cuadran las participaciones y lo aportado con los del bróker.
- const readValues=(nameInput,amountInput,unitsInput,investedInput,rateInput)=>{
+ const readValues=(nameInput,amountInput,unitsInput,investedInput,rateInput,autoInput)=>{
    const name=nameInput.trim(),text=amountInput.trim();
    if(!name)return "Escribe un nombre para el activo.";
    const out={name};
@@ -3138,6 +3165,7 @@ async function editAsset(id){
      const r=parseRate(rateInput);if(r===null)return "El interés anual debe ser un porcentaje entre 0 y 100 (p. ej. 2,5).";
      out.rate=r;
    }
+   if(withAuto&&autoInput!==undefined&&!!autoInput!==initialAuto)out.auto=!!autoInput;
    if(text!==initialAmount){
      const amount=Number(text.replace(",","."));
      if(!text||!Number.isFinite(amount)||(!isAccount&&hasUnits&&amount<0))return "Indica un importe válido.";
@@ -3161,9 +3189,10 @@ async function editAsset(id){
        ${invest?`<div><label for="editAssetUnits">${UnitName}</label><input id="editAssetUnits" inputmode="decimal" value="${fmt(asset.units,8)}"></div>
        <div><label for="editAssetInvested">Aportado (€)</label><input id="editAssetInvested" inputmode="decimal" value="${fmt(asset.invested,2)}"></div>`:""}
        ${withRate?`<div><label for="editAssetRate">Interés anual (%)</label><input id="editAssetRate" inputmode="decimal" placeholder="Sin interés" value="${escapeHtml(initialRate)}"></div>`:""}
+       ${withAuto?`<label class="asset-edit-check"><input type="checkbox" id="editAssetAuto"${initialAuto?" checked":""}> Sumar los intereses al saldo cada mes (estimados, ya con el ${SAVINGS_TAX} % de IRPF descontado)</label>`:""}
      </div>`,
      preConfirm:()=>{
-       const result=readValues(el("editAssetName").value,el("editAssetAmount").value,el("editAssetUnits")?.value,el("editAssetInvested")?.value,el("editAssetRate")?.value);
+       const result=readValues(el("editAssetName").value,el("editAssetAmount").value,el("editAssetUnits")?.value,el("editAssetInvested")?.value,el("editAssetRate")?.value,el("editAssetAuto")?.checked);
        if(typeof result==="string"){Swal.showValidationMessage(result);return false}
        return result;
      }});
@@ -3176,9 +3205,13 @@ async function editAsset(id){
    if(typeof values==="string")return uiError(values);
  }
  const current=state.assets.find(a=>a.id===id);if(!current)return;
- const {name,amount,units,invested,rate}=values,nameChanged=name!==initialName&&name!==current.name;
- if(!nameChanged&&amount===undefined&&units===undefined&&invested===undefined&&rate===undefined)return;
+ const {name,amount,units,invested,rate,auto}=values,nameChanged=name!==initialName&&name!==current.name;
+ if(!nameChanged&&amount===undefined&&units===undefined&&invested===undefined&&rate===undefined&&auto===undefined)return;
  if(rate!==undefined){if(rate>0)current.interestRate=rate;else delete current.interestRate}
+ if(auto!==undefined){
+   if(auto){current.interestAuto=true;current.interestAccruedTo=monthStartISO(todayISO())}
+   else{delete current.interestAuto;delete current.interestAccruedTo;delete current.interestEstimated}
+ }
  if((amount!==undefined||units!==undefined)&&(isCurrentAccount(current)!==isAccount||(!isAccount&&(Number(current.units)>0)!==hasUnits))){
    return uiError("El activo ha cambiado. Vuelve a abrir la edición.");
  }
@@ -3199,6 +3232,8 @@ async function editAsset(id){
      if(hasUnits)current.unitPrice=amount;
      current.value=hasUnits?Number(current.units)*amount:amount;
      current.updatedAt=todayISO();current.priceSource="Manual";
+     // El saldo real manda: se reinician los intereses estimados y el próximo se suma el día 1 que viene.
+     delete current.interestEstimated;if(current.interestAuto)current.interestAccruedTo=monthStartISO(todayISO());
    }
  }
  markDataUpdate("portfolio");saveState({notify:true});renderAll();toast("Activo actualizado");
@@ -3261,7 +3296,10 @@ function showAssetDetail(id){
      ${irr!==null&&assetHoldingDays(asset)>=365?metric("Anualizada",`${(irr*100).toFixed(2).replace(".",",")} %`,changeClass(irr)):""}
    </div>`}
    ${source.length?`<p class="asset-detail-source">${source.join("<br>")}</p>`:""}
-   ${assetInterestRate(asset)?`<p class="asset-detail-source">Interés: ${fmtRate(assetInterestRate(asset))} anual · ≈ ${euro.format(Math.max(0,Number(asset.value||0))*assetInterestRate(asset)/1200)} al mes (≈ ${euro.format(Math.max(0,Number(asset.value||0))*assetInterestRate(asset)/100)} al año) con el saldo actual, antes de impuestos.</p>`:""}
+   ${assetInterestRate(asset)?(()=>{const r=assetInterestRate(asset),v=Math.max(0,Number(asset.value||0));
+     return `<p class="asset-detail-source">Interés: ${fmtRate(r)} anual · ≈ ${euro.format(v*netRate(r)/1200)} netos al mes (${euro.format(v*r/1200)} brutos, menos el ${SAVINGS_TAX} % de IRPF) con el saldo actual.<br>${
+       asset.interestAuto?`Se suman solos al saldo cada día 1 (estimados)${Number(asset.interestEstimated)>0?` · +${euro.format(asset.interestEstimated)} desde la última actualización manual`:""}.`
+       :isCurrentAccount(asset)?"":"No se suman solos: actívalo en «Editar activo» si la cuenta los abona cada mes."}</p>`})():""}
    ${isDefault?'<p class="asset-detail-source">Cuenta por defecto de los nuevos movimientos</p>':""}
    <div class="asset-detail-actions">
      <button type="button" class="primary" data-editasset="${key}">Editar activo</button>
