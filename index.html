@@ -635,8 +635,10 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
  :is(#recurringTable,#budgetTable) td:first-child{
    grid-column:1 / -1;font-weight:650;color:var(--text);
  }
- #recurringTable .actions{grid-column:1 / -1;display:flex;justify-content:flex-end}
- #recurringTable .actions button{min-height:44px;min-width:44px}
+ /* La celda deja de ser una columna de tabla del 1% al convertirse en tarjeta. */
+ #recurringTable td.actions{grid-column:1 / -1;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;width:auto;min-width:0}
+ #recurringTable td.actions .icon-btn+.icon-btn{margin-inline-start:0}
+ #recurringTable .actions button{min-height:44px;min-width:44px;flex:none}
  #budgetTable td:last-child:not(.empty){grid-column:1 / -1;width:auto!important}
  #budgetTable td[data-label]::before{
    content:attr(data-label);display:block;color:var(--muted);font-size:11px;
