@@ -1166,6 +1166,7 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
           <div><label>Capital aportado (€)</label><input id="aInvested" type="number" min="0" step="0.01" placeholder="Opcional"></div>
           <div><label>Participaciones / títulos</label><input id="aUnits" type="number" min="0" step="0.000001" placeholder="Opcional"></div>
           <div><label>ISIN</label><input id="aIsin" placeholder="Opcional, para cotización automática"></div>
+          <div><label>Interés anual (%)</label><input id="aRate" inputmode="decimal" placeholder="Opcional, p. ej. 2,5"></div>
           <div style="display:flex;align-items:end"><button class="primary" id="addAsset">Añadir activo</button></div>
         </div>
       </details>
@@ -3098,13 +3099,22 @@ function renderRecurring(){
  el("recurringTable").querySelectorAll("[data-delrec]").forEach(b=>b.onclick=async()=>{if(await uiConfirm("Dejará de generarse; los movimientos ya creados se conservan.",{title:"¿Eliminar este recurrente?",danger:true,confirmText:"Eliminar"})){state.recurring=state.recurring.filter(x=>x.id!==b.dataset.delrec);if(editingRecurringId===b.dataset.delrec)cancelRecurringEdit();saveState();renderAll()}});
 }
 
+// ---------- Interés anual de cuentas, depósitos y seguros de ahorro ----------
+// interestRate: % anual (TAE o el tipo que dé la entidad, p. ej. el del BCE en Trade Republic). Es informativo: la app no
+// suma intereses sola al saldo; estima lo que rinde el saldo actual al mes y al año. No aplica a fondos (cotizan) ni a deudas.
+function supportsInterest(a){return !!a&&!isDebt(a)&&!isInvestmentAsset(a)&&!["Fondo","Cripto","Oro"].includes(String(a.type||""))}
+function assetInterestRate(a){const r=Number(a?.interestRate);return supportsInterest(a)&&Number.isFinite(r)&&r>0?r:0}
+function fmtRate(r){return `${Number(r).toLocaleString("es-ES",{maximumFractionDigits:2})} %`}
+function parseRate(t){const x=String(t??"").trim().replace("%","").trim();if(x==="")return 0;const n=Number(x.replace(",","."));return Number.isFinite(n)&&n>=0&&n<100?n:null}
 function addAsset(){
- const name=el("aName").value.trim(),type=el("aType").value,value=Number(el("aValue").value||0),invested=el("aInvested").value===""?0:Number(el("aInvested").value),units=el("aUnits").value===""?0:Number(el("aUnits").value),isin=el("aIsin").value.trim().toUpperCase();
+ const name=el("aName").value.trim(),type=el("aType").value,value=Number(el("aValue").value||0),invested=el("aInvested").value===""?0:Number(el("aInvested").value),units=el("aUnits").value===""?0:Number(el("aUnits").value),isin=el("aIsin").value.trim().toUpperCase(),interestRate=parseRate(el("aRate").value);
+ if(interestRate===null)return uiError("El interés anual debe ser un porcentaje entre 0 y 100 (p. ej. 2,5).");
  if(!name||!Number.isFinite(value)||(value<0&&(units>0||isin||!/^(Cuenta|Efectivo|Otro)/i.test(type)))||!Number.isFinite(invested)||invested<0||!Number.isFinite(units)||units<0)return uiError("Completa los datos correctamente.");
  if(isin&&!isValidIsin(isin))return uiError(`El ISIN «${isin}» no es válido: revisa que tenga 12 caracteres (p. ej. LU0996182563).`);
  const asset={id:uuid(),name,type,value,invested,units,isin,createdAt:todayISO()};applyIconChoice(asset,newAssetIcon);
+ if(interestRate>0&&supportsInterest(asset))asset.interestRate=interestRate;
  if(isCurrentAccount(asset))setAccountReference(asset,value,todayISO());
- state.assets.push(asset);["aName","aValue","aInvested","aUnits","aIsin"].forEach(id=>el(id).value="");newAssetIcon=null;renderNewAssetIcon();markDataUpdate("portfolio");saveState();renderAll();
+ state.assets.push(asset);["aName","aValue","aInvested","aUnits","aIsin","aRate"].forEach(id=>el(id).value="");newAssetIcon=null;renderNewAssetIcon();markDataUpdate("portfolio");saveState();renderAll();
  updateMarketPrices(false).then(res=>{
    // ISIN que aún no está en prices.json: la tarea automática de cotizaciones lo descubre en Firestore y lo añade.
    if(isin&&res?.missing?.includes(asset))uiAlert(`El ISIN ${isin} todavía no está en las cotizaciones. Se añadirá solo en la próxima actualización automática (dos veces al día) y desde entonces su precio se actualizará como el de los demás fondos.`,{icon:"info",title:"Cotización pendiente"});
@@ -3112,17 +3122,22 @@ function addAsset(){
 }
 async function editAsset(id){
  const asset=state.assets.find(a=>a.id===id);if(!asset)return;
- const initialName=asset.name,isAccount=isCurrentAccount(asset),hasUnits=Number(asset.units)>0,invest=isInvestmentAsset(asset);
+ const initialName=asset.name,isAccount=isCurrentAccount(asset),hasUnits=Number(asset.units)>0,invest=isInvestmentAsset(asset),withRate=supportsInterest(asset);
+ const initialRate=assetInterestRate(asset)?String(assetInterestRate(asset)).replace(".",","):"";
  const label=isAccount?"Saldo real de hoy":hasUnits?"Precio por participación o título":"Valor actual";
  const initialAmount=isAccount?currentAccountValue(asset).toFixed(2):String((hasUnits?asset.unitPrice:asset.value)??"");
  const fmt=(v,d)=>String(Math.round(Number(v||0)*10**d)/10**d).replace(".",",");
  const num=t=>{const x=String(t).trim();const n=Number(x.replace(",","."));return x!==""&&Number.isFinite(n)&&n>=0?n:null};
  const unitName=assetUnitLabel(asset,true),UnitName=unitName[0].toUpperCase()+unitName.slice(1);
  // Fondos y cripto: además del nombre y el precio se cuadran las participaciones y lo aportado con los del bróker.
- const readValues=(nameInput,amountInput,unitsInput,investedInput)=>{
+ const readValues=(nameInput,amountInput,unitsInput,investedInput,rateInput)=>{
    const name=nameInput.trim(),text=amountInput.trim();
    if(!name)return "Escribe un nombre para el activo.";
    const out={name};
+   if(withRate&&rateInput!==undefined&&String(rateInput).trim()!==initialRate){
+     const r=parseRate(rateInput);if(r===null)return "El interés anual debe ser un porcentaje entre 0 y 100 (p. ej. 2,5).";
+     out.rate=r;
+   }
    if(text!==initialAmount){
      const amount=Number(text.replace(",","."));
      if(!text||!Number.isFinite(amount)||(!isAccount&&hasUnits&&amount<0))return "Indica un importe válido.";
@@ -3145,9 +3160,10 @@ async function editAsset(id){
        <div><label for="editAssetAmount">${label}</label><input id="editAssetAmount" inputmode="decimal" value="${escapeHtml(initialAmount)}"></div>
        ${invest?`<div><label for="editAssetUnits">${UnitName}</label><input id="editAssetUnits" inputmode="decimal" value="${fmt(asset.units,8)}"></div>
        <div><label for="editAssetInvested">Aportado (€)</label><input id="editAssetInvested" inputmode="decimal" value="${fmt(asset.invested,2)}"></div>`:""}
+       ${withRate?`<div><label for="editAssetRate">Interés anual (%)</label><input id="editAssetRate" inputmode="decimal" placeholder="Sin interés" value="${escapeHtml(initialRate)}"></div>`:""}
      </div>`,
      preConfirm:()=>{
-       const result=readValues(el("editAssetName").value,el("editAssetAmount").value,el("editAssetUnits")?.value,el("editAssetInvested")?.value);
+       const result=readValues(el("editAssetName").value,el("editAssetAmount").value,el("editAssetUnits")?.value,el("editAssetInvested")?.value,el("editAssetRate")?.value);
        if(typeof result==="string"){Swal.showValidationMessage(result);return false}
        return result;
      }});
@@ -3160,8 +3176,9 @@ async function editAsset(id){
    if(typeof values==="string")return uiError(values);
  }
  const current=state.assets.find(a=>a.id===id);if(!current)return;
- const {name,amount,units,invested}=values,nameChanged=name!==initialName&&name!==current.name;
- if(!nameChanged&&amount===undefined&&units===undefined&&invested===undefined)return;
+ const {name,amount,units,invested,rate}=values,nameChanged=name!==initialName&&name!==current.name;
+ if(!nameChanged&&amount===undefined&&units===undefined&&invested===undefined&&rate===undefined)return;
+ if(rate!==undefined){if(rate>0)current.interestRate=rate;else delete current.interestRate}
  if((amount!==undefined||units!==undefined)&&(isCurrentAccount(current)!==isAccount||(!isAccount&&(Number(current.units)>0)!==hasUnits))){
    return uiError("El activo ha cambiado. Vuelve a abrir la edición.");
  }
@@ -3199,7 +3216,7 @@ function renderAssetGroups(grid){
    <section class="panel asset-group${name==="Cuentas y liquidez"?" asset-liquidity":""}"><h3>${name}</h3>
    ${assets.map(a=>`<button type="button" class="asset-row" data-asset-detail="${escapeHtml(a.id)}">
      <span class="asset-row-icon">${assetIconSvg(a)}</span>
-     <span><b>${escapeHtml(a.name)}</b><small>${escapeHtml(a.type)}</small></span>
+     <span><b>${escapeHtml(a.name)}</b><small>${escapeHtml(a.type)}${assetInterestRate(a)?` · ${fmtRate(assetInterestRate(a))}`:""}</small></span>
      <strong class="${isDebt(a)?"negative":""}">${isDebt(a)?"−":""}${euro.format(a.value)}</strong>
      <svg class="ico sm" aria-hidden="true"><use href="#i-caret-right"/></svg>
    </button>`).join("")}</section>`).join("")||'<div class="empty">No has añadido activos.</div>';
@@ -3244,6 +3261,7 @@ function showAssetDetail(id){
      ${irr!==null&&assetHoldingDays(asset)>=365?metric("Anualizada",`${(irr*100).toFixed(2).replace(".",",")} %`,changeClass(irr)):""}
    </div>`}
    ${source.length?`<p class="asset-detail-source">${source.join("<br>")}</p>`:""}
+   ${assetInterestRate(asset)?`<p class="asset-detail-source">Interés: ${fmtRate(assetInterestRate(asset))} anual · ≈ ${euro.format(Math.max(0,Number(asset.value||0))*assetInterestRate(asset)/1200)} al mes (≈ ${euro.format(Math.max(0,Number(asset.value||0))*assetInterestRate(asset)/100)} al año) con el saldo actual, antes de impuestos.</p>`:""}
    ${isDefault?'<p class="asset-detail-source">Cuenta por defecto de los nuevos movimientos</p>':""}
    <div class="asset-detail-actions">
      <button type="button" class="primary" data-editasset="${key}">Editar activo</button>
