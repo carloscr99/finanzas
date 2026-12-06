@@ -4080,8 +4080,14 @@ function simulateGoal(g,stop){
 }
 function monthYear(iso){const [y,m]=iso.split("-").map(Number);return `${months[m-1].toLowerCase()} de ${y}`}
 function goalStatus(g){
- const current=goalCurrent(g),target=Number(g.target)||0,monthly=goalRecurring(g).reduce((s,r)=>s+monthlyEquivalent(r),0),ret=goalReturn(g);
- const out={current,target,monthly,ret,pct:target?current/target*100:null,lines:[]};
+ // «Aportas al mes» = lo que aportas ahora: los recurrentes que empiezan más adelante (p. ej. el que sustituye a otro que
+ // termina) no se suman todavía; los cambios previstos se cuentan aparte y la simulación ya los tiene en cuenta.
+ const recs=goalRecurring(g),soon=addMonthsISO(todayISO(),1),current=goalCurrent(g),target=Number(g.target)||0,ret=goalReturn(g);
+ const monthly=recs.filter(r=>r.nextDate<=soon).reduce((s,r)=>s+monthlyEquivalent(r),0);
+ const changes=[...recs.filter(r=>r.nextDate>soon).map(r=>({date:r.nextDate,text:`+${euro.format(monthlyEquivalent(r))} desde ${monthYear(r.nextDate)} (${escapeHtml(r.description||"")})`})),
+   ...recs.filter(r=>r.endDate).map(r=>({date:r.endDate,text:`−${euro.format(monthlyEquivalent(r))} después de ${monthYear(r.endDate)} (${escapeHtml(r.description||"")}, último pago)`}))]
+   .sort((x,y)=>x.date.localeCompare(y.date));
+ const out={current,target,monthly,ret,pct:target?current/target*100:null,lines:[],changes:changes.map(c=>c.text)};
  if(target&&current>=target){out.lines.push("¡Objetivo conseguido!");out.done=true}
  else if(target){
    const pts=simulateGoal(g,p=>p.value>=target),hit=pts.at(-1);
@@ -4120,6 +4126,7 @@ function renderGoals(){
        ${st.target&&!st.done?`<div><small>Te faltan</small><b>${euro.format(Math.max(0,st.target-st.current))}</b></div>`:""}
      </div>
      <p class="asset-detail-source">${st.lines.join("<br>")}</p>
+     ${st.changes.length?`<p class="asset-detail-source">Cambios previstos en las aportaciones: ${st.changes.join("; ")}.</p>`:""}
      <p class="goal-assets-line">${as.length?as.map(a=>`<span class="chip">${escapeHtml(a.name)} · ${euro.format(a.value||0)}</span>`).join(""):'<span class="muted">Sin activos: edita el objetivo y elige los que forman la hucha.</span>'}</p>
    </div>`}).join(""):`<div class="panel empty">Aún no tienes objetivos. Crea uno abajo: por ejemplo «Entrada del piso» con Trade Republic y tu fondo de renta fija.</div>`;
  list.querySelectorAll("[data-editgoal]").forEach(b=>b.onclick=()=>editGoal(b.dataset.editgoal));

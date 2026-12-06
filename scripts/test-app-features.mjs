@@ -259,6 +259,25 @@ test("estado del objetivo: conseguido, inalcanzable y sin importe ni fecha", () 
   assert.ok(long.lines[0].includes(euro(2400 + 119 * 250)), `10 años sin interés = 119 aportaciones: ${long.lines[0]}`);
 });
 
+test("un recurrente que sustituye a otro que termina no se suma dos veces a «Aportas al mes»", () => {
+  const s = reset("2026-12-06");
+  s.assets.push({ id: "sialp", name: "SIALP Santander", type: "SIALP", value: 17000 });
+  s.categories.push({ id: "c-sialp", type: "Inversión", name: "SIALP Santander" });
+  s.recurring.push(
+    { id: "r-sialp", type: "Inversión", categoryId: "c-sialp", description: "Seguro santander", amount: 119.5, frequency: "monthly", day: 1, nextDate: "2027-01-01", endDate: "2027-05-01" },
+    { id: "r-tr2", type: "Inversión", categoryId: "c-tr", description: "Cuenta remunerada (lo que iba al SIALP)", amount: 119.5, frequency: "monthly", day: 2, nextDate: "2027-06-02" }
+  );
+  const goal = { assetIds: ["tr", "sialp"], expectedReturn: 0 };
+  const st = app.goalStatus(goal);
+  assert.equal(st.monthly, 369.5, "ahora: 250 de TR + 119,50 del SIALP");
+  assert.equal(st.changes.length, 2);
+  assert.match(st.changes[0], /después de mayo de 2027/);
+  assert.match(st.changes[1], /desde junio de 2027/);
+  // En la simulación cada mes entra lo mismo: 369,50 € todo 2027 (el SIALP hasta mayo y el nuevo desde junio).
+  const points = app.simulateGoal(goal, p => p.month >= "2027-12-31");
+  assert.equal(points.at(-1).value, 2400 + 17000 + 12 * 369.5);
+});
+
 test("con interés la hucha crece más que solo con las aportaciones", () => {
   reset("2026-12-06");
   const flat = app.simulateGoal({ assetIds: ["tr"], expectedReturn: 0 }, p => p.month >= "2036-12-31").at(-1).value;
