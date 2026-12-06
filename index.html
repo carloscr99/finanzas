@@ -280,6 +280,25 @@ button.badge[data-typeasset]{border:0;cursor:pointer;font-family:inherit}
 .swal2-popup select.swal2-select option{background:var(--input-bg);color:var(--text)}
 .inline-note{padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--border);font-size:13px;color:var(--muted)}
 .footer-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.event-list{display:grid;gap:2px;margin-top:8px}
+.event-row{display:grid;grid-template-columns:96px 1fr auto;gap:12px;align-items:center;text-align:left;width:100%;padding:10px 6px;border:0;border-top:1px solid var(--border);background:transparent;color:var(--text);border-radius:0;font:inherit;cursor:pointer}
+.event-row:first-child{border-top:0}.event-row small{display:block;color:var(--muted);font-size:12px;font-weight:400}.event-date b{font-variant-numeric:tabular-nums}
+.goal-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.goal-head h2{margin:0;min-width:0;overflow-wrap:anywhere}.goal-head .actions{display:flex;gap:8px;flex:0 0 auto}
+.goal-assets-line .chip{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rc-list{list-style:none;margin:8px 0 0;padding:0}
+.rc-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--border)}
+.rc-row:first-child{border-top:0}.rc-row.rc-similar{grid-template-columns:minmax(0,1fr) auto}
+.rc-text b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;font-size:14px;overflow-wrap:anywhere}
+.rc-text small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.rc-row strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+.rc-use{white-space:normal;max-width:100%}
+.file-btn{gap:8px;width:100%}
+.field-label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.goal-amount{margin-top:8px;font-size:15px}.goal-amount strong{font-size:26px;font-variant-numeric:tabular-nums}
+.goal-bar{display:flex;align-items:center;gap:10px;margin-top:10px}.goal-bar .cs-bar{flex:1;height:10px;margin-top:0}.goal-bar span{font-weight:650;font-variant-numeric:tabular-nums}
+.goal-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:14px}.goal-stats small{display:block;color:var(--muted);font-size:12px}.goal-stats b{font-size:16px;font-variant-numeric:tabular-nums}
+.goal-assets-line{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.goal-asset-choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0 16px}.goal-asset-choices small{display:block;color:var(--muted);font-size:12px}
 .pref-row{display:flex;align-items:flex-start;gap:10px;margin-top:12px;font-size:14px;color:var(--text);cursor:pointer}
 .pref-row input{width:16px;height:16px;margin-top:3px;flex:none;accent-color:var(--ring)}
 .pref-row span{flex:1;min-width:0}
@@ -827,6 +846,8 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3.5v17a1 1 0 0 0 1.5.86l14-8.5a1 1 0 0 0 0-1.72l-14-8.5A1 1 0 0 0 6 3.5Z"/></symbol>
   <symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 3.5-3.5"/><path d="M4.93 19.07A10 10 0 1 1 19.07 19.07"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4"/><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
   <symbol id="i-caret-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
   <!-- Iconos de categoría (c-…): misma familia outline. -->
   <symbol id="c-briefcase" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></symbol>
@@ -957,6 +978,8 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
       <button data-page="categories"><svg class="ico" aria-hidden="true"><use href="#i-tag"/></svg>Categorías</button>
       <button data-page="recurring"><svg class="ico" aria-hidden="true"><use href="#i-repeat"/></svg>Recurrentes</button>
       <button data-page="budget"><svg class="ico" aria-hidden="true"><use href="#i-gauge"/></svg>Presupuesto</button>
+      <button data-page="goals"><svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg>Objetivos</button>
+      <button data-page="reconcile"><svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg>Cuadre bancario</button>
       <button data-page="settings"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg>Ajustes</button>
     </nav>
     <div class="user-box"><span id="userEmail"></span><button id="logoutSidebar">Cerrar sesión</button></div>
@@ -1126,8 +1149,9 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
           <div id="rAccountWrap" hidden><label>Cuenta</label><select id="rAccount"></select></div>
           <div><label>Frecuencia</label><select id="rFrequency"><option value="monthly">Mensual</option><option value="weekly">Semanal</option><option value="yearly">Anual</option></select></div>
         </div>
-        <div class="grid-2 section-gap">
+        <div class="grid-3 section-gap">
           <div><label id="rStartDateLabel">Primera fecha</label><input id="rStartDate" type="date"></div>
+          <div><label for="rEndDate">Último pago <small class="muted">(opcional)</small></label><input id="rEndDate" type="date" title="Fecha del último movimiento: a partir de ahí deja de generarse"></div>
           <div style="display:flex;align-items:end;gap:8px"><button class="primary" id="addRecurring">Añadir recurrente</button><button class="secondary" id="cancelRecurringEdit" hidden>Cancelar</button></div>
         </div>
         <div class="inline-note section-gap">Los recurrentes se generan cuando abres la aplicación o pulsas “Generar pendientes”. No se ejecutan en segundo plano porque esta versión funciona sin servidor.</div>
@@ -1156,6 +1180,7 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
         <div class="chart-box"><canvas id="netWorthChart"></canvas></div>
         <div class="chart-hint">Un punto por día con cambios: cotizaciones, movimientos, traspasos o actualizaciones manuales. Patrimonio neto, valor de los fondos y capital aportado a los fondos.</div>
       </div>
+      <div class="panel section-gap" id="maturityPanel" hidden></div>
       <div id="assetOverviewActions"><h2>Activos</h2><button type="button" class="secondary small" id="openAssetForm" aria-controls="assetFormDetails" aria-expanded="false">Añadir activo</button></div>
       <details class="panel" id="assetFormDetails">
         <summary>Añadir activo</summary>
@@ -1169,6 +1194,7 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
           <div><label>Participaciones / títulos</label><input id="aUnits" type="number" min="0" step="0.000001" placeholder="Opcional"></div>
           <div><label>ISIN</label><input id="aIsin" placeholder="Opcional, para cotización automática"></div>
           <div><label>Interés anual (%)</label><input id="aRate" inputmode="decimal" placeholder="Opcional, p. ej. 2,5"></div>
+          <div><label for="aMaturity">Vence el <small class="muted">(depósitos y seguros)</small></label><input id="aMaturity" type="date"></div>
           <div style="display:flex;align-items:end"><button class="primary" id="addAsset">Añadir activo</button></div>
         </div>
       </details>
@@ -1222,7 +1248,15 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
         <div id="pushPrefs" hidden>
           <label class="pref-row"><input type="checkbox" id="pushExpenses" checked><span>Gastos que vencen mañana<small>Un aviso el día anterior con los pagos recurrentes de tipo Gasto (alquiler, teléfono, suscripciones…).</small></span></label>
           <label class="pref-row"><input type="checkbox" id="pushInvestments" checked><span>Inversiones del día<small>El mismo día de una aportación recurrente a un fondo con ISIN o Bitcoin, para que revises las participaciones en la app.</small></span></label>
+          <label class="pref-row"><input type="checkbox" id="pushMaturities" checked><span>Vencimientos<small>7 días antes y el mismo día en que vence un depósito o seguro de ahorro, y 7 días antes del último pago de un recurrente con fecha de fin.</small></span></label>
+          <label class="pref-row"><input type="checkbox" id="pushMonthlyCheck" checked><span>Cuadre de inicio de mes<small>El día 1, un recordatorio para poner el saldo real de la cuenta corriente y de las cuentas que suman intereses.</small></span></label>
         </div>
+        </section>
+        <hr>
+        <section class="settings-group">
+        <h2>Cuadre con el banco</h2>
+        <div class="form-grid"><div><label for="reconcileThreshold">Avisar si la diferencia supera (€)</label><input id="reconcileThreshold" inputmode="decimal" value="50"></div></div>
+        <p class="muted">Al poner el saldo real de una cuenta corriente, la app lo compara con lo que tenía calculado y solo avisa si la diferencia llega a este importe. Por debajo, lo da por bueno (huchas, Bizums pequeños…).</p>
         </section>
         <hr>
         <section class="settings-group">
@@ -1259,6 +1293,38 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
         <div class="table-wrap section-gap"><table><thead><tr><th>Categoría</th><th>Tipo</th><th style="text-align:right">Media 12 m</th><th style="text-align:right">Máx. 12 m</th><th style="text-align:right">Propuesta</th><th style="text-align:right">Presupuesto (€/mes)</th></tr></thead><tbody id="budgetTable"></tbody></table></div>
       </details>
     </section>
+    <section id="page-goals" class="page">
+      <button type="button" class="more-back" data-page="more"><svg class="ico sm" aria-hidden="true"><use href="#i-caret-left"/></svg>Más</button>
+      <div class="page-head"><div><h1>Objetivos</h1><p>Huchas formadas por tus activos: cuánto llevas y cuándo llegas.</p></div></div>
+      <div id="goalList"></div>
+      <details class="panel section-gap" id="goalFormDetails">
+        <summary id="goalFormTitle">Nuevo objetivo</summary>
+        <div class="form-grid section-gap">
+          <div><label for="gName">Nombre</label><input id="gName" placeholder="Ej. Entrada del piso"></div>
+          <div><label for="gTarget">Importe objetivo (€)</label><input id="gTarget" inputmode="decimal" placeholder="Ej. 40000"></div>
+          <div><label for="gDate">Fecha objetivo <small class="muted">(opcional)</small></label><input id="gDate" type="date"></div>
+          <div><label for="gReturn">Rentabilidad anual (%) <small class="muted">(opcional)</small></label><input id="gReturn" inputmode="decimal" placeholder="Ej. 5"></div>
+        </div>
+        <label class="section-gap" style="display:block">Activos que forman la hucha</label>
+        <div id="gAssets" class="goal-asset-choices"></div>
+        <div class="inline-note section-gap">Lo que llevas es la suma del valor de esos activos. La aportación mensual sale de tus recurrentes de <b>Inversión</b> que van a ellos (hasta su último pago, si lo tienen). Para fondos indexados a largo plazo pon una rentabilidad supuesta (por ejemplo, un 5 %); si la dejas vacía se usa el interés neto de las cuentas (los fondos cuentan como 0 %).</div>
+        <div class="footer-tools section-gap"><button class="primary" id="saveGoal">Crear objetivo</button><button class="secondary" id="cancelGoal" hidden>Cancelar</button></div>
+      </details>
+    </section>
+    <section id="page-reconcile" class="page">
+      <button type="button" class="more-back" data-page="more"><svg class="ico sm" aria-hidden="true"><use href="#i-caret-left"/></svg>Más</button>
+      <div class="page-head"><div><h1>Cuadrar con el banco</h1><p>Sube el extracto y te digo qué movimientos importantes faltan.</p></div></div>
+      <div class="panel">
+        <div class="form-grid">
+          <div><label for="rcAccount">Cuenta</label><select id="rcAccount"></select></div>
+          <div><label for="rcMin">Ignorar importes menores de (€)</label><input id="rcMin" inputmode="decimal" value="20"></div>
+          <div><span class="field-label">Extracto (.xls, .xlsx o .csv)</span><label class="file-label file-btn"><svg class="ico sm" aria-hidden="true"><use href="#i-upload"/></svg>Elegir extracto<input id="rcFile" type="file" accept=".xls,.xlsx,.csv"></label></div>
+        </div>
+        <label class="pref-row"><input type="checkbox" id="rcSkipHucha" checked><span>Ignorar huchas y redondeos<small>Los apartados automáticos del banco (hucha, redondeo) no se comparan.</small></span></label>
+        <div class="inline-note section-gap">El archivo se lee en este dispositivo y no se sube a ningún sitio. Sirve el Excel de movimientos del Santander y el de la mayoría de bancos. Compara importe y fecha (±7 días) y reconoce importes parecidos, como la nómina, y transferencias al bróker repartidas en varias aportaciones.</div>
+      </div>
+      <div id="rcResult"></div>
+    </section>
     <section id="page-more" class="page">
       <div class="page-head"><div><h1>Más</h1><p>Cuenta, categorías, recurrentes y ajustes.</p></div></div>
       <div class="panel account-row">
@@ -1269,6 +1335,8 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
         <button class="more-item" data-page="categories"><svg class="ico" aria-hidden="true"><use href="#i-tag"/></svg><span>Categorías</span><svg class="ico sm caret" aria-hidden="true"><use href="#i-caret-right"/></svg></button>
         <button class="more-item" data-page="recurring"><svg class="ico" aria-hidden="true"><use href="#i-repeat"/></svg><span>Movimientos recurrentes</span><svg class="ico sm caret" aria-hidden="true"><use href="#i-caret-right"/></svg></button>
         <button class="more-item" data-page="budget"><svg class="ico" aria-hidden="true"><use href="#i-gauge"/></svg><span>Presupuesto mensual</span><svg class="ico sm caret" aria-hidden="true"><use href="#i-caret-right"/></svg></button>
+        <button class="more-item" data-page="goals"><svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg><span>Objetivos de ahorro</span><svg class="ico sm caret" aria-hidden="true"><use href="#i-caret-right"/></svg></button>
+        <button class="more-item" data-page="reconcile"><svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg><span>Cuadrar con el banco</span><svg class="ico sm caret" aria-hidden="true"><use href="#i-caret-right"/></svg></button>
         <button class="more-item" data-page="settings"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg><span>Ajustes y copias de seguridad</span><svg class="ico sm caret" aria-hidden="true"><use href="#i-caret-right"/></svg></button>
       </div>
       <div class="panel more-list section-gap">
@@ -1423,7 +1491,7 @@ function defaultState(){return{
     {id:uuid(),type:"Gasto",name:"Restaurantes"},{id:uuid(),type:"Gasto",name:"Transporte"},
     {id:uuid(),type:"Gasto",name:"Ocio"},{id:uuid(),type:"Inversión",name:"Fondos"},
     {id:uuid(),type:"Inversión",name:"Bitcoin"},{id:uuid(),type:"Inversión",name:"Oro"}
-  ],movements:[],recurring:[],assets:[],transfers:[],budgets:{},
+  ],movements:[],recurring:[],assets:[],transfers:[],budgets:{},goals:[],
   meta:{lastMovementUpdateAt:null,lastPortfolioUpdateAt:null,lastPricesSyncAt:null,lastPriceFeedUpdateAt:null,lastDataUpdateAt:null,defaultAccountId:null}
 }}
 function normalizeState(s){
@@ -1435,6 +1503,7 @@ function normalizeState(s){
     assets:Array.isArray(s?.assets)?s.assets:[],
     transfers:Array.isArray(s?.transfers)?s.transfers:[],
     budgets:(s?.budgets&&typeof s.budgets==="object"&&!Array.isArray(s.budgets))?s.budgets:{},
+    goals:Array.isArray(s?.goals)?s.goals:[],
     meta:{
       lastMovementUpdateAt:s?.meta?.lastMovementUpdateAt||null,
       lastPortfolioUpdateAt:s?.meta?.lastPortfolioUpdateAt||null,
@@ -1442,6 +1511,7 @@ function normalizeState(s){
       lastPriceFeedUpdateAt:s?.meta?.lastPriceFeedUpdateAt||null,
       lastDataUpdateAt:s?.meta?.lastDataUpdateAt||null,
       defaultAccountId:s?.meta?.defaultAccountId||null,
+      reconcileThreshold:s?.meta?.reconcileThreshold!=null&&Number.isFinite(Number(s.meta.reconcileThreshold))?Number(s.meta.reconcileThreshold):50,
       netWorthHistory:Array.isArray(s?.meta?.netWorthHistory)?s.meta.netWorthHistory:[]
     }
   };
@@ -2910,23 +2980,24 @@ let editingRecurringId=null;
 function addRecurring(){
  const type=el("rType").value,categoryId=el("rCategory").value,description=el("rDescription").value.trim(),amount=Number(el("rAmount").value),frequency=el("rFrequency").value,startDate=el("rStartDate").value;
  if(!categoryId||!description||!startDate||!Number.isFinite(amount)||amount<=0)return uiError("Completa todos los campos.");
- const accountId=el("rAccountWrap").hidden?"":el("rAccount").value;
+ const accountId=el("rAccountWrap").hidden?"":el("rAccount").value,endDate=el("rEndDate").value;
+ if(endDate&&endDate<startDate)return uiError("El último pago no puede ser anterior a la próxima fecha.");
  const editing=editingRecurringId&&state.recurring.find(x=>x.id===editingRecurringId);
- if(editing){Object.assign(editing,{type,categoryId,description,amount,frequency,nextDate:startDate,day:Number(startDate.slice(8,10))});if(accountId)editing.accountId=accountId;else delete editing.accountId;toast("Recurrente actualizado")}
- else{const r={id:uuid(),type,categoryId,description,amount,frequency,nextDate:startDate,day:Number(startDate.slice(8,10)),active:true};if(accountId)r.accountId=accountId;state.recurring.push(r)}
+ if(editing){Object.assign(editing,{type,categoryId,description,amount,frequency,nextDate:startDate,day:Number(startDate.slice(8,10))});if(accountId)editing.accountId=accountId;else delete editing.accountId;if(endDate)editing.endDate=endDate;else delete editing.endDate;toast("Recurrente actualizado")}
+ else{const r={id:uuid(),type,categoryId,description,amount,frequency,nextDate:startDate,day:Number(startDate.slice(8,10)),active:true};if(accountId)r.accountId=accountId;if(endDate)r.endDate=endDate;state.recurring.push(r)}
  cancelRecurringEdit();saveState();renderAll();
 }
 function editRecurring(id){
  const r=state.recurring.find(x=>x.id===id);if(!r)return;
  editingRecurringId=id;
- el("rType").value=r.type;updateRecurringCategories();el("rCategory").value=r.categoryId;el("rDescription").value=r.description;el("rAmount").value=r.amount;el("rFrequency").value=r.frequency;el("rStartDate").value=r.nextDate||"";
+ el("rType").value=r.type;updateRecurringCategories();el("rCategory").value=r.categoryId;el("rDescription").value=r.description;el("rAmount").value=r.amount;el("rFrequency").value=r.frequency;el("rStartDate").value=r.nextDate||"";el("rEndDate").value=r.endDate||"";
  renderAccountSelect("rAccount","rAccountWrap",r.accountId||"");
  el("rStartDateLabel").textContent="Próxima fecha";el("addRecurring").textContent="Guardar cambios";el("cancelRecurringEdit").hidden=false;
  el("page-recurring").scrollIntoView({behavior:"smooth",block:"start"});el("rDescription").focus({preventScroll:true});
 }
 function cancelRecurringEdit(){
  editingRecurringId=null;resetAccountSelect("rAccount");
- el("rDescription").value="";el("rAmount").value="";
+ el("rDescription").value="";el("rAmount").value="";el("rEndDate").value="";
  el("rStartDateLabel").textContent="Primera fecha";el("addRecurring").textContent="Añadir recurrente";el("cancelRecurringEdit").hidden=true;
 }
 function generateRecurring(showAlert=false){
@@ -2935,7 +3006,7 @@ function generateRecurring(showAlert=false){
  if(accrueInterest())repaired++;
  state.recurring.filter(r=>r.active!==false).forEach(r=>{
    let guard=0;
-   while(r.nextDate&&r.nextDate<=today&&guard<500){
+   while(r.nextDate&&r.nextDate<=today&&!recurringEnded(r)&&guard<500){
      const exists=state.movements.some(m=>m.recurringId===r.id&&m.recurrenceDate===r.nextDate);
      if(!exists){const m={id:uuid(),date:r.nextDate,type:r.type,categoryId:r.categoryId,description:r.description,amount:Number(r.amount),recurringId:r.id,recurrenceDate:r.nextDate,createdAt:nowISO()};if(r.accountId)m.accountId=r.accountId;linkSavingsAccount(m)||linkFundEstimate(m);applyMovementEffects(m,1);state.movements.push(m);created++}
      r.nextDate=nextDate(r.nextDate,r.frequency,r.day);guard++;
@@ -2973,7 +3044,7 @@ function urlBase64ToUint8Array(base64String){
 }
 function isIOSDevice(){return /iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)}
 function isStandaloneApp(){return window.matchMedia?.("(display-mode: standalone)")?.matches||navigator.standalone===true}
-function pushPrefsFromUI(){return{expenses:el("pushExpenses").checked,investments:el("pushInvestments").checked}}
+function pushPrefsFromUI(){return{expenses:el("pushExpenses").checked,investments:el("pushInvestments").checked,maturities:el("pushMaturities").checked,monthlyCheck:el("pushMonthlyCheck").checked}}
 function renderPushUI({subscribed=false,permission="default",busy=false,error="",prefs={}}={}){
  const supported=pushSupported();
  const status=el("pushStatus");
@@ -2981,7 +3052,7 @@ function renderPushUI({subscribed=false,permission="default",busy=false,error=""
  el("pushDisable").hidden=busy||!subscribed;
  el("pushTest").hidden=busy||!subscribed;
  el("pushPrefs").hidden=!subscribed;
- el("pushExpenses").checked=prefs.expenses!==false;el("pushInvestments").checked=prefs.investments!==false;
+ el("pushExpenses").checked=prefs.expenses!==false;el("pushInvestments").checked=prefs.investments!==false;el("pushMaturities").checked=prefs.maturities!==false;el("pushMonthlyCheck").checked=prefs.monthlyCheck!==false;
  if(busy)status.textContent="Activando avisos…";
  else if(error)status.textContent=error;
  else if(!supported){
@@ -3092,9 +3163,21 @@ async function sendTestPush(){
    uiError("No se pudo mostrar el aviso de prueba: "+(err.code||err.message),"Avisos");
  }
 }
+// endDate: fecha del último pago (incluida). Cuando la próxima fecha la supera, el recurrente ha terminado y no genera más.
+function recurringEnded(r){return !!(r?.endDate&&r.nextDate&&r.nextDate>r.endDate)}
+function recurringRemaining(r){
+ if(!r?.endDate||recurringEnded(r))return 0;let n=0,d=r.nextDate;
+ while(d&&d<=r.endDate&&n<600){n++;d=nextDate(d,r.frequency,r.day)}return n;
+}
+function recurringNextCell(r){
+ if(recurringEnded(r))return `<span class="muted">Terminado</span><br><small class="muted">último ${formatDate(r.endDate)}</small>`;
+ if(!r.endDate)return formatDate(r.nextDate);
+ const n=recurringRemaining(r);
+ return `${formatDate(r.nextDate)}<br><small class="muted">${n===1?"último pago":`quedan ${n} · hasta ${formatDate(r.endDate)}`}</small>`;
+}
 function renderRecurring(){
  const rows=[...state.recurring].sort((a,b)=>(a.nextDate||"").localeCompare(b.nextDate||""));
- el("recurringTable").innerHTML=rows.length?rows.map(r=>`<tr><td>${escapeHtml(r.description)}${movementAccountTag(r)?`<br><small class="muted">${escapeHtml(movementAccountTag(r))}</small>`:""}</td><td><span class="pill ${r.type}">${r.type}</span></td><td>${catLabel(getCat(r.categoryId))}</td><td>${euro.format(r.amount)}</td><td>${freqLabel(r.frequency)}</td><td>${formatDate(r.nextDate)}</td><td class="actions">${iconBtn("secondary",`data-editrec="${r.id}"`,"i-pencil","Editar")}${r.active===false?iconBtn("secondary",`data-toggle="${r.id}"`,"i-play","Activar"):iconBtn("secondary",`data-toggle="${r.id}"`,"i-pause","Pausar")}${iconBtn("danger",`data-delrec="${r.id}"`,"i-trash","Borrar")}</td></tr>`).join(""):`<tr><td colspan="7" class="empty">No hay recurrentes.</td></tr>`;
+ el("recurringTable").innerHTML=rows.length?rows.map(r=>`<tr><td>${escapeHtml(r.description)}${movementAccountTag(r)?`<br><small class="muted">${escapeHtml(movementAccountTag(r))}</small>`:""}</td><td><span class="pill ${r.type}">${r.type}</span></td><td>${catLabel(getCat(r.categoryId))}</td><td>${euro.format(r.amount)}</td><td>${freqLabel(r.frequency)}</td><td>${recurringNextCell(r)}</td><td class="actions">${iconBtn("secondary",`data-editrec="${r.id}"`,"i-pencil","Editar")}${r.active===false?iconBtn("secondary",`data-toggle="${r.id}"`,"i-play","Activar"):iconBtn("secondary",`data-toggle="${r.id}"`,"i-pause","Pausar")}${iconBtn("danger",`data-delrec="${r.id}"`,"i-trash","Borrar")}</td></tr>`).join(""):`<tr><td colspan="7" class="empty">No hay recurrentes.</td></tr>`;
  el("recurringTable").querySelectorAll("[data-editrec]").forEach(b=>b.onclick=()=>editRecurring(b.dataset.editrec));
  el("recurringTable").querySelectorAll("[data-toggle]").forEach(b=>b.onclick=async()=>{const r=state.recurring.find(x=>x.id===b.dataset.toggle);if(!r)return;const paused=r.active===false;
    if(!(await uiConfirm(paused?`Volverá a generar movimientos desde el ${formatDate(r.nextDate)}; si esa fecha ya pasó, se crearán los pendientes al generar.`:"No generará movimientos hasta que lo actives de nuevo.",{title:`¿${paused?"Activar":"Pausar"} «${escapeHtml(r.description)}»?`,confirmText:paused?"Activar":"Pausar"})))return;
@@ -3133,14 +3216,15 @@ function accrueInterest(){
 }
 function parseRate(t){const x=String(t??"").trim().replace("%","").trim();if(x==="")return 0;const n=Number(x.replace(",","."));return Number.isFinite(n)&&n>=0&&n<100?n:null}
 function addAsset(){
- const name=el("aName").value.trim(),type=el("aType").value,value=Number(el("aValue").value||0),invested=el("aInvested").value===""?0:Number(el("aInvested").value),units=el("aUnits").value===""?0:Number(el("aUnits").value),isin=el("aIsin").value.trim().toUpperCase(),interestRate=parseRate(el("aRate").value);
+ const name=el("aName").value.trim(),type=el("aType").value,value=Number(el("aValue").value||0),invested=el("aInvested").value===""?0:Number(el("aInvested").value),units=el("aUnits").value===""?0:Number(el("aUnits").value),isin=el("aIsin").value.trim().toUpperCase(),interestRate=parseRate(el("aRate").value),maturityDate=el("aMaturity").value;
  if(interestRate===null)return uiError("El interés anual debe ser un porcentaje entre 0 y 100 (p. ej. 2,5).");
  if(!name||!Number.isFinite(value)||(value<0&&(units>0||isin||!/^(Cuenta|Efectivo|Otro)/i.test(type)))||!Number.isFinite(invested)||invested<0||!Number.isFinite(units)||units<0)return uiError("Completa los datos correctamente.");
  if(isin&&!isValidIsin(isin))return uiError(`El ISIN «${isin}» no es válido: revisa que tenga 12 caracteres (p. ej. LU0996182563).`);
  const asset={id:uuid(),name,type,value,invested,units,isin,createdAt:todayISO()};applyIconChoice(asset,newAssetIcon);
  if(interestRate>0&&supportsInterest(asset))asset.interestRate=interestRate;
+ if(maturityDate&&supportsMaturity(asset))asset.maturityDate=maturityDate;
  if(isCurrentAccount(asset))setAccountReference(asset,value,todayISO());
- state.assets.push(asset);["aName","aValue","aInvested","aUnits","aIsin","aRate"].forEach(id=>el(id).value="");newAssetIcon=null;renderNewAssetIcon();markDataUpdate("portfolio");saveState();renderAll();
+ state.assets.push(asset);["aName","aValue","aInvested","aUnits","aIsin","aRate","aMaturity"].forEach(id=>el(id).value="");newAssetIcon=null;renderNewAssetIcon();markDataUpdate("portfolio");saveState();renderAll();
  updateMarketPrices(false).then(res=>{
    // ISIN que aún no está en prices.json: la tarea automática de cotizaciones lo descubre en Firestore y lo añade.
    if(isin&&res?.missing?.includes(asset))uiAlert(`El ISIN ${isin} todavía no está en las cotizaciones. Se añadirá solo en la próxima actualización automática (dos veces al día) y desde entonces su precio se actualizará como el de los demás fondos.`,{icon:"info",title:"Cotización pendiente"});
@@ -3150,14 +3234,14 @@ async function editAsset(id){
  const asset=state.assets.find(a=>a.id===id);if(!asset)return;
  const initialName=asset.name,isAccount=isCurrentAccount(asset),hasUnits=Number(asset.units)>0,invest=isInvestmentAsset(asset),withRate=supportsInterest(asset);
  const initialRate=assetInterestRate(asset)?String(assetInterestRate(asset)).replace(".",","):"";
- const withAuto=withRate&&!isAccount,initialAuto=!!asset.interestAuto;
+ const withAuto=withRate&&!isAccount,initialAuto=!!asset.interestAuto,withMaturity=supportsMaturity(asset),initialMaturity=asset.maturityDate||"";
  const label=isAccount?"Saldo real de hoy":hasUnits?"Precio por participación o título":"Valor actual";
  const initialAmount=isAccount?currentAccountValue(asset).toFixed(2):String((hasUnits?asset.unitPrice:asset.value)??"");
  const fmt=(v,d)=>String(Math.round(Number(v||0)*10**d)/10**d).replace(".",",");
  const num=t=>{const x=String(t).trim();const n=Number(x.replace(",","."));return x!==""&&Number.isFinite(n)&&n>=0?n:null};
  const unitName=assetUnitLabel(asset,true),UnitName=unitName[0].toUpperCase()+unitName.slice(1);
  // Fondos y cripto: además del nombre y el precio se cuadran las participaciones y lo aportado con los del bróker.
- const readValues=(nameInput,amountInput,unitsInput,investedInput,rateInput,autoInput)=>{
+ const readValues=(nameInput,amountInput,unitsInput,investedInput,rateInput,autoInput,maturityInput)=>{
    const name=nameInput.trim(),text=amountInput.trim();
    if(!name)return "Escribe un nombre para el activo.";
    const out={name};
@@ -3166,6 +3250,7 @@ async function editAsset(id){
      out.rate=r;
    }
    if(withAuto&&autoInput!==undefined&&!!autoInput!==initialAuto)out.auto=!!autoInput;
+   if(withMaturity&&maturityInput!==undefined&&maturityInput!==initialMaturity)out.maturity=maturityInput;
    if(text!==initialAmount){
      const amount=Number(text.replace(",","."));
      if(!text||!Number.isFinite(amount)||(!isAccount&&hasUnits&&amount<0))return "Indica un importe válido.";
@@ -3189,10 +3274,11 @@ async function editAsset(id){
        ${invest?`<div><label for="editAssetUnits">${UnitName}</label><input id="editAssetUnits" inputmode="decimal" value="${fmt(asset.units,8)}"></div>
        <div><label for="editAssetInvested">Aportado (€)</label><input id="editAssetInvested" inputmode="decimal" value="${fmt(asset.invested,2)}"></div>`:""}
        ${withRate?`<div><label for="editAssetRate">Interés anual (%)</label><input id="editAssetRate" inputmode="decimal" placeholder="Sin interés" value="${escapeHtml(initialRate)}"></div>`:""}
+       ${withMaturity?`<div><label for="editAssetMaturity">Vence el</label><input id="editAssetMaturity" type="date" value="${escapeHtml(initialMaturity)}"></div>`:""}
        ${withAuto?`<label class="asset-edit-check"><input type="checkbox" id="editAssetAuto"${initialAuto?" checked":""}> Sumar los intereses al saldo cada mes (estimados, ya con el ${SAVINGS_TAX} % de IRPF descontado)</label>`:""}
      </div>`,
      preConfirm:()=>{
-       const result=readValues(el("editAssetName").value,el("editAssetAmount").value,el("editAssetUnits")?.value,el("editAssetInvested")?.value,el("editAssetRate")?.value,el("editAssetAuto")?.checked);
+       const result=readValues(el("editAssetName").value,el("editAssetAmount").value,el("editAssetUnits")?.value,el("editAssetInvested")?.value,el("editAssetRate")?.value,el("editAssetAuto")?.checked,el("editAssetMaturity")?.value);
        if(typeof result==="string"){Swal.showValidationMessage(result);return false}
        return result;
      }});
@@ -3205,8 +3291,9 @@ async function editAsset(id){
    if(typeof values==="string")return uiError(values);
  }
  const current=state.assets.find(a=>a.id===id);if(!current)return;
- const {name,amount,units,invested,rate,auto}=values,nameChanged=name!==initialName&&name!==current.name;
- if(!nameChanged&&amount===undefined&&units===undefined&&invested===undefined&&rate===undefined&&auto===undefined)return;
+ const {name,amount,units,invested,rate,auto,maturity}=values,nameChanged=name!==initialName&&name!==current.name;
+ if(!nameChanged&&amount===undefined&&units===undefined&&invested===undefined&&rate===undefined&&auto===undefined&&maturity===undefined)return;
+ if(maturity!==undefined){if(maturity)current.maturityDate=maturity;else delete current.maturityDate}
  if(rate!==undefined){if(rate>0)current.interestRate=rate;else delete current.interestRate}
  if(auto!==undefined){
    if(auto){current.interestAuto=true;current.interestAccruedTo=monthStartISO(todayISO())}
@@ -3226,8 +3313,9 @@ async function editAsset(id){
    if(Number(current.unitPrice)>0)current.value=units*Number(current.unitPrice);
  }
  if(invested!==undefined)current.invested=invested;
+ let balanceCheck=null;
  if(amount!==undefined){
-   if(isAccount)setAccountReference(current,amount,todayISO());
+   if(isAccount){const before=currentAccountValue(current);setAccountReference(current,amount,todayISO());balanceCheck=[current,before,amount]}
    else{
      if(hasUnits)current.unitPrice=amount;
      current.value=hasUnits?Number(current.units)*amount:amount;
@@ -3236,7 +3324,8 @@ async function editAsset(id){
      delete current.interestEstimated;if(current.interestAuto)current.interestAccruedTo=monthStartISO(todayISO());
    }
  }
- markDataUpdate("portfolio");saveState({notify:true});renderAll();toast("Activo actualizado");
+ markDataUpdate("portfolio");saveState({notify:true});renderAll();
+ if(balanceCheck)reportBalanceDifference(...balanceCheck);else toast("Activo actualizado");
 }
 function renderAssetGroups(grid){
  const transfer=el("transferDetails");
@@ -3251,7 +3340,7 @@ function renderAssetGroups(grid){
    <section class="panel asset-group${name==="Cuentas y liquidez"?" asset-liquidity":""}"><h3>${name}</h3>
    ${assets.map(a=>`<button type="button" class="asset-row" data-asset-detail="${escapeHtml(a.id)}">
      <span class="asset-row-icon">${assetIconSvg(a)}</span>
-     <span><b>${escapeHtml(a.name)}</b><small>${escapeHtml(a.type)}${assetInterestRate(a)?` · ${fmtRate(assetInterestRate(a))}`:""}</small></span>
+     <span><b>${escapeHtml(a.name)}</b><small>${escapeHtml(a.type)}${assetInterestRate(a)?` · ${fmtRate(assetInterestRate(a))}`:""}${a.maturityDate&&supportsMaturity(a)?` · vence ${formatDate(a.maturityDate)}`:""}</small></span>
      <strong class="${isDebt(a)?"negative":""}">${isDebt(a)?"−":""}${euro.format(a.value)}</strong>
      <svg class="ico sm" aria-hidden="true"><use href="#i-caret-right"/></svg>
    </button>`).join("")}</section>`).join("")||'<div class="empty">No has añadido activos.</div>';
@@ -3300,13 +3389,16 @@ function showAssetDetail(id){
      return `<p class="asset-detail-source">Interés: ${fmtRate(r)} anual · ≈ ${euro.format(v*netRate(r)/1200)} netos al mes (${euro.format(v*r/1200)} brutos, menos el ${SAVINGS_TAX} % de IRPF) con el saldo actual.<br>${
        asset.interestAuto?`Se suman solos al saldo cada día 1 (estimados)${Number(asset.interestEstimated)>0?` · +${euro.format(asset.interestEstimated)} desde la última actualización manual`:""}.`
        :isCurrentAccount(asset)?"":"No se suman solos: actívalo en «Editar activo» si la cuenta los abona cada mes."}</p>`})():""}
+   ${asset.maturityDate&&supportsMaturity(asset)?`<p class="asset-detail-source">${asset.maturityDate<todayISO()?"Venció":"Vence"} el ${formatDate(asset.maturityDate)} (${inTimeText(asset.maturityDate)}). Te aviso por push 7 días antes y ese mismo día.</p>`:""}
    ${isDefault?'<p class="asset-detail-source">Cuenta por defecto de los nuevos movimientos</p>':""}
    <div class="asset-detail-actions">
      <button type="button" class="primary" data-editasset="${key}">Editar activo</button>
      ${eligible&&!isDefault?`<button type="button" class="secondary" data-defacc="${key}">Usar por defecto</button>`:""}
+     ${account?`<button type="button" class="secondary" data-reconcile="${key}">Cuadrar con extracto</button>`:""}
      <button type="button" class="danger" data-delasset="${key}">Eliminar activo</button>
    </div>`;
  detail.querySelector("[data-close-asset]").onclick=()=>detail.close();
+ detail.querySelector("[data-reconcile]")?.addEventListener("click",()=>{detail.close();showPage("reconcile");el("rcAccount").value=id;renderReconcile()});
  bindAssetActions(detail,async action=>{
    detail.close();
    await action();
@@ -3872,7 +3964,7 @@ function showPage(name,scrollBehavior="smooth"){
  currentPage=name;
  document.querySelectorAll(".sync-control").forEach(control=>{control.open=false});
  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));
- const navName=["categories","recurring","settings","budget"].includes(name)?"more":name;
+ const navName=SUBPAGES.includes(name)?"more":name;
  document.querySelectorAll("[data-page]").forEach(b=>{
    const inNav=!!b.closest(".mobile-nav"),active=b.dataset.page===name||(inNav&&b.dataset.page===navName);
    b.classList.toggle("active",active);
@@ -3882,6 +3974,7 @@ function showPage(name,scrollBehavior="smooth"){
  if(name==="dashboard"){layoutDashboardCards();setTimeout(renderCharts,20)}
  if(name==="assets")setTimeout(drawNetWorthChart,20);
  if(name==="settings")refreshPushUI();
+ if(name==="reconcile"){renderReconcileAccounts();renderReconcile()}
  syncBackTrap();
 }
 // ---------- Botón "atrás" (Android y navegador) ----------
@@ -3890,7 +3983,7 @@ function showPage(name,scrollBehavior="smooth"){
 // extra {finanzasBack:1}; al pulsar "atrás" el navegador la consume y la app decide a dónde vuelve. En Inicio y sin nada
 // abierto no hay entrada extra, así que "atrás" sale de la app como siempre.
 let currentPage="dashboard",ignoreNextPop=false;
-const SUBPAGES=["categories","recurring","settings","budget"];
+const SUBPAGES=["categories","recurring","settings","budget","goals","reconcile"];
 function sheetIsOpen(){return el("quickSheet").classList.contains("open")}
 function needsBackTrap(){return !document.querySelector(".app").hidden&&(currentPage!=="dashboard"||sheetIsOpen())}
 function syncBackTrap(){
@@ -3922,10 +4015,316 @@ function importData(file){
  if(!file)return;const r=new FileReader();r.onload=()=>{try{const data=JSON.parse(r.result);if(!Array.isArray(data?.assets)||!Array.isArray(data?.movements)||!Array.isArray(data?.categories))throw new Error("Formato no válido");state=normalizeState(data);markDataUpdate("movement+portfolio");saveState();updateYearOptions();generateRecurring(false);renderAll();updateMarketPrices(false);uiAlert("Datos importados correctamente.",{icon:"success",title:"Importación"})}catch{uiError("Archivo no válido.","Importación")}};r.readAsText(file);
 }
 async function clearAll(){if(!(await uiConfirm("Se borrarán movimientos, categorías, recurrentes y patrimonio de tu cuenta. Exporta antes una copia.",{title:"¿Borrar todos los datos?",danger:true,confirmText:"Borrar todo"})))return;state=defaultState();saveState();setupPeriodSelectors();renderAll()}
+// ---------- Vencimientos de depósitos, seguros de ahorro y recurrentes que terminan ----------
+// maturityDate: fecha en la que vence un depósito o un seguro de ahorro (SIALP). Se avisa por push 7 días antes y el mismo día.
+function supportsMaturity(a){return supportsInterest(a)&&!isCurrentAccount(a)}
+function daysUntil(iso){return Math.round((Date.parse(iso+"T00:00:00Z")-Date.parse(todayISO()+"T00:00:00Z"))/864e5)}
+function inTimeText(iso){
+ const days=daysUntil(iso);
+ if(days===0)return "hoy";if(days===1)return "mañana";if(days<0)return `hace ${-days===1?"1 día":`${-days} días`}`;
+ if(days<45)return `en ${days} días`;
+ const months=Math.round(days/30.44);return months<24?`en ${months} meses`:`en ${(months/12).toFixed(1).replace(".",",").replace(",0","")} años`;
+}
+function upcomingEvents(limitDays=365){
+ const today=todayISO(),limit=addDaysISO(today,limitDays),out=[];
+ for(const a of state.assets)if(a.maturityDate&&supportsMaturity(a)&&a.maturityDate<=limit&&a.maturityDate>=addDaysISO(today,-30))
+   out.push({date:a.maturityDate,kind:"maturity",title:`Vence ${a.name}`,sub:`${euro.format(a.value||0)} · ${a.type}`,assetId:a.id});
+ for(const r of state.recurring)if(r.active!==false&&r.endDate&&!recurringEnded(r)&&r.endDate<=limit&&r.endDate>=addDaysISO(today,-30))
+   out.push({date:r.endDate,kind:"end",title:`Último pago: ${r.description}`,sub:`${euro.format(r.amount)} · ${freqLabel(r.frequency).toLowerCase()}`,recurringId:r.id});
+ return out.sort((a,b)=>a.date.localeCompare(b.date));
+}
+function renderMaturities(){
+ const panel=el("maturityPanel");if(!panel)return;
+ const items=upcomingEvents();
+ panel.hidden=!items.length;if(!items.length){panel.innerHTML="";return}
+ panel.innerHTML=`<h2>Próximos vencimientos</h2><div class="event-list">${items.map(x=>`<button type="button" class="event-row" ${x.assetId?`data-asset-detail="${escapeHtml(x.assetId)}"`:`data-page-link="recurring"`}>
+   <span class="event-date"><b>${formatDate(x.date)}</b><small>${inTimeText(x.date)}</small></span>
+   <span><b>${escapeHtml(x.title)}</b><small>${escapeHtml(x.sub)}</small></span>
+   <svg class="ico sm" aria-hidden="true"><use href="#i-caret-right"/></svg></button>`).join("")}</div>`;
+ panel.querySelectorAll("[data-asset-detail]").forEach(b=>b.onclick=()=>showAssetDetail(b.dataset.assetDetail));
+ panel.querySelectorAll("[data-page-link]").forEach(b=>b.onclick=()=>showPage(b.dataset.pageLink));
+}
+
+// ---------- Objetivos de ahorro (hucha formada por activos) ----------
+// goal: {id,name,target?,targetDate?,expectedReturn?,assetIds:[],createdAt}. Lo ahorrado es la suma del valor de sus activos;
+// la aportación mensual, la de los recurrentes de Inversión que van a esos activos (hasta su último pago, si lo tienen).
+let editingGoalId=null;
+function recurringAsset(r){
+ if(r?.type!=="Inversión")return null;
+ const txt=(getCat(r.categoryId)?.name||"")+" "+String(r.description||"");
+ return bestAssetForText(txt,savingsAccounts())||bestAssetForText(txt,state.assets.filter(x=>assetMarketConfig(x)));
+}
+function goalAssets(g){return (g.assetIds||[]).map(id=>state.assets.find(a=>a.id===id)).filter(Boolean)}
+function goalRecurring(g){const ids=new Set(g.assetIds||[]);return state.recurring.filter(r=>r.active!==false&&!recurringEnded(r)&&ids.has(recurringAsset(r)?.id))}
+function monthlyEquivalent(r){const a=Number(r.amount)||0;return r.frequency==="weekly"?a*52/12:r.frequency==="yearly"?a/12:a}
+function goalCurrent(g){return goalAssets(g).reduce((s,a)=>s+Number(a.value||0),0)}
+// Rentabilidad anual: la indicada en el objetivo o, si no, la media del interés neto de sus cuentas ponderada por saldo (fondos = 0 %).
+function goalReturn(g){
+ if(Number.isFinite(Number(g.expectedReturn))&&g.expectedReturn!==null&&g.expectedReturn!=="")return Number(g.expectedReturn);
+ const as=goalAssets(g),tot=as.reduce((s,a)=>s+Math.max(0,Number(a.value||0)),0);
+ return tot?as.reduce((s,a)=>s+Math.max(0,Number(a.value||0))*netRate(assetInterestRate(a)),0)/tot:0;
+}
+// Simula mes a mes (hasta 50 años): interés compuesto mensual y las aportaciones de los recurrentes en sus fechas.
+function simulateGoal(g,stop){
+ const r=goalReturn(g)/100/12,recs=goalRecurring(g).map(x=>({...x}));
+ let value=goalCurrent(g),from=todayISO(),to=addMonthsISO(monthStartISO(from),1,1);const points=[];
+ for(let k=1;k<=600;k++){
+   value*=1+r;
+   for(const x of recs){let guard=0;while(x.nextDate&&x.nextDate>=from&&x.nextDate<to&&(!x.endDate||x.nextDate<=x.endDate)&&guard<40){value+=Number(x.amount)||0;x.nextDate=nextDate(x.nextDate,x.frequency,x.day);guard++}
+     guard=0;while(x.nextDate&&x.nextDate<from&&guard<600){x.nextDate=nextDate(x.nextDate,x.frequency,x.day);guard++}}
+   points.push({month:addDaysISO(to,-1),value});
+   if(stop&&stop(points.at(-1)))break;
+   from=to;to=addMonthsISO(to,1,1);
+ }
+ return points;
+}
+function monthYear(iso){const [y,m]=iso.split("-").map(Number);return `${months[m-1].toLowerCase()} de ${y}`}
+function goalStatus(g){
+ const current=goalCurrent(g),target=Number(g.target)||0,monthly=goalRecurring(g).reduce((s,r)=>s+monthlyEquivalent(r),0),ret=goalReturn(g);
+ const out={current,target,monthly,ret,pct:target?current/target*100:null,lines:[]};
+ if(target&&current>=target){out.lines.push("¡Objetivo conseguido!");out.done=true}
+ else if(target){
+   const pts=simulateGoal(g,p=>p.value>=target),hit=pts.at(-1);
+   if(hit&&hit.value>=target){out.eta=hit.month;out.lines.push(`Al ritmo actual llegas en <b>${monthYear(hit.month)}</b> (${inTimeText(hit.month)}).`)}
+   else out.lines.push("Con las aportaciones actuales no se llega en 50 años: añade un recurrente o aumenta el importe.");
+ }
+ if(g.targetDate){
+   const pts=simulateGoal(g,p=>p.month>=g.targetDate),at=[...pts].reverse().find(p=>p.month<=g.targetDate)||{value:current};
+   out.atDate=at.value;
+   out.lines.push(`El ${formatDate(g.targetDate)} tendrías unos <b>${euro.format(at.value)}</b>.`);
+   if(target&&at.value<target){
+     const n=pts.filter(p=>p.month<=g.targetDate).length,r=ret/100/12,factor=n?(r?((1+r)**n-1)/r:n):0;
+     if(factor)out.lines.push(`Para llegar a tiempo tendrías que apartar unos <b>${euro.format((target-at.value)/factor)}</b> más al mes.`);
+   }
+ }
+ if(!g.targetDate&&!target){
+   // Sin importe ni fecha (p. ej. la jubilación): cuánto habría a 10, 20 y 30 años al ritmo actual.
+   const pts=simulateGoal(g,p=>false).filter((p,i)=>i<360),at=y=>pts[y*12-1]?.value;
+   out.lines.push(`Al ritmo actual tendrías unos <b>${euro.format(at(10))}</b> en 10 años, <b>${euro.format(at(20))}</b> en 20 y <b>${euro.format(at(30))}</b> en 30.`);
+ }
+ return out;
+}
+function renderGoals(){
+ const list=el("goalList");if(!list)return;
+ const goals=state.goals||[];
+ list.innerHTML=goals.length?goals.map(g=>{
+   const st=goalStatus(g),as=goalAssets(g),key=escapeHtml(g.id);
+   const color=st.done?"var(--income)":"var(--investment, #3b82f6)";
+   return `<div class="panel goal-card section-gap">
+     <div class="goal-head"><h2>${escapeHtml(g.name)}</h2><div class="actions">${iconBtn("secondary",`data-editgoal="${key}"`,"i-pencil","Editar")}${iconBtn("danger",`data-delgoal="${key}"`,"i-trash","Borrar")}</div></div>
+     <div class="goal-amount"><strong>${euro.format(st.current)}</strong>${st.target?`<span class="muted"> de ${euro.format(st.target)}</span>`:""}</div>
+     ${st.target?`<div class="goal-bar">${barHtml(st.pct,color)}<span>${st.pct.toFixed(0)} %</span></div>`:""}
+     <div class="goal-stats">
+       <div><small>Aportas al mes</small><b>${euro.format(st.monthly)}</b></div>
+       <div><small>Rentabilidad supuesta</small><b>${fmtRate(Math.round(st.ret*100)/100)}</b></div>
+       ${st.target&&!st.done?`<div><small>Te faltan</small><b>${euro.format(Math.max(0,st.target-st.current))}</b></div>`:""}
+     </div>
+     <p class="asset-detail-source">${st.lines.join("<br>")}</p>
+     <p class="goal-assets-line">${as.length?as.map(a=>`<span class="chip">${escapeHtml(a.name)} · ${euro.format(a.value||0)}</span>`).join(""):'<span class="muted">Sin activos: edita el objetivo y elige los que forman la hucha.</span>'}</p>
+   </div>`}).join(""):`<div class="panel empty">Aún no tienes objetivos. Crea uno abajo: por ejemplo «Entrada del piso» con Trade Republic y tu fondo de renta fija.</div>`;
+ list.querySelectorAll("[data-editgoal]").forEach(b=>b.onclick=()=>editGoal(b.dataset.editgoal));
+ list.querySelectorAll("[data-delgoal]").forEach(b=>b.onclick=async()=>{
+   const g=(state.goals||[]).find(x=>x.id===b.dataset.delgoal);if(!g)return;
+   if(!(await uiConfirm("Los activos y movimientos no se tocan.",{title:`¿Borrar el objetivo «${escapeHtml(g.name)}»?`,danger:true,confirmText:"Borrar"})))return;
+   state.goals=state.goals.filter(x=>x.id!==g.id);if(editingGoalId===g.id)cancelGoalEdit();saveState();renderAll();
+ });
+ renderGoalAssetChoices();
+}
+function renderGoalAssetChoices(selected){
+ const box=el("gAssets");if(!box)return;
+ const keep=selected||new Set([...box.querySelectorAll("input:checked")].map(i=>i.value));
+ box.innerHTML=state.assets.filter(a=>!isDebt(a)).map(a=>`<label class="pref-row"><input type="checkbox" value="${escapeHtml(a.id)}"${keep.has(a.id)?" checked":""}><span>${escapeHtml(a.name)}<small>${escapeHtml(a.type)} · ${euro.format(a.value||0)}</small></span></label>`).join("")||'<span class="muted">Primero añade activos en Patrimonio.</span>';
+}
+function editGoal(id){
+ const g=(state.goals||[]).find(x=>x.id===id);if(!g)return;
+ editingGoalId=id;
+ el("gName").value=g.name;el("gTarget").value=g.target?String(g.target).replace(".",","):"";el("gDate").value=g.targetDate||"";
+ el("gReturn").value=g.expectedReturn===undefined||g.expectedReturn===null||g.expectedReturn===""?"":String(g.expectedReturn).replace(".",",");
+ renderGoalAssetChoices(new Set(g.assetIds||[]));
+ el("goalFormTitle").textContent="Editar objetivo";el("saveGoal").textContent="Guardar cambios";el("cancelGoal").hidden=false;
+ el("goalFormDetails").open=true;el("goalFormDetails").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function cancelGoalEdit(){
+ editingGoalId=null;["gName","gTarget","gDate","gReturn"].forEach(i=>el(i).value="");renderGoalAssetChoices(new Set());
+ el("goalFormTitle").textContent="Nuevo objetivo";el("saveGoal").textContent="Crear objetivo";el("cancelGoal").hidden=true;
+}
+function saveGoal(){
+ const name=el("gName").value.trim(),targetTxt=el("gTarget").value.trim(),targetDate=el("gDate").value,retTxt=el("gReturn").value.trim();
+ const target=targetTxt===""?0:Number(targetTxt.replace(/\./g,"").replace(",","."));
+ const ret=retTxt===""?null:parseRate(retTxt);
+ const assetIds=[...el("gAssets").querySelectorAll("input:checked")].map(i=>i.value);
+ if(!name)return uiError("Ponle un nombre al objetivo.");
+ if(!Number.isFinite(target)||target<0)return uiError("El importe objetivo no es válido.");
+ if(retTxt!==""&&ret===null)return uiError("La rentabilidad debe ser un porcentaje entre 0 y 100 (p. ej. 5).");
+ if(!assetIds.length)return uiError("Elige al menos un activo que forme la hucha.");
+ state.goals=state.goals||[];
+ const data={name,assetIds};if(target)data.target=target;if(targetDate)data.targetDate=targetDate;if(ret!==null)data.expectedReturn=ret;
+ const editing=editingGoalId&&state.goals.find(x=>x.id===editingGoalId);
+ if(editing){for(const k of ["target","targetDate","expectedReturn"])delete editing[k];Object.assign(editing,data);toast("Objetivo actualizado")}
+ else{state.goals.push({id:uuid(),...data,createdAt:todayISO()});toast("Objetivo creado")}
+ cancelGoalEdit();el("goalFormDetails").open=false;saveState();renderAll();
+}
+
+// ---------- Cuadre con el banco ----------
+// Umbral (€) a partir del cual una diferencia o un movimiento del banco se considera importante. Por defecto, 50 €.
+function reconcileThreshold(){const v=Number(state.meta?.reconcileThreshold);return Number.isFinite(v)&&v>=0?v:50}
+// Al poner a mano el saldo real de una cuenta corriente: compara con lo calculado y avisa solo si la diferencia es importante.
+function reportBalanceDifference(asset,before,real){
+ const diff=Math.round((real-before)*100)/100,limit=reconcileThreshold();
+ if(Math.abs(diff)<0.005)return toast("Saldo actualizado: cuadra con lo apuntado");
+ if(Math.abs(diff)<limit)return toast(`Saldo actualizado · diferencia de ${euro.format(diff)} (menos de ${euro.format(limit)})`);
+ uiAlert(`El banco dice ${euro.format(real)} y la app calculaba ${euro.format(before)}: ${diff>0?"tienes":"te faltan"} ${euro.format(Math.abs(diff))} ${diff>0?"más":""} de lo apuntado. Puede que falte algún movimiento grande. Si quieres verlo, en «Cuadrar con el banco» puedes subir el extracto y la app te dirá cuáles.`,{icon:"warning",title:"Diferencia con lo apuntado"});
+}
+const rc={rows:null,file:"",balance:null,balanceDate:null};
+function parseBankDate(v){
+ if(v instanceof Date&&!isNaN(v))return v.toISOString().slice(0,10);
+ if(typeof v==="number"&&v>20000&&v<80000){const d=new Date(Date.UTC(1899,11,30)+v*864e5);return d.toISOString().slice(0,10)}
+ const m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/.exec(String(v||"").trim());
+ if(m){const y=m[3].length===2?"20"+m[3]:m[3];return `${y}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`}
+ const iso=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(v||""));return iso?iso[0]:null;
+}
+function parseBankAmount(v){
+ if(typeof v==="number")return v;
+ let t=String(v||"").replace(/[€\sEUR]/g,"");if(!t)return null;
+ if(/,\d{1,2}$/.test(t))t=t.replace(/\./g,"").replace(",",".");else t=t.replace(/,/g,"");
+ const n=Number(t);return Number.isFinite(n)?n:null;
+}
+// Busca la fila de cabecera (concepto + importe) y lee las columnas: fecha valor (o la de operación), concepto, importe y saldo.
+function parseBankSheet(rows){
+ const norm=x=>normText(String(x??"")).trim();
+ const h=rows.findIndex(r=>r.some(c=>/concepto|descripcion|movimiento/.test(norm(c)))&&r.some(c=>/importe|cantidad/.test(norm(c))));
+ if(h<0)throw new Error("No encuentro las columnas de concepto e importe en el archivo.");
+ const head=rows[h].map(norm),col=re=>head.findIndex(c=>re.test(c));
+ const cDate=[col(/fecha valor/),col(/fecha operacion/),col(/^fecha/)].find(i=>i>=0),cConcept=col(/concepto|descripcion|movimiento/),cAmount=col(/importe|cantidad/),cBalance=col(/saldo/);
+ if(cDate===undefined||cDate<0||cAmount<0)throw new Error("No encuentro las columnas de fecha e importe en el archivo.");
+ const out=[];
+ for(const r of rows.slice(h+1)){
+   const date=parseBankDate(r[cDate]),amount=parseBankAmount(r[cAmount]);
+   if(!date||amount===null||!amount)continue;
+   out.push({date,amount:Math.round(amount*100)/100,concept:String(r[cConcept]??"").replace(/\s+/g," ").trim(),balance:cBalance>=0?parseBankAmount(r[cBalance]):null});
+ }
+ if(!out.length)throw new Error("El archivo no tiene movimientos que pueda leer.");
+ return out;
+}
+let xlsxLoading=null;
+function loadXlsx(){
+ if(window.XLSX)return Promise.resolve(window.XLSX);
+ return xlsxLoading||=new Promise((ok,ko)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=()=>ok(window.XLSX);s.onerror=()=>{xlsxLoading=null;ko(new Error("No se ha podido cargar el lector de Excel (¿sin conexión?)."))};document.head.append(s)});
+}
+async function readBankFile(file){
+ if(!file)return;
+ el("rcResult").innerHTML='<div class="inline-note">Leyendo el extracto…</div>';
+ try{
+   const XLSX=await loadXlsx(),wb=XLSX.read(await file.arrayBuffer(),{type:"array"});
+   const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:""});
+   rc.rows=parseBankSheet(rows);rc.file=file.name;
+   // Saldo del extracto: el de la fila más reciente (los bancos ordenan de más nuevo a más antiguo; si no, el último).
+   const withBal=rc.rows.filter(x=>x.balance!==null);
+   const newest=withBal.length?(withBal[0].date>=withBal.at(-1).date?withBal[0]:withBal.at(-1)):null;
+   rc.balance=newest?.balance??null;rc.balanceDate=rc.rows.reduce((m,x)=>x.date>m?x.date:m,rc.rows[0].date);
+   renderReconcile();
+ }catch(err){rc.rows=null;el("rcResult").innerHTML=`<div class="inline-note">${escapeHtml(err.message||String(err))}</div>`}
+ finally{el("rcFile").value=""}
+}
+function renderReconcileAccounts(){
+ const sel=el("rcAccount");if(!sel)return;const want=sel.value;
+ const accs=movementAccounts().filter(a=>isCurrentAccount(a)).concat(movementAccounts().filter(a=>!isCurrentAccount(a)));
+ sel.innerHTML=accs.map(a=>`<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)}</option>`).join("");
+ if(want&&accs.some(a=>a.id===want))sel.value=want;else if(defaultAccount())sel.value=defaultAccount().id;
+}
+function reconcileMatch(acc,rows){
+ const legacy=legacyCurrentAccount()?.id||"",from=addDaysISO(rows.reduce((m,x)=>x.date<m?x.date:m,rows[0].date),-7),to=addDaysISO(rc.balanceDate,12);
+ const app=state.movements.filter(m=>m.date>=from&&m.date<=to&&movementAccountId(m,legacy)===acc.id);
+ const days=(a,b)=>Math.abs((Date.parse(a)-Date.parse(b))/864e5);
+ const pairs=[];
+ rows.forEach((b,i)=>app.forEach((m,j)=>{const net=Math.round(movementNet(m)*100)/100;if(Math.abs(net-b.amount)<0.005&&days(m.date,b.date)<=7)pairs.push([days(m.date,b.date),i,j])}));
+ pairs.sort((a,b)=>a[0]-b[0]);
+ const ub=new Set(),ua=new Set();
+ for(const [,i,j] of pairs){if(ub.has(i)||ua.has(j))continue;ub.add(i);ua.add(j)}
+ const net=m=>Math.round(movementNet(m)*100)/100,similar=[];
+ // 2.º: una transferencia al bróker repartida en varias aportaciones (Inversión), que el fondo ejecuta hasta 12 días después.
+ rows.forEach((b,i)=>{
+   if(ub.has(i)||b.amount>=0)return;
+   const lo=addDaysISO(b.date,-2),hi=addDaysISO(b.date,12),tol=Math.max(0.005,Math.abs(b.amount)*0.01);
+   const cand=app.map((m,j)=>({m,j})).filter(({m,j})=>!ua.has(j)&&m.type==="Inversión"&&m.date>=lo&&m.date<=hi&&net(m)<0).slice(0,12);
+   const find=(start,left,pick)=>{if(Math.abs(left)<=tol&&pick.length>1)return pick;if(pick.length>=5)return null;
+     for(let k=start;k<cand.length;k++){const r=find(k+1,Math.round((left-net(cand[k].m))*100)/100,[...pick,cand[k]]);if(r)return r}return null};
+   const combo=find(0,b.amount,[]);
+   if(combo){ub.add(i);combo.forEach(c=>ua.add(c.j));similar.push({bank:b,app:combo.map(c=>c.m),kind:"split"})}
+ });
+ // 3.º: mismo sentido y fecha cercana con un importe parecido (la nómina real frente a la del recurrente, un recibo que sube unos céntimos…).
+ rows.forEach((b,i)=>{
+   if(ub.has(i))return;
+   let best=null;
+   app.forEach((m,j)=>{if(ua.has(j)||m.type==="Inversión"||Math.sign(net(m))!==Math.sign(b.amount)||days(m.date,b.date)>7)return;
+     const diff=Math.abs(net(m)-b.amount);if(diff<=Math.max(1,Math.abs(b.amount)*0.1)&&(!best||diff<best.diff))best={j,m,diff}});
+   if(best){ub.add(i);ua.add(best.j);similar.push({bank:b,app:[best.m],kind:"close"})}
+ });
+ const first=rows.reduce((m,x)=>x.date<m?x.date:m,rows[0].date);
+ return{bankOnly:rows.filter((_,i)=>!ub.has(i)),appOnly:app.filter((m,j)=>!ua.has(j)&&m.date>=first&&m.date<=rc.balanceDate),matched:ub.size-similar.length,similar};
+}
+function renderReconcile(){
+ const box=el("rcResult");if(!box||!rc.rows)return;
+ const acc=state.assets.find(a=>a.id===el("rcAccount").value);if(!acc){box.innerHTML="";return}
+ const min=Math.max(0,Number(String(el("rcMin").value).replace(",","."))||0),skipHucha=el("rcSkipHucha").checked;
+ const rows=rc.rows.filter(x=>!(skipHucha&&/hucha|redondeo/i.test(x.concept)));
+ const {bankOnly,appOnly,matched,similar}=reconcileMatch(acc,rows);
+ const big=bankOnly.filter(x=>Math.abs(x.amount)>=min),bigApp=appOnly.filter(m=>Math.abs(m.amount)>=min);
+ const small=bankOnly.length-big.length,first=rc.rows.reduce((m,x)=>x.date<m?x.date:m,rc.rows[0].date);
+ let balanceHtml="";
+ if(rc.balance!==null&&isCurrentAccount(acc)){
+   const legacy=legacyCurrentAccount()?.id||"";
+   const after=state.movements.filter(m=>m.date>rc.balanceDate&&movementAccountId(m,legacy)===acc.id).reduce((s,m)=>s+movementNet(m),0);
+   const appAt=currentAccountValue(acc)-after,diff=Math.round((rc.balance-appAt)*100)/100;
+   balanceHtml=`<div class="goal-stats section-gap">
+     <div><small>Saldo del banco (${formatDate(rc.balanceDate)})</small><b>${euro.format(rc.balance)}</b></div>
+     <div><small>Saldo en la app ese día</small><b>${euro.format(appAt)}</b></div>
+     <div><small>Diferencia</small><b class="${Math.abs(diff)>=reconcileThreshold()?"negative":"positive"}">${euro.format(diff)}</b></div>
+   </div>
+   <div class="footer-tools section-gap"><button class="secondary rc-use" id="rcUseBalance">Usar ${euro.format(rc.balance)} como saldo real</button></div>`;
+ }
+ // Listas de filas (no tablas) para que en el móvil el concepto largo no desborde: concepto y fecha a la izquierda, importe a la derecha.
+ const amountCls=v=>v<0?"negative":"positive";
+ const bankRow=(x,i)=>`<li class="rc-row"><span class="rc-text"><b>${escapeHtml(x.concept)}</b><small>${formatDate(x.date)}</small></span><strong class="${amountCls(x.amount)}">${euro.format(x.amount)}</strong><button type="button" class="secondary small" data-rcadd="${i}">Añadir</button></li>`;
+ const similarRow=x=>`<li class="rc-row rc-similar"><span class="rc-text"><b>${escapeHtml(x.bank.concept)}</b><small>${formatDate(x.bank.date)} · en la app: ${x.app.map(m=>`${escapeHtml(m.description||"")} ${euro.format(movementNet(m))}`).join(" + ")}</small></span><strong class="${amountCls(x.bank.amount)}">${euro.format(x.bank.amount)}</strong></li>`;
+ const appRow=m=>`<li class="rc-row rc-similar"><span class="rc-text"><b>${escapeHtml(m.description||getCat(m.categoryId)?.name||"")}</b><small>${formatDate(m.date)} · ${escapeHtml(getCat(m.categoryId)?.name||"Sin categoría")}</small></span><strong class="${amountCls(movementNet(m))}">${euro.format(movementNet(m))}</strong></li>`;
+ box.innerHTML=`<div class="panel section-gap">
+   <h2>${escapeHtml(acc.name)} · ${escapeHtml(rc.file)}</h2>
+   <p class="muted">${intFmt.format(rc.rows.length)} movimientos del banco del ${formatDate(first)} al ${formatDate(rc.balanceDate)} · ${intFmt.format(matched)} cuadran con la app${similar.length?` · ${intFmt.format(similar.length)} parecidos`:""}${small?` · ${intFmt.format(small)} pequeños (menos de ${euro.format(min)}) sin apuntar, que se ignoran`:""}.</p>
+   ${balanceHtml}
+ </div>
+ <div class="panel section-gap">
+   <h2>En el banco y no en la app${big.length?` (${big.length})`:""}</h2>
+   ${big.length?`<ul class="rc-list">${big.map(x=>bankRow(x,rc.rows.indexOf(x))).join("")}</ul>`:`<p class="muted">Nada importante sin apuntar. ¡Cuadra!</p>`}
+ </div>
+ ${similar.length?`<details class="panel section-gap"><summary>Apuntados con otro importe o en varias partes (${similar.length})</summary>
+   <p class="muted section-gap">Seguramente son el mismo movimiento: no hace falta añadirlos. Si quieres el importe exacto, corrígelo en Movimientos.</p>
+   <ul class="rc-list">${similar.map(similarRow).join("")}</ul>
+ </details>`:""}
+ ${bigApp.length?`<details class="panel section-gap"><summary>En la app y no en el banco (${bigApp.length})</summary>
+   <p class="muted section-gap">Suelen ser gastos pagados por otro sitio (tarjeta restaurante, efectivo…) o que el banco aún no ha cargado. No hace falta tocarlos.</p>
+   <ul class="rc-list">${bigApp.map(appRow).join("")}</ul>
+ </details>`:""}`;
+ box.querySelectorAll("[data-rcadd]").forEach(b=>b.onclick=()=>addBankRow(rc.rows[Number(b.dataset.rcadd)],acc));
+ el("rcUseBalance")?.addEventListener("click",async()=>{
+   if(!(await uiConfirm(`La cuenta tomará ${euro.format(rc.balance)} a fecha ${formatDate(rc.balanceDate)} como saldo real, más los movimientos posteriores.`,{title:"¿Usar el saldo del extracto?",confirmText:"Usar saldo"})))return;
+   setAccountReference(acc,rc.balance,rc.balanceDate);markDataUpdate("portfolio");saveState({notify:true});renderAll();toast("Saldo de referencia actualizado");
+ });
+}
+function addBankRow(x,acc){
+ if(!x)return;
+ openQuickSheet();
+ const type=x.amount>0?"Ingreso":"Gasto";
+ const input=[...el("qsType").querySelectorAll("input")].find(i=>i.value===type);if(input){input.checked=true;input.dispatchEvent(new Event("change",{bubbles:true}))}
+ el("qsAmount").value=String(Math.abs(x.amount)).replace(".",",");el("qsDesc").value=x.concept.slice(0,80);el("qsDate").value=x.date;syncQuickDateButtons();
+ if([...el("qsAccount").options].some(o=>o.value===acc.id)){el("qsAccount").value=acc.id;updateQuickAccountHint()}
+}
+
 function renderAll(){
  refreshDerivedAssets();renderTransferForm();
  renderCategoryList();updateRecurringCategories();renderSearchCategories();renderAccountSelect("rAccount","rAccountWrap");
  renderSummary();renderMovements();renderRecurring();renderAssets();renderCategorySummary();renderPatrimonyRank();renderReturnRank();renderBudgets();renderBudgetTable();renderFreshness();renderDataSize();syncDashboardPeriod();
+ renderMaturities();renderGoals();renderReconcileAccounts();if(currentPage==="reconcile")renderReconcile();el("reconcileThreshold").value=String(reconcileThreshold()).replace(".",",");
  if(el("page-dashboard").classList.contains("active"))renderCharts();
  if(el("page-assets").classList.contains("active"))drawNetWorthChart();
 }
@@ -3967,7 +4366,10 @@ el("periodMode").onchange=()=>{updatePeriodControls();renderAll()};el("monthFilt
 el("goCurrent").onclick=()=>{const n=new Date();el("periodMode").value="month";el("monthFilter").value=n.getMonth()+1;updateYearOptions();el("yearFilter").value=n.getFullYear();updatePeriodControls();renderAll()};
 ["searchText","searchType","searchCategory","searchFrom","searchTo"].forEach(id=>el(id).addEventListener(id==="searchText"?"input":"change",()=>{el("filterNotice").hidden=true;renderMovements()}));
 el("exportData").onclick=exportData;el("exportRecovery").onclick=exportRecovery;el("importData").onchange=e=>importData(e.target.files[0]);el("clearAll").onclick=clearAll;
-el("pushEnable").onclick=enablePush;el("pushDisable").onclick=disablePush;el("pushTest").onclick=sendTestPush;el("pushExpenses").onchange=updatePushPrefs;el("pushInvestments").onchange=updatePushPrefs;
+el("pushEnable").onclick=enablePush;el("pushDisable").onclick=disablePush;el("pushTest").onclick=sendTestPush;el("pushExpenses").onchange=updatePushPrefs;el("pushInvestments").onchange=updatePushPrefs;el("pushMaturities").onchange=updatePushPrefs;el("pushMonthlyCheck").onchange=updatePushPrefs;
+el("saveGoal").onclick=saveGoal;el("cancelGoal").onclick=()=>{cancelGoalEdit();el("goalFormDetails").open=false};
+el("rcFile").onchange=e=>readBankFile(e.target.files[0]);el("rcAccount").onchange=renderReconcile;el("rcMin").oninput=renderReconcile;el("rcSkipHucha").onchange=renderReconcile;
+el("reconcileThreshold").onchange=()=>{const v=Number(String(el("reconcileThreshold").value).replace(",","."));if(!Number.isFinite(v)||v<0){el("reconcileThreshold").value=reconcileThreshold();return uiError("Pon un importe en euros (0 o más).")}state.meta.reconcileThreshold=v;saveState();toast("Umbral guardado")};
 el("sumTypeToggle").querySelectorAll("[data-sumtype]").forEach(b=>b.onclick=()=>{sumType=b.dataset.sumtype;renderCategorySummary()});
 el("clearFilters").onclick=clearMovementFilters;
 el("bulkToggle").onclick=()=>toggleBulkPanel(el("bulkPanel").hidden);el("bulkCancel").onclick=()=>toggleBulkPanel(false);el("bulkType").onchange=updateBulkCategories;el("bulkApply").onclick=bulkRecategorize;

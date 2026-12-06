@@ -4,6 +4,9 @@
 //  - Gastos recurrentes: aviso el día anterior al vencimiento (nextDate = mañana).
 //  - Inversiones recurrentes: aviso el mismo día de la aportación, solo si se puede relacionar con un activo
 //    con cotización (fondo con ISIN o Bitcoin), para recordar revisar las participaciones.
+//  - Vencimientos: depósitos y seguros de ahorro con maturityDate, 7 días antes y el mismo día; y recurrentes con
+//    último pago (endDate), 7 días antes de ese último pago.
+//  - Cuadre mensual: el día 1, recordatorio de poner el saldo real de las cuentas corrientes y de las que suman intereses.
 
 export const DEFAULT_TIME_ZONE = "Europe/Madrid";
 
@@ -91,12 +94,16 @@ export function formatEuro(value) {
  * @param {Array} options.assets Activos del documento principal.
  * @param {Array} options.categories Categorías del documento principal.
  * @param {string} options.today Fecha de hoy en la zona del usuario (YYYY-MM-DD).
- * @param {{expenses?:boolean,investments?:boolean}} [options.prefs]
+ * @param {{expenses?:boolean,investments?:boolean,maturities?:boolean,monthlyCheck?:boolean}} [options.prefs]
  */
 export function planNotifications({ recurring = [], assets = [], categories = [], movements = [], today, prefs = {} } = {}) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(today || ""))) throw new Error("planNotifications necesita una fecha ISO válida");
   const wantExpenses = prefs.expenses !== false;
   const wantInvestments = prefs.investments !== false;
+  const wantMaturities = prefs.maturities !== false;
+  const wantMonthlyCheck = prefs.monthlyCheck !== false;
+  const inAWeek = addDaysISO(today, 7);
+  const maturities = [];
   const categoriesById = new Map((categories || []).map(category => [category.id, category]));
   const expenseDate = addDaysISO(today, 1);
   const expenses = [];
@@ -105,9 +112,15 @@ export function planNotifications({ recurring = [], assets = [], categories = []
 
   for (const recurringItem of recurring || []) {
     if (!recurringItem || recurringItem.active === false || !recurringItem.nextDate) continue;
+    // Recurrente con último pago (endDate) ya superado: terminado, no se avisa.
+    if (recurringItem.endDate && recurringItem.nextDate > recurringItem.endDate) continue;
     const category = categoriesById.get(recurringItem.categoryId)?.name || "";
     const description = String(recurringItem.description || category || "Pago").trim();
     const amount = Number(recurringItem.amount);
+
+    if (wantMaturities && recurringItem.endDate === inAWeek) {
+      maturities.push({ id: recurringItem.id, kind: "end", name: description, amount, date: recurringItem.endDate, days: 7 });
+    }
 
     if (wantExpenses && recurringItem.type === "Gasto" && recurringItem.nextDate === expenseDate && amount > 0) {
       expenses.push({
@@ -166,7 +179,25 @@ export function planNotifications({ recurring = [], assets = [], categories = []
     }
   }
 
-  return { expenses, investments };
+  if (wantMaturities) {
+    for (const asset of assets || []) {
+      if (!asset?.maturityDate || isMarketAsset(asset)) continue;
+      const days = asset.maturityDate === today ? 0 : asset.maturityDate === inAWeek ? 7 : null;
+      if (days === null) continue;
+      maturities.push({ id: asset.id, kind: "maturity", name: asset.name || "Depósito", amount: Number(asset.value) || 0, date: asset.maturityDate, days });
+    }
+  }
+
+  // Día 1: cuentas cuyo saldo conviene revisar con el banco (corrientes y las que suman intereses estimados).
+  const monthlyCheck = [];
+  if (wantMonthlyCheck && today.endsWith("-01")) {
+    for (const asset of assets || []) {
+      const current = normalizeText(asset?.type) === "cuenta corriente";
+      if (asset && (current || asset.interestAuto)) monthlyCheck.push({ id: asset.id, name: asset.name || "Cuenta", current });
+    }
+  }
+
+  return { expenses, investments, maturities, monthlyCheck };
 }
 
 export function buildExpenseNotification(items) {
@@ -200,10 +231,43 @@ export function buildInvestmentNotification(items) {
   };
 }
 
-export function buildNotifications(plan) {
+export function buildMaturityNotification(items, today) {
+  if (!items?.length) return null;
+  const lines = items.slice(0, 4).map(item => item.kind === "end"
+    ? `Último pago de ${item.name} (${formatEuro(item.amount)}) dentro de 7 días`
+    : `${item.name} (${formatEuro(item.amount)}) vence ${item.days === 0 ? "hoy" : "dentro de 7 días"}`);
+  if (items.length > 4) lines.push(`y ${items.length - 4} más`);
+  const todayOnly = items.every(item => item.days === 0);
+  return {
+    kind: "maturities",
+    title: items.length === 1 ? (todayOnly ? "Hoy vence un producto" : "Vencimiento en 7 días") : "Próximos vencimientos",
+    body: lines.join("\n"),
+    tag: `finanzas-vencimientos-${today || items[0].date}`,
+    url: "./?page=assets",
+    items
+  };
+}
+
+export function buildMonthlyCheckNotification(items, today) {
+  if (!items?.length) return null;
+  const names = items.slice(0, 4).map(item => item.name);
+  if (items.length > 4) names.push(`${items.length - 4} más`);
+  return {
+    kind: "monthly-check",
+    title: "Cuadre de inicio de mes",
+    body: `Pon el saldo real de ${names.join(", ")} para que la app cuadre con el banco.`,
+    tag: `finanzas-cuadre-${today || ""}`,
+    url: "./?page=reconcile",
+    items
+  };
+}
+
+export function buildNotifications(plan, today) {
   return [
     buildExpenseNotification(plan?.expenses),
-    buildInvestmentNotification(plan?.investments)
+    buildInvestmentNotification(plan?.investments),
+    buildMaturityNotification(plan?.maturities, today),
+    buildMonthlyCheckNotification(plan?.monthlyCheck, today)
   ].filter(Boolean);
 }
 

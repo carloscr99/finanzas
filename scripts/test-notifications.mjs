@@ -10,6 +10,7 @@ import {
   alreadySent,
   buildExpenseNotification,
   buildInvestmentNotification,
+  buildNotifications,
   hourInZone,
   isMarketAsset,
   isSubscriptionGone,
@@ -146,6 +147,41 @@ test("detecta suscripciones caducadas para borrarlas", () => {
   assert.equal(isSubscriptionGone({ statusCode: 410 }), true);
   assert.equal(isSubscriptionGone({ statusCode: 500 }), false);
   assert.equal(isSubscriptionGone(new Error("sin conexión")), false);
+});
+
+test("avisa de vencimientos 7 días antes y el mismo día, y del último pago de un recurrente", () => {
+  const assets = [
+    { id: "d", name: "Depósito", type: "Depósito", value: 5000, maturityDate: "2027-08-10" },
+    { id: "f", name: "Fondo", isin: "LU0996182563", maturityDate: "2027-08-03" }
+  ];
+  const recurring = [{ id: "r", type: "Gasto", description: "Coche", amount: 91.24, nextDate: "2027-02-11", endDate: "2027-02-11" }];
+  const kinds = today => buildNotifications(planNotifications({ assets, recurring, today }), today).map(item => item.kind);
+  assert.deepEqual(kinds("2027-08-03"), ["maturities"]);
+  assert.deepEqual(kinds("2027-08-10"), ["maturities"]);
+  assert.deepEqual(kinds("2027-08-05"), []);
+  assert.deepEqual(kinds("2027-02-04"), ["maturities"]);
+  assert.equal(planNotifications({ assets, recurring, today: "2027-08-10" }).maturities[0].days, 0);
+  assert.deepEqual(planNotifications({ assets, recurring, today: "2027-08-03", prefs: { maturities: false } }).maturities, []);
+});
+
+test("no avisa de recurrentes ya terminados", () => {
+  const recurring = [{ id: "r", type: "Gasto", description: "Coche", amount: 91.24, nextDate: "2027-03-11", endDate: "2027-02-11" }];
+  assert.deepEqual(planNotifications({ recurring, today: "2027-03-10" }).expenses, []);
+});
+
+test("el día 1 recuerda cuadrar las cuentas corrientes y las que suman intereses", () => {
+  const assets = [
+    { id: "c", name: "Santander", type: "Cuenta corriente" },
+    { id: "t", name: "Trade Republic", type: "Cuenta", interestAuto: true },
+    { id: "p", name: "Pibank", type: "Depósito" }
+  ];
+  const plan = planNotifications({ assets, today: "2027-03-01" });
+  assert.deepEqual(plan.monthlyCheck.map(item => item.name), ["Santander", "Trade Republic"]);
+  const [message] = buildNotifications(plan, "2027-03-01");
+  assert.equal(message.kind, "monthly-check");
+  assert.equal(message.url, "./?page=reconcile");
+  assert.deepEqual(planNotifications({ assets, today: "2027-03-02" }).monthlyCheck, []);
+  assert.deepEqual(planNotifications({ assets, today: "2027-03-01", prefs: { monthlyCheck: false } }).monthlyCheck, []);
 });
 
 test("el emisor en seco agrupa por usuario, dispositivo y preferencias", () => {

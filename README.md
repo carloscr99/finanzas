@@ -120,6 +120,8 @@ En el listado de **Movimientos** las aportaciones a fondos muestran las particip
 
 Los recurrentes activos generan sus movimientos pendientes al abrir la app. En el móvil, si la app instalada se queda abierta en segundo plano (acceso directo), al volver a ella se comprueban solos; y si sigue abierta, se revisan cada minuto, así que no hace falta refrescar para ver los del día 1. También se pueden forzar con «Generar pendientes» en la página Recurrentes.
 
+**Último pago** (opcional): para pagos con fin conocido (las cuotas del coche, un seguro que vence). A partir de esa fecha el recurrente deja de generar movimientos y de avisar; en la tabla se ve cuántos pagos quedan, y sale en «Próximos vencimientos» de Patrimonio.
+
 ## Avisos push (gratis)
 
 Las notificaciones usan **Web Push estándar + VAPID**, sin cuotas por mensaje ni servicios de terceros. Cada dispositivo se suscribe por separado desde **Ajustes → Avisos push** y puede desactivarlas cuando quiera. La app guarda la suscripción en `users/{uid}/push/{dispositivo}` y una tarea diaria de GitHub (con una cuenta de servicio de Firebase) decide qué avisos toca enviar.
@@ -128,6 +130,9 @@ Las notificaciones usan **Web Push estándar + VAPID**, sin cuotas por mensaje n
 
 - **Gastos recurrentes**: un solo aviso el día anterior al vencimiento (alquiler, teléfono, suscripciones…), con concepto e importe. Nunca avisa de ingresos ni de inversiones en este apartado.
 - **Inversiones recurrentes**: el mismo día de la aportación, solo si está relacionada con un fondo con ISIN o Bitcoin, para recordar revisar las participaciones. También avisa si la app ya generó el movimiento con participaciones **estimadas** (`unitsEstimated`), que es justo cuando conviene ajustarlas.
+- **Vencimientos**: 7 días antes y el mismo día en que vence un depósito o seguro de ahorro (fecha «Vence el» del activo), y 7 días antes del último pago de un recurrente con fecha de fin. Abre Patrimonio.
+- **Cuadre de inicio de mes**: el día 1, un recordatorio para poner el saldo real de las cuentas corrientes y de las cuentas que suman intereses solas. Abre «Cuadrar con el banco».
+- Cada tipo se puede desactivar por dispositivo en Ajustes → Avisos push.
 - Si no hay nada que avisar, no se envía nada. Cada dispositivo recuerda en su documento la última fecha enviada de cada tipo, así que las pasadas repetidas del workflow no duplican notificaciones.
 
 **Hora de envío**
@@ -183,6 +188,19 @@ En Movimientos, filtra los apuntes que quieras corregir (texto, tipo, categoría
 - **Cuenta corriente** (tipo de activo; puede haber varias, por ejemplo el banco principal y Revolut): se da de alta con el saldo real de hoy y desde entonces la app lo recalcula sola: saldo de referencia + ingresos − gastos − inversiones registrados en esa cuenta a partir de esa fecha. «Actualizar manualmente» fija el saldo real del banco como nueva referencia y avisa de la diferencia con lo registrado (dinero que ha entrado o salido sin apuntarse).
 - **Cuentas de ahorro** (tipo Cuenta): un movimiento de Inversión cuya categoría coincide con el nombre de la cuenta (RenaultBank, Trade Republic…) suma su importe al saldo y al aportado de esa cuenta, también cuando lo genera un recurrente. Las cuentas, depósitos y seguros cuentan en el patrimonio total pero no en «capital invertido» ni en la rentabilidad, que solo miran los fondos con ISIN y cripto.
 - **Traspasos entre cuentas** (Patrimonio → «Traspaso entre cuentas»): mueven dinero entre dos cuentas sin contar como ingreso, gasto ni inversión. Sirven para el camino de vuelta (un depósito que vence y vuelve a la cuenta corriente) o entre cuentas de ahorro; quedan listados los últimos. Un traspaso equivocado se deshace registrando el inverso.
+
+## Vencimientos
+
+Los depósitos y seguros de ahorro (no las cuentas corrientes ni los fondos) admiten una fecha **«Vence el»** al darlos de alta o con «Editar activo». Se ve en la fila del activo y en su detalle, y Patrimonio muestra el panel **Próximos vencimientos** (los de los próximos 12 meses, junto con los últimos pagos de recurrentes).
+
+## Objetivos de ahorro (Más → Objetivos)
+
+Cada objetivo es una hucha formada por activos (por ejemplo, el piso con Trade Republic, el fondo de renta fija y el SIALP; la jubilación con los indexados). La app muestra lo que llevas (suma del valor de esos activos), la barra de progreso, lo que aportas al mes (los recurrentes de Inversión que van a esos activos, hasta su último pago) y una previsión mes a mes con interés compuesto: cuándo llegas al importe, cuánto tendrías en la fecha objetivo y cuánto más habría que apartar al mes para llegar a tiempo. Sin importe ni fecha, enseña la proyección a 10, 20 y 30 años. La rentabilidad es la que pongas (para fondos, una supuesta, p. ej. 5 %) o, si la dejas vacía, la media del interés neto de sus cuentas ponderada por saldo (los fondos cuentan como 0 %).
+
+## Cuadrar con el banco (Más → Cuadrar con el banco)
+
+- **Al poner el saldo real** de una cuenta corriente con «Editar activo», la app lo compara con lo que tenía calculado y solo avisa si la diferencia llega al umbral de Ajustes → «Cuadre con el banco» (50 € por defecto); por debajo lo da por bueno.
+- **Importar extracto**: se elige la cuenta y se sube el Excel o CSV del banco (el del Santander sirve tal cual). Se lee en el dispositivo con SheetJS (cargado desde cdnjs solo al usarlo) y no se sube a ningún sitio. Compara importe y fecha (±7 días) con los movimientos de la cuenta y separa: lo que cuadra, lo **parecido** (la nómina real frente a la del recurrente; una transferencia al bróker que en la app son varias aportaciones de Inversión, hasta 12 días después), lo que está **en el banco y no en la app** por encima del importe mínimo (con «Añadir», que abre el alta rellenada) y, plegado, lo que está en la app y no en el banco (pagos con otra tarjeta, que no hay que tocar). Las huchas y redondeos se ignoran si se marca la casilla. Muestra el saldo del banco frente al de la app en la fecha del extracto y permite usarlo como saldo real.
 
 ## Cómo se publica la web
 

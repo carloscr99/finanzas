@@ -161,7 +161,7 @@ async function main() {
         today: user.date || today,
         prefs
       });
-      const messages = buildNotifications(plan);
+      const messages = buildNotifications(plan, user.date || today);
       planned += messages.length;
       const toSend = messages.filter(message => !alreadySent(subscription.data, message.kind, user.date || today));
       skipped += messages.length - toSend.length;
