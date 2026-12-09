@@ -1,11 +1,11 @@
 {
-  "updatedAt": "2026-12-09T03:04:03.752Z",
+  "updatedAt": "2026-12-09T20:09:20.598Z",
   "currency": "EUR",
   "assets": {
     "LU0996182563": {
       "name": "Amundi Index MSCI World AE-C",
-      "price": 429.32,
-      "priceDate": "2026-12-07",
+      "price": 430.46,
+      "priceDate": "2026-12-08",
       "source": "Financial Times (markets.ft.com)",
       "history": {
         "2026-10-21": 440.9,
@@ -40,13 +40,14 @@
         "2026-12-02": 437.49,
         "2026-12-03": 439.53,
         "2026-12-04": 433.89,
-        "2026-12-07": 429.32
+        "2026-12-07": 429.32,
+        "2026-12-08": 430.46
       }
     },
     "LU0996177134": {
       "name": "Amundi Index MSCI Emerging Markets AE-C",
-      "price": 234.56,
-      "priceDate": "2026-12-07",
+      "price": 235.24,
+      "priceDate": "2026-12-08",
       "source": "Financial Times (markets.ft.com)",
       "history": {
         "2026-10-21": 247.05,
@@ -81,13 +82,14 @@
         "2026-12-02": 240.71,
         "2026-12-03": 243.66,
         "2026-12-04": 237.84,
-        "2026-12-07": 234.56
+        "2026-12-07": 234.56,
+        "2026-12-08": 235.24
       }
     },
     "IE00BFZMJT78": {
       "name": "Neuberger Berman Short Duration Euro Bond Fund EUR I Acc",
-      "price": 118.47,
-      "priceDate": "2026-12-07",
+      "price": 118.48,
+      "priceDate": "2026-12-08",
       "source": "Financial Times (markets.ft.com)",
       "history": {
         "2026-10-23": 117.45,
@@ -120,12 +122,13 @@
         "2026-12-02": 118.36,
         "2026-12-03": 118.39,
         "2026-12-04": 118.45,
-        "2026-12-07": 118.47
+        "2026-12-07": 118.47,
+        "2026-12-08": 118.48
       }
     },
     "BTC": {
       "name": "Bitcoin",
-      "price": 43276,
+      "price": 46313,
       "priceDate": "2026-12-09",
       "source": "CoinGecko",
       "history": {
@@ -175,13 +178,13 @@
         "2026-12-06": 42773,
         "2026-12-07": 44027,
         "2026-12-08": 43088,
-        "2026-12-09": 43276
+        "2026-12-09": 46313
       }
     },
     "IE00BYX5NX33": {
       "name": "Fidelity MSCI World Index Fund EUR P Acc",
-      "price": 14.27,
-      "priceDate": "2026-12-07",
+      "price": 14.3,
+      "priceDate": "2026-12-08",
       "source": "Financial Times (markets.ft.com)",
       "history": {
         "2026-10-23": 14.44,
@@ -215,7 +218,8 @@
         "2026-12-02": 14.54,
         "2026-12-03": 14.6,
         "2026-12-04": 14.42,
-        "2026-12-07": 14.27
+        "2026-12-07": 14.27,
+        "2026-12-08": 14.3
       }
     },
     "IE0031786696": {
@@ -261,8 +265,8 @@
     "IE00B4ND3602": {
       "name": "iShares Physical Gold ETC",
       "symbol": "PPFB:GER:EUR",
-      "price": 67.35,
-      "priceDate": "2026-12-08",
+      "price": 67.54,
+      "priceDate": "2026-12-09",
       "source": "Financial Times (markets.ft.com)",
       "history": {
         "2026-10-23": 69.23,
@@ -297,7 +301,8 @@
         "2026-12-03": 67.31,
         "2026-12-04": 67.13,
         "2026-12-07": 67.06,
-        "2026-12-08": 67.35
+        "2026-12-08": 67.35,
+        "2026-12-09": 67.54
       }
     },
     "IE00BH65QP47": {
