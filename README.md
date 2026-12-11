@@ -126,6 +126,8 @@ Los recurrentes activos generan sus movimientos pendientes al abrir la app. En e
 
 Cada usuario de Finanzas vincula su propio dispositivo con una cuenta corriente de su patrimonio. En iPhone, la automatización de Apple Pay envía el comercio, la fecha y el importe en EUR desde Atajos con Finanzas cerrada. La confirmación la muestra Atajos cuando Firestore devuelve el recibo guardado. La siguiente sincronización de Finanzas incorpora el recibo a Movimientos en la cuenta elegida. El identificador del recibo evita duplicados si se vuelve a enviar. La captura de compras en Android está pendiente.
 
+Al incorporar una compra, Finanzas usa el historial del usuario para asignar la categoría si encuentra al menos dos gastos del mismo comercio con la misma categoría y ninguno con otra. Si faltan coincidencias o hay categorías distintas, queda **Sin categoría**. Las categorías asignadas automáticamente no se cuentan como decisiones del usuario.
+
 ### Configuración en Firebase y Finanzas
 
 1. En Firebase Console, publica `firestore.rules` y activa **Authentication → Métodos de acceso → Anónimo**. La sesión de Finanzas sigue usando Google. Las reglas solo autorizan a la identidad del atajo a crear recibos para su vinculación. Los movimientos, saldos y ajustes siguen protegidos por las reglas de la cuenta de Google.

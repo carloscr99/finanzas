@@ -1970,6 +1970,25 @@ function applePayMovement(id,purchase,createdAt){
  if(!Number.isFinite(date.valueOf())||date.toISOString().slice(0,10)!==purchase.date)return null;
  return {id:"applepay-"+id,accountId:purchase.accountId,type:"Gasto",categoryId:"",description:purchase.description.trim(),amount:purchase.amountCents/100,date:purchase.date,createdAt};
 }
+function purchaseMerchantKey(description){
+ return String(description||"").normalize("NFC").trim().replace(/\s+/g," ").toLocaleLowerCase("es-ES");
+}
+function categorizeImportedPurchases(main,years,movements){
+ const history=assembleState(main,years).state;
+ const expenseCategories=new Set(history.categories.filter(c=>c.type==="Gasto").map(c=>c.id));
+ const byMerchant=new Map(movements.map(m=>[purchaseMerchantKey(m.description),[]]));
+ for(const past of history.movements){
+   // Una categoría elegida por la app no cuenta como una decisión del usuario.
+   if(past?.type!=="Gasto"||past.categoryInferred||!expenseCategories.has(past.categoryId))continue;
+   byMerchant.get(purchaseMerchantKey(past.description))?.push(past);
+ }
+ return movements.map(m=>{
+   const matches=byMerchant.get(purchaseMerchantKey(m.description)).filter(past=>past.date&&past.date<=m.date);
+   if(matches.length<2)return m;
+   const categoryId=matches[0].categoryId;
+   return matches.every(past=>past.categoryId===categoryId)?{...m,categoryId,categoryInferred:true}:m;
+ });
+}
 function applePayYearUpdates(main,years,movements,revision,now){
  const legacyIds=new Set((main.movements||[]).map(m=>m.id));
  const versions={...main._sync?.years};
@@ -1993,14 +2012,20 @@ async function importApplePayBatch(stream,refs){
    if(!main.exists()||applePayStream!==stream)return;
    const now=nowISO();
    const pending=receipts.filter(snap=>snap.exists()&&snap.data().status==="pending");
+   if(!pending.length)return;
    const pairs=pending.map(snap=>({snap,movement:applePayMovement(snap.id,snap.data(),now)}));
    const movements=pairs.map(item=>item.movement).filter(Boolean);
-   const yearIds=[...groupMovementsByYear(movements).keys()];
+   const mainData=main.data();
+   // Lee el historial del mismo usuario dentro de la transacción, incluidas correcciones de otro dispositivo.
+   const yearIds=movements.length?[...new Set([
+     ...movements.map(movementYear),...written.years.keys(),...Object.keys(mainData._sync?.years||{})
+   ])]:[];
    const yearRefs=yearIds.map(year=>doc(stream.ref,"years",year));
    const yearSnaps=await Promise.all(yearRefs.map(ref=>tx.get(ref)));
    if(applePayStream!==stream)return;
    const years=new Map(yearSnaps.map((snap,i)=>[yearIds[i],snap.data()]));
-   const result=applePayYearUpdates(main.data(),years,movements,uuid(),now);
+   const categorized=movements.length?categorizeImportedPurchases(mainData,years,movements):movements;
+   const result=applePayYearUpdates(mainData,years,categorized,uuid(),now);
    if(result.updates.size){
      tx.set(stream.ref,result.main);
      for(const [year,data] of result.updates)tx.set(doc(stream.ref,"years",year),data);
@@ -3063,6 +3088,7 @@ function persistMovement(d,id){
      const prev=state.movements[i];applyMovementEffects(prev,-1);
      if(prev.unitsEstimated&&prev.assetId===assetId&&prev.amount===amount&&prev.date===date&&Number(prev.units)===units)estimated=true;
      const next={...prev,date,type,categoryId,description,amount};
+     if(categoryId!==prev.categoryId||type!==prev.type)delete next.categoryInferred;
      if(accountId)next.accountId=accountId;
      if(usesUnits){next.assetId=assetId;next.units=units;if(estimated)next.unitsEstimated=true;else delete next.unitsEstimated}else{const wasLinked=!!prev.assetId;delete next.assetId;delete next.units;if(wasLinked)linkSavingsAccount(next)}
      state.movements[i]=next;applyMovementEffects(next,1);
@@ -3108,7 +3134,14 @@ async function bulkRecategorize(){
  if(!cat)return uiError("Elige la nueva categoría.");
  if(!(await uiConfirm(`${intFmt.format(movs.length)} movimiento${movs.length===1?"":"s"} pasarán a ${type} › ${cat.name}. Las cuentas con movimientos asignados se recalculan con el nuevo tipo.`,{title:"¿Cambiar categoría?",confirmText:"Aplicar"})))return;
  const ids=new Set(movs.map(m=>m.id));
- state.movements.forEach(m=>{if(!ids.has(m.id))return;if(m.assetId&&m.units>0)applyInvestmentMovementToAsset(m,-1);applyMovementToAccount(m,-1);delete m.assetId;delete m.units;m.type=type;m.categoryId=categoryId;applyMovementToAccount(m,1)});
+ state.movements.forEach(m=>{
+   if(!ids.has(m.id))return;
+   if(m.assetId&&m.units>0)applyInvestmentMovementToAsset(m,-1);
+   applyMovementToAccount(m,-1);
+   delete m.assetId;delete m.units;delete m.categoryInferred;
+   m.type=type;m.categoryId=categoryId;
+   applyMovementToAccount(m,1);
+ });
  markDataUpdate("movement+portfolio");saveState();toggleBulkPanel(false);renderAll();
  toast(`${intFmt.format(movs.length)} movimientos pasados a ${type} › ${cat.name}`);
 }
