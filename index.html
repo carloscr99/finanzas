@@ -1237,15 +1237,15 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
         </section>
         <hr>
         <section class="settings-group">
-        <h2 id="applePayHeading">Apple Pay</h2>
-        <p class="muted">Atajos guarda tus compras en Santander Cuenta Corriente sin abrir Finanzas.</p>
+        <h2 id="applePayHeading">Registro automático de compras</h2>
+        <p class="muted">Vincula tu móvil para guardar compras en tu cuenta de destino. Por ahora puedes usar Atajos en iPhone.</p>
         <form id="applePayForm" method="post" aria-labelledby="applePayHeading">
           <label for="applePayAccount">Cuenta de destino</label>
           <select id="applePayAccount" name="account" required></select>
           <p class="inline-note" id="applePayStatus" role="status">Comprobando la vinculación…</p>
           <div class="footer-tools">
             <button type="submit" class="primary" id="applePayLink" disabled>Vincular y descargar configuración</button>
-            <button type="button" class="secondary" id="applePayUnlink" hidden>Desvincular atajo</button>
+            <button type="button" class="secondary" id="applePayUnlink" hidden>Desvincular dispositivo</button>
           </div>
         </form>
         </section>
@@ -2042,23 +2042,26 @@ function subscribeApplePay(){
  });
 }
 function applePayAccounts(){
- return state.assets.filter(a=>isCurrentAccount(a)&&normText(a.name).trim().replace(/\s+/g," ")==="santander cuenta corriente");
+ return state.assets.filter(isCurrentAccount);
 }
 function renderApplePaySettings(message){
  const select=el("applePayAccount"),selected=select.value;
  const accounts=applePayAccounts();
- select.replaceChildren(...accounts.map(a=>new Option(a.name,a.id)));
- if(accounts.some(a=>a.id===selected))select.value=selected;
- if(accounts.some(a=>a.id===applePayConnection?.accountId))select.value=applePayConnection.accountId;
+ const prompt=new Option(accounts.length?"Selecciona tu cuenta corriente":"No tienes cuentas corrientes","");
+ prompt.disabled=true;
+ select.replaceChildren(prompt,...accounts.map(a=>new Option(a.name,a.id)));
+ const preferred=[selected,applePayConnection?.accountId].find(id=>accounts.some(a=>a.id===id));
+ select.value=preferred||(accounts.length===1?accounts[0].id:"");
+ select.disabled=applePayBusy||!accounts.length;
  const linkedAccount=state.assets.find(a=>a.id===applePayConnection?.accountId);
  el("applePayLink").disabled=applePayBusy||!accounts.length||legacyWrites||applePayConnection===null;
  el("applePayUnlink").hidden=!applePayConnection?.deviceUid;
  el("applePayUnlink").disabled=applePayBusy;
- el("applePayStatus").textContent=message||(legacyWrites?"Publica las reglas de Firestore para usar Apple Pay.":
+ el("applePayStatus").textContent=message||(legacyWrites?"Publica las reglas de Firestore para usar el registro automático.":
    applePayConnection===null?"Comprobando la vinculación…":
-   applePayStream?.error?"Hay un problema al sincronizar Apple Pay. Prueba a volver a abrir Finanzas.":
-   applePayConnection.deviceUid?`Atajo vinculado${linkedAccount?" a "+linkedAccount.name:". La cuenta vinculada ya no está en Patrimonio"}.`:
-   accounts.length?"Sin vincular. Descarga la configuración para añadirla al atajo.":"Hace falta una cuenta corriente llamada Santander Cuenta Corriente en Patrimonio.");
+   applePayStream?.error?"Hay compras que no se han podido sincronizar. Prueba a volver a abrir Finanzas.":
+   applePayConnection.deviceUid?`Dispositivo vinculado${linkedAccount?" a "+linkedAccount.name:". La cuenta vinculada ya no está en Patrimonio"}.`:
+   accounts.length?"Sin vincular. Elige la cuenta donde quieres guardar tus compras.":"Añade una cuenta corriente en Patrimonio para vincular tu móvil.");
 }
 async function refreshApplePaySettings(){
  const ref=userDocRef;
@@ -2072,7 +2075,7 @@ async function refreshApplePaySettings(){
    if(applePayStream?.error)subscribeApplePay();
    renderApplePaySettings();
  }catch(error){
-   if(ref===userDocRef&&!applePayBusy)renderApplePaySettings(error.code==="permission-denied"?"Publica las reglas de Firestore para vincular Atajos.":"No se puede comprobar la vinculación. Revisa la conexión y vuelve a Ajustes.");
+   if(ref===userDocRef&&!applePayBusy)renderApplePaySettings(error.code==="permission-denied"?"Publica las reglas de Firestore para vincular tu móvil.":"No se puede comprobar la vinculación. Revisa la conexión y vuelve a Ajustes.");
  }
 }
 async function linkApplePay(event){
@@ -2081,7 +2084,7 @@ async function linkApplePay(event){
  if(!ref||applePayBusy||!applePayAccounts().some(a=>a.id===accountId))return;
  applePayBusy=true;renderApplePaySettings("Preparando la configuración del atajo…");
  try{
-   if(applePayConnection?.deviceUid&&!(await uiConfirm("La configuración anterior dejará de aceptar compras.",{title:"¿Volver a vincular el atajo?",confirmText:"Volver a vincular"})))return;
+   if(applePayConnection?.deviceUid&&!(await uiConfirm("La configuración anterior dejará de aceptar compras.",{title:"¿Sustituir la vinculación actual?",confirmText:"Vincular"})))return;
    if(userDocRef!==ref)return;
    const key=encodeURIComponent(firebaseConfig.apiKey);
    // Una identidad anónima independiente. La sesión de Google de Finanzas sigue separada.
@@ -2103,20 +2106,20 @@ async function linkApplePay(event){
      accountId,refreshToken:identity.refreshToken
    };
    const url=URL.createObjectURL(new Blob([JSON.stringify(config,null,2)],{type:"application/json"}));
-   const a=document.createElement("a");a.href=url;a.download="mis-finanzas-apple-pay.json";a.click();
+   const a=document.createElement("a");a.href=url;a.download="mis-finanzas-compras.json";a.click();
    setTimeout(()=>URL.revokeObjectURL(url),1000);
  }catch(error){
-   if(userDocRef===ref)await uiAlert(error.code?"No se ha podido guardar la vinculación en Firebase.":error.message,{title:"Vinculación de Apple Pay",icon:"error"});
+   if(userDocRef===ref)await uiAlert(error.code?"No se ha podido guardar la vinculación en Firebase.":error.message,{title:"Registro automático de compras",icon:"error"});
  }finally{if(userDocRef===ref){applePayBusy=false;renderApplePaySettings()}}
 }
 async function unlinkApplePay(){
  const ref=userDocRef;
  if(!ref||applePayBusy||!applePayConnection?.deviceUid)return;
- applePayBusy=true;renderApplePaySettings("Desvinculando el atajo…");
+ applePayBusy=true;renderApplePaySettings("Desvinculando el dispositivo…");
  try{
    await deleteDoc(doc(ref,"applePay","connection"));
    if(userDocRef===ref)applePayConnection={};
- }catch(error){if(userDocRef===ref)await uiAlert("No se ha podido desvincular el atajo.",{title:"Apple Pay",icon:"error"})}
+ }catch(error){if(userDocRef===ref)await uiAlert("No se ha podido desvincular el dispositivo.",{title:"Registro automático de compras",icon:"error"})}
  finally{if(userDocRef===ref){applePayBusy=false;renderApplePaySettings()}}
 }
 // Recuerda el contenido leído de cada documento para que el primer guardado solo escriba lo que cambie de verdad.

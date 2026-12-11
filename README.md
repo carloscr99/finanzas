@@ -122,14 +122,14 @@ Los recurrentes activos generan sus movimientos pendientes al abrir la app. En e
 
 **Último pago** (opcional): para pagos con fin conocido (las cuotas del coche, un seguro que vence). A partir de esa fecha el recurrente deja de generar movimientos y de avisar; en la tabla se ve cuántos pagos quedan, y sale en «Próximos vencimientos» de Patrimonio.
 
-## Guardar compras de Apple Pay desde Atajos
+## Registro automático de compras
 
-Atajos envía el comercio, la fecha y el importe en EUR a Firestore mientras Finanzas está cerrada. La confirmación la muestra Atajos cuando Firestore devuelve el recibo guardado. La próxima sincronización de Finanzas incorpora el recibo a los movimientos de **Santander Cuenta Corriente**, como gasto sin categoría. El identificador del recibo se conserva para que un reenvío del mismo identificador no lo duplique.
+Cada usuario de Finanzas vincula su propio dispositivo con una cuenta corriente de su patrimonio. En iPhone, la automatización de Apple Pay envía el comercio, la fecha y el importe en EUR desde Atajos con Finanzas cerrada. La confirmación la muestra Atajos cuando Firestore devuelve el recibo guardado. La siguiente sincronización de Finanzas incorpora el recibo a Movimientos en la cuenta elegida. El identificador del recibo evita duplicados si se vuelve a enviar. La captura de compras en Android está pendiente.
 
 ### Configuración en Firebase y Finanzas
 
 1. En Firebase Console, publica `firestore.rules` y activa **Authentication → Métodos de acceso → Anónimo**. La sesión de Finanzas sigue usando Google. Las reglas solo autorizan a la identidad del atajo a crear recibos para su vinculación. Los movimientos, saldos y ajustes siguen protegidos por las reglas de la cuenta de Google.
-2. En la web publicada, abre **Ajustes → Apple Pay**, selecciona **Santander Cuenta Corriente** y pulsa **Vincular y descargar configuración**. Guarda `mis-finanzas-apple-pay.json` desde Archivos en una carpeta privada que Atajos pueda leer y sobrescribir. Este archivo contiene una credencial revocable. No lo compartas ni lo pegues en un asistente. **Desvincular atajo** revoca el permiso de guardado.
+2. En la web publicada, inicia sesión con tu propio usuario, abre **Ajustes → Registro automático de compras**, selecciona tu cuenta corriente y pulsa **Vincular y descargar configuración**. Guarda `mis-finanzas-compras.json` desde Archivos en una carpeta privada que Atajos pueda leer y sobrescribir. Este archivo contiene una credencial revocable. No lo compartas ni lo pegues en un asistente. **Desvincular dispositivo** revoca el permiso de guardado de tu dispositivo.
 
 ### Texto para preparar el atajo en el iPhone
 
@@ -137,7 +137,7 @@ Puedes copiar el siguiente texto para preparar las acciones. Selecciona después
 
 > Prepara un atajo llamado «Probar envío a Finanzas». Usa como datos de prueba el comercio «Compra de prueba», el importe 1,23 EUR y la fecha actual. Formatea la fecha como `yyyy-MM-dd` en la zona horaria del iPhone. Multiplica el importe numérico en euros por 100 y redondea al entero más próximo. Convierte el resultado a texto sin separadores de miles ni decimales (por ejemplo, `123`). Si falta el comercio o el importe no es positivo, detén el atajo. Recorta el comercio a 160 caracteres como máximo.
 >
-> Lee el archivo local `mis-finanzas-apple-pay.json` y obtén su diccionario. Extrae `refreshUrl`, `purchaseUrl`, `accountId` y `refreshToken`. Con «Obtener contenido de URL», haz un POST a `refreshUrl` con el cuerpo de tipo Formulario y dos campos de texto: `grant_type` con `refresh_token`, y `refresh_token` con el valor `refreshToken` del archivo.
+> Lee el archivo local `mis-finanzas-compras.json` y obtén su diccionario. Extrae `refreshUrl`, `purchaseUrl`, `accountId` y `refreshToken`. Con «Obtener contenido de URL», haz un POST a `refreshUrl` con el cuerpo de tipo Formulario y dos campos de texto: `grant_type` con `refresh_token`, y `refresh_token` con el valor `refreshToken` del archivo.
 >
 > Extrae `id_token` y `refresh_token` de la respuesta. Si falta `id_token`, termina sin mostrar confirmación. Si `refresh_token` cambia, reemplaza solo `refreshToken` en el diccionario de configuración y guarda el mismo archivo, sobrescribiéndolo y sin preguntar dónde guardar.
 >
@@ -158,7 +158,7 @@ Puedes copiar el siguiente texto para preparar las acciones. Selecciona después
 }
 ```
 
-1. Ejecuta el atajo de prueba con Finanzas cerrada. Comprueba el aviso y, al abrir Finanzas, el gasto de 1,23 € en Santander Cuenta Corriente. Vuelve a ejecutar el mismo atajo con el mismo identificador. Firestore debe rechazar este segundo envío y Finanzas debe seguir mostrando un solo gasto. Puedes borrar el gasto de prueba en Movimientos. Para repetir la prueba con un gasto nuevo, cambia el identificador de prueba.
+1. Ejecuta el atajo de prueba con Finanzas cerrada. Comprueba el aviso y, al abrir Finanzas, el gasto de 1,23 € en tu cuenta vinculada. Vuelve a ejecutar el mismo atajo con el mismo identificador. Firestore debe rechazar este segundo envío y Finanzas debe seguir mostrando un solo gasto. Puedes borrar el gasto de prueba en Movimientos. Para repetir la prueba con un gasto nuevo, cambia el identificador de prueba.
 2. En la automatización real de Cartera, usa el importe y el comercio del pago. Genera un identificador nuevo por compra. Puedes unir una fecha con formato `yyyyMMddHHmmssSSS`, un guion y un número aleatorio de nueve cifras. Si reintentas el envío de esa compra, conserva el mismo identificador. Sustituye el aviso de prueba por la confirmación condicionada a la respuesta de Firestore. Este atajo está pensado para compras en euros.
 3. En tu siguiente compra presencial, confirma que Atajos avisa y que el gasto aparece al abrir Finanzas. Si no hay conexión en el momento del pago, el atajo no puede confirmar el guardado. Comprueba si el movimiento llegó antes de introducirlo manualmente.
 
