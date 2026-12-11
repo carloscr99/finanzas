@@ -10,13 +10,14 @@ function app(initial=empty(),shared){
  const server=shared||new Map(),timers=new Map(),operations=[],alerts=[],handlers=new Map(),backups=new Map();
  const toast={textContent:'',hidden:true};let timerId=0,id=0;
  if(!shared){const {movements,...main}=clone(initial);server.set('account',{...main,schema:2});for(const m of movements){const y=m.date.slice(0,4);if(!server.has(y))server.set(y,{movements:[]});server.get(y).movements.push(m)}}
- const context=vm.createContext({state:clone(initial),defaultState:empty,db:{},navigator:{onLine:true},Date,uuid:()=>`uuid-${++id}`,
+ const context=vm.createContext({state:clone(initial),defaultState:empty,db:{},navigator:{onLine:true},Date,uuid:()=>`uuid-${++id}`,nowISO:()=>new Date().toISOString(),
   window:{addEventListener:(event,fn)=>handlers.set(event,fn)},console:{error(){},warn(){},info(){}},el:()=>toast,uiAlert:msg=>alerts.push(msg),
   normalizeState:s=>Object.fromEntries(Object.entries(empty()).map(([k,v])=>[k,clone(s?.[k]??v)])),updateYearOptions(){},renderAll(){},
   doc:(_, ...parts)=>({id:parts.at(-1)==='u'?'account':parts.at(-1)}),collection:()=>({id:'years'}),URLSearchParams,location:{search:'',pathname:'/'},
+  query:(ref,...constraints)=>({ref,constraints}),where:(...args)=>args,limit:count=>count,
   runTransaction:(_,fn)=>new Promise((resolve,reject)=>{
    const op={writes:[],reject};operations.push(op);
-   const tx={get:async ref=>{const data=clone(server.get(ref.id));return{exists:()=>data!==undefined,data:()=>data}},set:(ref,data)=>op.writes.push({ref,data:clone(data)}),delete:ref=>op.writes.push({ref,deleted:true})};
+   const tx={get:async ref=>{const data=clone(server.get(ref.id));return{id:ref.id,ref,exists:()=>data!==undefined,data:()=>data}},set:(ref,data)=>op.writes.push({ref,data:clone(data)}),delete:ref=>op.writes.push({ref,deleted:true})};
    op.retry=()=>{op.writes.length=0;return Promise.resolve(fn(tx)).then(result=>{op.resolve=()=>{for(const w of op.writes){if(w.deleted)server.delete(w.ref.id);else server.set(w.ref.id,clone(w.data))}resolve(result)}},reject)};op.retry();
   }),
   setTimeout(fn,delay){const id=++timerId;timers.set(id,{fn,delay});return id},clearTimeout:id=>timers.delete(id)
@@ -132,6 +133,22 @@ await test('Un eco idéntico actualiza la base sin generar una escritura espuria
  const a=app();a.context.main=clone(a.server.get('account'));a.context.main._sync={revision:'new',years:{}};
  a.run(`lastMainSnap={exists:()=>true,data:()=>main,metadata:{}};lastYearsSnap={metadata:{},forEach:()=>{}};applyRemoteSnapshots();`);
  assert.equal(a.run('JSON.parse(written.main)._sync.revision'),'new');await a.save();assert.equal(a.operations.length,0);
+});
+await test('Apple Pay incorpora el gasto y consume el recibo en la misma transacción',async()=>{
+ const a=app(fixture());await a.start();
+ const id='purchase-202612090000001';
+ a.server.set(id,{status:'pending',accountId:'cash',description:' Comercio de prueba ',amountCents:123,date:'2026-12-09',currency:'EUR'});
+ const ingest=()=>a.run(`importApplePayBatch(applePayStream,[{id:${JSON.stringify(id)}}])`);
+ const first=ingest();await settle();
+ assert.equal(a.server.get(id).status,'pending');
+ await a.ack();await first;
+ const combined=a.server.get('2026');
+ assert.deepEqual(combined.movements.map(m=>m.id),['old','applepay-'+id]);
+ assert.deepEqual(combined.movements[1],{id:'applepay-'+id,accountId:'cash',type:'Gasto',categoryId:'',description:'Comercio de prueba',amount:1.23,date:'2026-12-09',createdAt:combined.movements[1].createdAt});
+ assert.equal(a.server.get('account')._sync.years['2026'],combined._syncRevision);
+ assert.deepEqual(a.server.get(id),{status:'imported'});
+ const retry=ingest();await settle();assert.equal(a.operations.at(-1).writes.length,0);await a.ack();await retry;
+ assert.equal(a.server.get('2026').movements.length,2);
 });
 await test('Reabrir recupera el borrador y su base original sin sobrescribir la nube',async()=>{
  const a=app(fixture());a.context.state.assets[1].invested=450;await a.save();a.operations[0].reject({code:'unavailable'});await settle();

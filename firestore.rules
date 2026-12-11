@@ -7,8 +7,31 @@ service cloud.firestore {
     // El correo se compara en minúsculas: la app lo busca así, y Google puede entregarlo con mayúsculas en algunas cuentas.
     function allowed() {
       return request.auth != null
-        && request.auth.token.email_verified == true
+        && request.auth.token.get('email_verified', false) == true
         && exists(/databases/$(database)/documents/allowlist/$(request.auth.token.email.lower()));
+    }
+
+    function owns(uid) {
+      return allowed() && request.auth.uid == uid;
+    }
+
+    function applePayLink(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)/applePay/connection).data;
+    }
+
+    // Atajos tiene identidad propia. Solo puede crear un gasto en la cuenta vinculada.
+    function validApplePayPurchase(uid, purchaseId) {
+      let data = request.resource.data;
+      let link = applePayLink(uid);
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous'
+        && request.auth.uid == link.deviceUid && data.accountId == link.accountId
+        && purchaseId.matches('[A-Za-z0-9_-]{20,80}')
+        && data.keys().hasOnly(['status', 'accountId', 'date', 'description', 'amountCents', 'currency'])
+        && data.status == 'pending' && data.currency == 'EUR'
+        && data.amountCents is int && data.amountCents > 0 && data.amountCents <= 100000000
+        && data.description is string && data.description.size() <= 160 && data.description.matches('.*[^\\s].*')
+        && data.date is string && data.date.matches('20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
+        && timestamp.date(int(data.date[0:4]), int(data.date[5:7]), int(data.date[8:10])) <= request.time + duration.value(1, 'd');
     }
 
     // Cada usuario solo puede leer y escribir su propio documento principal
@@ -24,6 +47,25 @@ service cloud.firestore {
       // (Admin SDK), que no pasa por estas reglas; aquí solo se permite al propio usuario activar o desactivar.
       match /push/{deviceId} {
         allow read, write: if allowed() && request.auth.uid == uid;
+      }
+
+      match /applePay/connection {
+        allow get, delete: if owns(uid);
+        allow create, update: if owns(uid)
+          && request.resource.data.keys().hasOnly(['deviceUid', 'accountId'])
+          && request.resource.data.deviceUid is string
+          && request.resource.data.deviceUid.matches('[A-Za-z0-9]{20,128}')
+          && request.resource.data.accountId is string
+          && request.resource.data.accountId.size() > 0
+          && request.resource.data.accountId.size() <= 128;
+      }
+
+      match /applePayPurchases/{purchaseId} {
+        allow read: if owns(uid);
+        allow create: if validApplePayPurchase(uid, purchaseId);
+        allow update: if owns(uid) && resource.data.status == 'pending'
+          && request.resource.data.keys().hasOnly(['status'])
+          && request.resource.data.status in ['imported', 'discarded'];
       }
     }
 

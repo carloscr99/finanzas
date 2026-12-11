@@ -1237,6 +1237,20 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
         </section>
         <hr>
         <section class="settings-group">
+        <h2 id="applePayHeading">Apple Pay</h2>
+        <p class="muted">Atajos guarda tus compras en Santander Cuenta Corriente sin abrir Finanzas.</p>
+        <form id="applePayForm" method="post" aria-labelledby="applePayHeading">
+          <label for="applePayAccount">Cuenta de destino</label>
+          <select id="applePayAccount" name="account" required></select>
+          <p class="inline-note" id="applePayStatus" role="status">Comprobando la vinculación…</p>
+          <div class="footer-tools">
+            <button type="submit" class="primary" id="applePayLink" disabled>Vincular y descargar configuración</button>
+            <button type="button" class="secondary" id="applePayUnlink" hidden>Desvincular atajo</button>
+          </div>
+        </form>
+        </section>
+        <hr>
+        <section class="settings-group">
         <h2>Avisos push</h2>
         <p class="muted">Avisos gratuitos de <b>Mis Finanzas</b> en este dispositivo. Se envían desde una tarea diaria de GitHub y solo si hay algo que hacer: nunca por cada movimiento ni por las cotizaciones.</p>
         <div class="inline-note" id="pushStatus" style="margin-bottom:12px">Comprobando los avisos de este dispositivo…</div>
@@ -1429,7 +1443,7 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCredential, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, getDoc, getDocFromServer, getDocFromCache, getDocs, getDocsFromServer, getDocsFromCache, setDoc, deleteDoc, runTransaction, onSnapshot } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, getDoc, getDocFromServer, getDocFromCache, getDocs, getDocsFromServer, getDocsFromCache, setDoc, deleteDoc, runTransaction, onSnapshot, query, where, limit } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { VAPID_PUBLIC_KEY } from "./push-config.js";
 
@@ -1948,6 +1962,163 @@ function subscribeRemoteState(){
  if(!legacyWrites)unsubscribeYears=onSnapshot(yearsColRef,{includeMetadataChanges:true},snap=>{if(userDocRef===ref){lastYearsSnap=snap;observe()}},failed);
 }
 function yearDocsMap(yearsSnap){const m=new Map();if(yearsSnap)yearsSnap.forEach(d=>m.set(d.id,d.data()));return m}
+
+// Los recibos del atajo se guardan por separado y se incorporan a Movimientos al sincronizar.
+let stopApplePayListener=null,applePayStream=null,applePayBusy=false,applePayConnection=null;
+function applePayMovement(id,purchase,createdAt){
+ const date=new Date(purchase.date+"T00:00:00Z");
+ if(!Number.isFinite(date.valueOf())||date.toISOString().slice(0,10)!==purchase.date)return null;
+ return {id:"applepay-"+id,accountId:purchase.accountId,type:"Gasto",categoryId:"",description:purchase.description.trim(),amount:purchase.amountCents/100,date:purchase.date,createdAt};
+}
+function applePayYearUpdates(main,years,movements,revision,now){
+ const legacyIds=new Set((main.movements||[]).map(m=>m.id));
+ const versions={...main._sync?.years};
+ const updates=new Map();
+ for(const [year,batch] of groupMovementsByYear(movements)){
+   const data=years.get(year)||{};
+   const seen=new Set((data.movements||[]).map(m=>m.id));
+   const additions=batch.filter(m=>!seen.has(m.id)&&!legacyIds.has(m.id));
+   if(!additions.length)continue;
+   updates.set(year,{...data,movements:[...(data.movements||[]),...additions],_syncRevision:revision});
+   versions[year]=revision;
+ }
+ const meta={...main.meta};
+ for(const key of ["lastMovementUpdateAt","lastDataUpdateAt"]){if(!meta[key]||meta[key]<now)meta[key]=now}
+ return {updates,main:{...main,meta,_sync:{revision,years:versions}}};
+}
+async function importApplePayBatch(stream,refs){
+ await runTransaction(db,async tx=>{
+   if(applePayStream!==stream)return;
+   const [main,...receipts]=await Promise.all([tx.get(stream.ref),...refs.map(ref=>tx.get(ref))]);
+   if(!main.exists()||applePayStream!==stream)return;
+   const now=nowISO();
+   const pending=receipts.filter(snap=>snap.exists()&&snap.data().status==="pending");
+   const pairs=pending.map(snap=>({snap,movement:applePayMovement(snap.id,snap.data(),now)}));
+   const movements=pairs.map(item=>item.movement).filter(Boolean);
+   const yearIds=[...groupMovementsByYear(movements).keys()];
+   const yearRefs=yearIds.map(year=>doc(stream.ref,"years",year));
+   const yearSnaps=await Promise.all(yearRefs.map(ref=>tx.get(ref)));
+   if(applePayStream!==stream)return;
+   const years=new Map(yearSnaps.map((snap,i)=>[yearIds[i],snap.data()]));
+   const result=applePayYearUpdates(main.data(),years,movements,uuid(),now);
+   if(result.updates.size){
+     tx.set(stream.ref,result.main);
+     for(const [year,data] of result.updates)tx.set(doc(stream.ref,"years",year),data);
+   }
+   // El recibo se consume en la misma transacción. Conserva el ID, sin repetir la compra ni guardar otra copia de sus datos.
+   for(const {snap,movement} of pairs)tx.set(snap.ref,{status:movement?"imported":"discarded"});
+ });
+}
+async function drainApplePay(stream){
+ if(applePayStream!==stream||stream.running||!stream.refs.length)return;
+ stream.running=true;
+ try{
+   while(applePayStream===stream&&stream.refs.length){
+     const refs=stream.refs;
+     stream.refs=[];
+     await importApplePayBatch(stream,refs);
+   }
+ }catch(error){
+   if(applePayStream===stream){stream.error=true;renderApplePaySettings();console.warn("Apple Pay: sincronización pendiente",error.code||"unknown")}
+ }finally{stream.running=false}
+}
+function subscribeApplePay(){
+ stopApplePayListener?.();
+ const stream={ref:userDocRef,refs:[],running:false,error:false};
+ applePayStream=stream;
+ if(!stream.ref||legacyWrites){stopApplePayListener=null;return}
+ const pending=query(collection(stream.ref,"applePayPurchases"),where("status","==","pending"),limit(20));
+ stopApplePayListener=onSnapshot(pending,{includeMetadataChanges:true},snap=>{
+   if(applePayStream!==stream||snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;
+   stream.refs=snap.docs.map(item=>item.ref);
+   stream.error=false;
+   if(currentPage==="settings")renderApplePaySettings();
+   void drainApplePay(stream);
+ },error=>{
+   if(applePayStream!==stream)return;
+   stream.error=true;
+   if(currentPage==="settings")renderApplePaySettings();
+   if(error.code!=="permission-denied")console.warn("Apple Pay: escucha no disponible",error.code||"unknown");
+ });
+}
+function applePayAccounts(){
+ return state.assets.filter(a=>isCurrentAccount(a)&&normText(a.name).trim().replace(/\s+/g," ")==="santander cuenta corriente");
+}
+function renderApplePaySettings(message){
+ const select=el("applePayAccount"),selected=select.value;
+ const accounts=applePayAccounts();
+ select.replaceChildren(...accounts.map(a=>new Option(a.name,a.id)));
+ if(accounts.some(a=>a.id===selected))select.value=selected;
+ if(accounts.some(a=>a.id===applePayConnection?.accountId))select.value=applePayConnection.accountId;
+ const linkedAccount=state.assets.find(a=>a.id===applePayConnection?.accountId);
+ el("applePayLink").disabled=applePayBusy||!accounts.length||legacyWrites||applePayConnection===null;
+ el("applePayUnlink").hidden=!applePayConnection?.deviceUid;
+ el("applePayUnlink").disabled=applePayBusy;
+ el("applePayStatus").textContent=message||(legacyWrites?"Publica las reglas de Firestore para usar Apple Pay.":
+   applePayConnection===null?"Comprobando la vinculación…":
+   applePayStream?.error?"Hay un problema al sincronizar Apple Pay. Prueba a volver a abrir Finanzas.":
+   applePayConnection.deviceUid?`Atajo vinculado${linkedAccount?" a "+linkedAccount.name:". La cuenta vinculada ya no está en Patrimonio"}.`:
+   accounts.length?"Sin vincular. Descarga la configuración para añadirla al atajo.":"Hace falta una cuenta corriente llamada Santander Cuenta Corriente en Patrimonio.");
+}
+async function refreshApplePaySettings(){
+ const ref=userDocRef;
+ if(!ref||applePayBusy)return;
+ renderApplePaySettings();
+ if(legacyWrites)return;
+ try{
+   const snap=await getDocFromServer(doc(ref,"applePay","connection"));
+   if(ref!==userDocRef||applePayBusy)return;
+   applePayConnection=snap.data()||{};
+   if(applePayStream?.error)subscribeApplePay();
+   renderApplePaySettings();
+ }catch(error){
+   if(ref===userDocRef&&!applePayBusy)renderApplePaySettings(error.code==="permission-denied"?"Publica las reglas de Firestore para vincular Atajos.":"No se puede comprobar la vinculación. Revisa la conexión y vuelve a Ajustes.");
+ }
+}
+async function linkApplePay(event){
+ event.preventDefault();
+ const ref=userDocRef,accountId=el("applePayAccount").value;
+ if(!ref||applePayBusy||!applePayAccounts().some(a=>a.id===accountId))return;
+ applePayBusy=true;renderApplePaySettings("Preparando la configuración del atajo…");
+ try{
+   if(applePayConnection?.deviceUid&&!(await uiConfirm("La configuración anterior dejará de aceptar compras.",{title:"¿Volver a vincular el atajo?",confirmText:"Volver a vincular"})))return;
+   if(userDocRef!==ref)return;
+   const key=encodeURIComponent(firebaseConfig.apiKey);
+   // Una identidad anónima independiente. La sesión de Google de Finanzas sigue separada.
+   const response=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${key}`,{
+     method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({returnSecureToken:true})
+   });
+   const identity=await response.json();
+   if(!response.ok||!identity.localId||!identity.refreshToken){
+     throw new Error(identity.error?.message==="OPERATION_NOT_ALLOWED"?"Activa el proveedor Anónimo en Firebase Authentication para vincular Atajos.":"Firebase no ha podido crear el acceso de Atajos.");
+   }
+   if(userDocRef!==ref)return;
+   const link={deviceUid:identity.localId,accountId};
+   await setDoc(doc(ref,"applePay","connection"),link);
+   if(userDocRef!==ref)return;
+   applePayConnection=link;
+   const config={
+     refreshUrl:`https://securetoken.googleapis.com/v1/token?key=${key}`,
+     purchaseUrl:`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/users/${ref.id}/applePayPurchases`,
+     accountId,refreshToken:identity.refreshToken
+   };
+   const url=URL.createObjectURL(new Blob([JSON.stringify(config,null,2)],{type:"application/json"}));
+   const a=document.createElement("a");a.href=url;a.download="mis-finanzas-apple-pay.json";a.click();
+   setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }catch(error){
+   if(userDocRef===ref)await uiAlert(error.code?"No se ha podido guardar la vinculación en Firebase.":error.message,{title:"Vinculación de Apple Pay",icon:"error"});
+ }finally{if(userDocRef===ref){applePayBusy=false;renderApplePaySettings()}}
+}
+async function unlinkApplePay(){
+ const ref=userDocRef;
+ if(!ref||applePayBusy||!applePayConnection?.deviceUid)return;
+ applePayBusy=true;renderApplePaySettings("Desvinculando el atajo…");
+ try{
+   await deleteDoc(doc(ref,"applePay","connection"));
+   if(userDocRef===ref)applePayConnection={};
+ }catch(error){if(userDocRef===ref)await uiAlert("No se ha podido desvincular el atajo.",{title:"Apple Pay",icon:"error"})}
+ finally{if(userDocRef===ref){applePayBusy=false;renderApplePaySettings()}}
+}
 // Recuerda el contenido leído de cada documento para que el primer guardado solo escriba lo que cambie de verdad.
 function rememberWritten(mainData,yearDocs){
  written={main:mainData?JSON.stringify(cleanForFirestore(mainData)):null,years:new Map()};
@@ -1976,6 +2147,7 @@ function applyLegacySnapshot(snap){
 }
 async function startApp(user){
  appReady=false;
+ stopApplePayListener?.();stopApplePayListener=null;applePayStream=null;applePayBusy=false;applePayConnection=null;
  clearTimeout(remoteSaveTimer);remoteSaveTimer=null;
  pendingRemoteSaves.clear();remoteSaveFailed=false;saveNotificationsEnabled=false;syncConflict=false;waitingForConnection=false;
  if(unsubscribeMain){unsubscribeMain();unsubscribeMain=null} // por si se reintenta tras un error
@@ -2035,6 +2207,7 @@ async function startApp(user){
  if(deepPage&&document.getElementById("page-"+deepPage)){showPage(deepPage,"instant");history.replaceState(null,"",location.pathname)}
  else showPage("dashboard","instant");
  appReady=true;
+ subscribeApplePay();
  if(initial.serverChecked)finishStartupUpdates();
  else refreshFirebaseState();
  renderSyncStatus();
@@ -2042,6 +2215,7 @@ async function startApp(user){
 }
 function stopApp(){
  appReady=false;
+ stopApplePayListener?.();stopApplePayListener=null;applePayStream=null;applePayBusy=false;applePayConnection=null;
  syncInfo.checkedAt=null;syncInfo.awaiting=true;syncInfo.checking=false;syncInfo.readError="";syncRefreshPromise=null;refreshAfterSave=false;startupUpdatesPending=false;startupUpdatesRunning=false;startupUpdatesToken=null;
  document.querySelectorAll(".sync-control").forEach(control=>{control.open=false});
  if(remoteSaveTimer)flushRemoteSave();
@@ -3973,7 +4147,7 @@ function showPage(name,scrollBehavior="smooth"){
  window.scrollTo({top:0,behavior:scrollBehavior});
  if(name==="dashboard"){layoutDashboardCards();setTimeout(renderCharts,20)}
  if(name==="assets")setTimeout(drawNetWorthChart,20);
- if(name==="settings")refreshPushUI();
+ if(name==="settings"){refreshPushUI();refreshApplePaySettings()}
  if(name==="reconcile"){renderReconcileAccounts();renderReconcile()}
  syncBackTrap();
 }
@@ -4374,6 +4548,8 @@ el("goCurrent").onclick=()=>{const n=new Date();el("periodMode").value="month";e
 ["searchText","searchType","searchCategory","searchFrom","searchTo"].forEach(id=>el(id).addEventListener(id==="searchText"?"input":"change",()=>{el("filterNotice").hidden=true;renderMovements()}));
 el("exportData").onclick=exportData;el("exportRecovery").onclick=exportRecovery;el("importData").onchange=e=>importData(e.target.files[0]);el("clearAll").onclick=clearAll;
 el("pushEnable").onclick=enablePush;el("pushDisable").onclick=disablePush;el("pushTest").onclick=sendTestPush;el("pushExpenses").onchange=updatePushPrefs;el("pushInvestments").onchange=updatePushPrefs;el("pushMaturities").onchange=updatePushPrefs;el("pushMonthlyCheck").onchange=updatePushPrefs;
+el("applePayForm").addEventListener("submit",linkApplePay);
+el("applePayUnlink").addEventListener("click",unlinkApplePay);
 el("saveGoal").onclick=saveGoal;el("cancelGoal").onclick=()=>{cancelGoalEdit();el("goalFormDetails").open=false};
 el("rcFile").onchange=e=>readBankFile(e.target.files[0]);el("rcAccount").onchange=renderReconcile;el("rcMin").oninput=renderReconcile;el("rcSkipHucha").onchange=renderReconcile;
 el("reconcileThreshold").onchange=()=>{const v=Number(String(el("reconcileThreshold").value).replace(",","."));if(!Number.isFinite(v)||v<0){el("reconcileThreshold").value=reconcileThreshold();return uiError("Pon un importe en euros (0 o más).")}state.meta.reconcileThreshold=v;saveState();toast("Umbral guardado")};
@@ -4466,7 +4642,7 @@ el("loginGoogle").onclick=login;el("loginFallback").onclick=login;el("logoutSide
 el("authRetry").onclick=()=>{if(pendingUser)enterApp(pendingUser)};
 enableSheetSwipe();
 initSyncControls();
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushRemoteSave();else{refreshFirebaseState();checkPendingRecurring()}});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushRemoteSave();else{refreshFirebaseState();checkPendingRecurring();if(appReady&&applePayStream?.error)subscribeApplePay()}});
 setInterval(checkPendingRecurring,60000); // por si la app se queda abierta y cambia el día sin salir de ella
 for(const event of ["online","offline"])window.addEventListener(event,()=>{
  if(event==="online"&&remoteSaveTimer&&!pendingRemoteSaves.size)flushRemoteSave();
