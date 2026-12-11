@@ -1975,7 +1975,9 @@ function purchaseMerchantKey(description){
 }
 function categorizeImportedPurchases(main,years,movements){
  const history=assembleState(main,years).state;
- const expenseCategories=new Set(history.categories.filter(c=>c.type==="Gasto").map(c=>c.id));
+ const expenses=history.categories.filter(c=>c.type==="Gasto");
+ const expenseCategories=new Set(expenses.map(c=>c.id));
+ const diningCategories=expenses.filter(c=>/^restaurantes?$/.test(purchaseMerchantKey(c.name)));
  const byMerchant=new Map(movements.map(m=>[purchaseMerchantKey(m.description),[]]));
  for(const past of history.movements){
    // Una categoría elegida por la app no cuenta como una decisión del usuario.
@@ -1983,10 +1985,15 @@ function categorizeImportedPurchases(main,years,movements){
    byMerchant.get(purchaseMerchantKey(past.description))?.push(past);
  }
  return movements.map(m=>{
-   const matches=byMerchant.get(purchaseMerchantKey(m.description)).filter(past=>past.date&&past.date<=m.date);
-   if(matches.length<2)return m;
-   const categoryId=matches[0].categoryId;
-   return matches.every(past=>past.categoryId===categoryId)?{...m,categoryId,categoryInferred:true}:m;
+   const merchant=purchaseMerchantKey(m.description);
+   const matches=byMerchant.get(merchant).filter(past=>past.date&&past.date<=m.date);
+   let categoryId="";
+   if(matches.length>=2&&matches.every(past=>past.categoryId===matches[0].categoryId)){
+     categoryId=matches[0].categoryId;
+   }else if(!matches.length&&diningCategories.length===1&&/^(?:(?:el|la) )?(?:restaurante|bar|cafeter[ií]a)[\s:–-]+[\p{L}\p{N}]/u.test(merchant)){
+     categoryId=diningCategories[0].id;
+   }
+   return categoryId?{...m,categoryId,categoryInferred:true}:m;
  });
 }
 function applePayYearUpdates(main,years,movements,revision,now){

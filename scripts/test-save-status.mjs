@@ -150,16 +150,19 @@ await test('Apple Pay incorpora el gasto y consume el recibo en la misma transac
  const retry=ingest();await settle();assert.equal(a.operations.at(-1).writes.length,0);await a.ack();await retry;
  assert.equal(a.server.get('2026').movements.length,2);
 });
-await test('Las compras importadas solo se categorizan con historial suficiente y unánime',async()=>{
+await test('Las compras importadas respetan el historial y solo deducen Restaurantes si el nombre es claro',async()=>{
  const history=(id,description,categoryId,date='2026-03-01',extra={})=>({id,description,categoryId,date,type:'Gasto',amount:3,...extra});
  const a=app({...empty(),categories:[
    {id:'food',name:'Supermercado',type:'Gasto'},
    {id:'shopping',name:'Compras',type:'Gasto'},
+   {id:'dining',name:'Restaurantes',type:'Gasto'},
    {id:'income',name:'Otros ingresos',type:'Ingreso'}
  ],movements:[
    history('m1','MERCADONA','food'),history('a1','Amazon','shopping'),history('a2','Amazon','shopping'),
    history('x1','Cafetería','shopping'),history('x2','Cafetería','shopping',undefined,{categoryInferred:true}),
-   history('x3','Cafetería','income',undefined,{type:'Ingreso'}),history('x4','Cafetería','shopping','2026-12-10')
+   history('x3','Cafetería','income',undefined,{type:'Ingreso'}),history('x4','Cafetería','shopping','2026-12-10'),
+   history('c1','Bar Conocido','food'),history('c2','Bar Conocido','dining'),
+   history('p1','Restaurante Prueba','shopping'),history('p2','Restaurante Prueba','shopping')
  ]});
  await a.start();
  // Otro dispositivo añadió un año de historial después de que este iniciase sesión.
@@ -167,7 +170,8 @@ await test('Las compras importadas solo se categorizan con historial suficiente 
  a.server.set('2025',{_syncRevision:'remote-2025',movements:[
    history('m2',' mercadona ','food','2025-11-25'),history('a3','AMAZON','food','2025-11-25')
  ]});
- const purchases=['Mercadona','Amazon','Cafetería','Amazon Marketplace','Comercio nuevo'];
+ const purchases=['Mercadona','Amazon','Cafetería','Amazon Marketplace','Comercio nuevo',
+   'Restaurante Casa Pepe','Bar La Plaza','La Cafetería Avenida','Barbería Central','Bar Conocido','Restaurante Prueba'];
  a.context.receiptRefs=purchases.map((description,i)=>{
    const id=`purchase-20261209000000${i}`;
    a.server.set(id,{status:'pending',description,accountId:'cash',amountCents:123,date:'2026-12-09',currency:'EUR'});
@@ -178,7 +182,9 @@ await test('Las compras importadas solo se categorizan con historial suficiente 
  const newMovements=a.server.get('2026').movements.filter(m=>m.id.startsWith('applepay-'));
  assert.deepEqual(newMovements.map(m=>[m.description,m.categoryId,m.categoryInferred]),[
    ['Mercadona','food',true],['Amazon','',undefined],['Cafetería','',undefined],
-   ['Amazon Marketplace','',undefined],['Comercio nuevo','',undefined]
+   ['Amazon Marketplace','',undefined],['Comercio nuevo','',undefined],
+   ['Restaurante Casa Pepe','dining',true],['Bar La Plaza','dining',true],['La Cafetería Avenida','dining',true],
+   ['Barbería Central','',undefined],['Bar Conocido','',undefined],['Restaurante Prueba','shopping',true]
  ]);
  assert.equal(a.server.get('2025')._syncRevision,'remote-2025');
 });
