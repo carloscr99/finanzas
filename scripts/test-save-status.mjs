@@ -150,12 +150,16 @@ await test('Apple Pay incorpora el gasto y consume el recibo en la misma transac
  const retry=ingest();await settle();assert.equal(a.operations.at(-1).writes.length,0);await a.ack();await retry;
  assert.equal(a.server.get('2026').movements.length,2);
 });
-await test('Las compras importadas respetan el historial y solo deducen Restaurantes si el nombre es claro',async()=>{
+await test('Las compras importadas respetan el historial y solo deducen categorías claras por nombre',async()=>{
  const history=(id,description,categoryId,date='2026-03-01',extra={})=>({id,description,categoryId,date,type:'Gasto',amount:3,...extra});
  const a=app({...empty(),categories:[
    {id:'food',name:'Supermercado',type:'Gasto'},
    {id:'shopping',name:'Compras',type:'Gasto'},
    {id:'dining',name:'Restaurantes',type:'Gasto'},
+   {id:'transport',name:'Transporte',type:'Gasto'},
+   {id:'fuel',name:'Gasolina',type:'Gasto'},
+   {id:'health',name:'Salud',type:'Gasto'},
+   {id:'leisure',name:'Ocio',type:'Gasto'},
    {id:'income',name:'Otros ingresos',type:'Ingreso'}
  ],movements:[
    history('m1','MERCADONA','food'),history('a1','Amazon','shopping'),history('a2','Amazon','shopping'),
@@ -171,7 +175,9 @@ await test('Las compras importadas respetan el historial y solo deducen Restaura
    history('m2',' mercadona ','food','2025-11-25'),history('a3','AMAZON','food','2025-11-25')
  ]});
  const purchases=['Mercadona','Amazon','Cafetería','Amazon Marketplace','Comercio nuevo',
-   'Restaurante Casa Pepe','Bar La Plaza','La Cafetería Avenida','Barbería Central','Bar Conocido','Restaurante Prueba'];
+   'Restaurante Casa Pepe','Bar La Plaza','La Cafetería Avenida','Barbería Central','Bar Conocido','Restaurante Prueba',
+   'Supermercado La Plaza','Aparcamiento Central','Farmacia Mayor','Cine Avenida','Estación de servicio Repsol',
+   'Supermercado y gasolinera Valle','Clínica veterinaria Norte','El Mercado de la Plaza'];
  a.context.receiptRefs=purchases.map((description,i)=>{
    const id=`purchase-20261209000000${i}`;
    a.server.set(id,{status:'pending',description,accountId:'cash',amountCents:123,date:'2026-12-09',currency:'EUR'});
@@ -184,7 +190,11 @@ await test('Las compras importadas respetan el historial y solo deducen Restaura
    ['Mercadona','food',true],['Amazon','',undefined],['Cafetería','',undefined],
    ['Amazon Marketplace','',undefined],['Comercio nuevo','',undefined],
    ['Restaurante Casa Pepe','dining',true],['Bar La Plaza','dining',true],['La Cafetería Avenida','dining',true],
-   ['Barbería Central','',undefined],['Bar Conocido','',undefined],['Restaurante Prueba','shopping',true]
+   ['Barbería Central','',undefined],['Bar Conocido','',undefined],['Restaurante Prueba','shopping',true],
+   ['Supermercado La Plaza','food',true],['Aparcamiento Central','transport',true],
+   ['Farmacia Mayor','health',true],['Cine Avenida','leisure',true],['Estación de servicio Repsol','',undefined],
+   ['Supermercado y gasolinera Valle','',undefined],['Clínica veterinaria Norte','',undefined],
+   ['El Mercado de la Plaza','',undefined]
  ]);
  assert.equal(a.server.get('2025')._syncRevision,'remote-2025');
 });
