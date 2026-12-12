@@ -27,8 +27,14 @@ function parseFtDate(text) {
   return `${m[3]}-${String(month).padStart(2, "0")}-${String(m[2]).padStart(2, "0")}`;
 }
 
+// Una fuente que no responde no puede dejar el workflow parado: cada petición se corta a los 30 s.
+const FETCH_TIMEOUT_MS = 30_000;
+
 async function fetchText(url) {
-  const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "text/html,application/json" } });
+  const res = await fetch(url, {
+    headers: { "User-Agent": UA, Accept: "text/html,application/json" },
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+  });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.text();
 }

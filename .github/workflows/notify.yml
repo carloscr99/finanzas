@@ -23,6 +23,7 @@ concurrency:
 jobs:
   notify:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Descargar el repositorio
         uses: actions/checkout@v4

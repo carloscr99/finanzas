@@ -1,58 +1,31 @@
-// Pruebas unitarias de la lógica de la app (index.html) sin navegador ni Firebase: recurrentes con último pago,
+// Pruebas unitarias de la lógica de la app (js/core/) sin navegador ni Firebase: recurrentes con último pago,
 // vencimientos, intereses, objetivos de ahorro y cuadre con el extracto del banco.
-// Se extraen las funciones del propio index.html y se ejecutan con un estado de prueba y la fecha fijada.
+// Importa los módulos de js/core/ y los ejecuta con un estado de prueba y la fecha fijada.
 // Se ejecutan con: npm test (o node scripts/test-app-features.mjs)
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { setTodayForTests } from "../js/core/dates.js";
+import { bindState } from "../js/core/store.js";
+import { euro as euroFormat } from "../js/core/format.js";
+import { rc } from "../js/core/reconcile.js";
+import * as dates from "../js/core/dates.js";
+import * as accounts from "../js/core/accounts.js";
+import * as interest from "../js/core/interest.js";
+import * as recurring from "../js/core/recurring.js";
+import * as goals from "../js/core/goals.js";
+import * as reconcile from "../js/core/reconcile.js";
+import * as state from "../js/core/state.js";
 
-const source = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-
-// Devuelve el texto completo de `function nombre(...){...}` contando llaves (las de cadenas y plantillas van emparejadas).
-function fn(name) {
-  const start = source.search(new RegExp(`(^|[^\\w.])function ${name}\\(`, "m"));
-  assert.ok(start >= 0, `no encuentro la función ${name} en index.html`);
-  const from = source.indexOf("function", start);
-  let i = source.indexOf("{", source.indexOf(")", from)), depth = 0;
-  for (; i < source.length; i++) {
-    if (source[i] === "{") depth++;
-    else if (source[i] === "}" && --depth === 0) break;
-  }
-  return source.slice(from, i + 1);
-}
-function constant(name) {
-  const m = new RegExp(`const ${name}=[^\\n]*`).exec(source);
-  assert.ok(m, `no encuentro la constante ${name}`);
-  return m[0];
-}
-
-const FUNCTIONS = [
-  "esNumberFormat", "normText", "textTokens", "assetMatchScore", "bestAssetForText", "escapeHtml", "formatDate",
-  "daysInMonthUTC", "addMonthsISO", "addDaysISO", "nextDate", "freqLabel", "monthStartISO",
-  "isDebt", "assetMarketConfig", "isInvestmentAsset", "isCurrentAccount", "savingsAccounts", "getCat",
-  "movementNet", "legacyCurrentAccount", "movementAccountId", "netSince", "currentAccountValue", "movementAccounts",
-  "supportsInterest", "assetInterestRate", "fmtRate", "netRate", "parseRate", "accrueInterest",
-  "recurringEnded", "recurringRemaining",
-  "supportsMaturity", "daysUntil", "inTimeText", "upcomingEvents",
-  "recurringAsset", "goalAssets", "goalRecurring", "monthlyEquivalent", "goalCurrent", "goalReturn", "simulateGoal",
-  "monthYear", "goalStatus",
-  "reconcileThreshold", "parseBankDate", "parseBankAmount", "parseBankSheet", "reconcileMatch", "normalizeState"
-];
-const CONSTANTS = ["TEXT_STOP", "SAVINGS_TAX", "NO_ACCOUNT", "months"];
-
-const code = `
-${CONSTANTS.map(constant).join("\n")}
-let state, TODAY;
-const rc = {rows:null,file:"",balance:null,balanceDate:null};
-${FUNCTIONS.map(fn).join("\n")}
-const euro = esNumberFormat({style:"currency",currency:"EUR"});
-function todayISO(){return TODAY}
-function uuid(){return "id-"+Math.random().toString(16).slice(2)}
-function defaultState(){return{categories:[],movements:[],recurring:[],assets:[],transfers:[],budgets:{},goals:[],meta:{}}}
-return {
-  setState(s){state=s}, setToday(t){TODAY=t}, rc, euro,
-  ${FUNCTIONS.join(", ")}
-};`;
-const app = new Function(code)();
+// La lógica vive en módulos ES (js/core/) que se importan tal cual; el estado de prueba se enlaza con bindState
+// y la fecha de «hoy» se fija con setTodayForTests.
+let current;
+bindState(() => current);
+const app = {
+  ...dates, ...accounts, ...interest, ...recurring, ...goals, ...reconcile, ...state,
+  setState(s) { current = s; },
+  setToday(t) { setTodayForTests(t); },
+  rc,
+  euro: euroFormat
+};
 
 let checks = 0;
 function test(name, body) {
