@@ -3,15 +3,16 @@ import { state } from "../app-state.js";
 import { isCurrentAccount } from "../core/accounts.js";
 import { uuid } from "../core/state.js";
 import { assembleState, groupMovementsByYear, movementYear } from "../core/sync.js";
-import { collection, deleteDoc, doc, getDocFromServer, limit, onSnapshot, query, runTransaction, setDoc, usingMock, where } from "../firebase.js";
-import { uiAlert, uiConfirm } from "../ui/dialogs.js";
+import { collection, deleteDoc, doc, getDocFromServer, limit, onSnapshot, query, runTransaction, usingMock, where } from "../firebase.js";
+import { uiAlert } from "../ui/dialogs.js";
 import { el } from "../ui/dom.js";
 import { currentPage } from "../ui/navigation.js";
 import { nowISO } from "./meta.js";
-import { db, knownMovementYears, legacyWrites, userDocRef } from "./persistence.js";
+import { db, knownMovementYears, legacyWrites, resumeSyncAfterDeviceSettings, userDocRef } from "./persistence.js";
 
 // Los recibos del atajo se guardan por separado y se incorporan a Movimientos al sincronizar.
 let stopApplePayListener=null,applePayStream=null,applePayBusy=false,applePayConnection=null;
+let applePayRefreshDeferred=false;
 function applePayMovement(id,purchase,createdAt){
  const date=new Date(purchase.date+"T00:00:00Z");
  if(!Number.isFinite(date.valueOf())||date.toISOString().slice(0,10)!==purchase.date)return null;
@@ -108,9 +109,21 @@ async function importApplePayBatch(stream,refs){
 }
 export function stopApplePay(){
  stopApplePayListener?.();
- stopApplePayListener=null;applePayStream=null;applePayBusy=false;applePayConnection=null;
+ stopApplePayListener=null;applePayStream=null;applePayBusy=false;applePayConnection=null;applePayRefreshDeferred=false;
 }
 export function retryApplePay(){if(applePayStream?.error)subscribeApplePay()}
+export function deferSyncDuringDeviceSettings(){
+ if(!applePayBusy)return false;
+ applePayRefreshDeferred=true;
+ return true;
+}
+function finishApplePaySettings(ref){
+ if(userDocRef!==ref)return;
+ const refresh=applePayRefreshDeferred;
+ applePayRefreshDeferred=false;applePayBusy=false;
+ renderApplePaySettings();
+ resumeSyncAfterDeviceSettings(refresh);
+}
 async function drainApplePay(stream){
  if(applePayStream!==stream||stream.running||!stream.refs.length)return;
  stream.running=true;
@@ -148,16 +161,19 @@ function applePayAccounts(){
 }
 function renderApplePaySettings(message){
  const select=el("applePayAccount"),selected=select.value;
+ const linked=!!applePayConnection?.deviceUid;
  const accounts=applePayAccounts();
  const prompt=new Option(accounts.length?"Selecciona tu cuenta corriente":"No tienes cuentas corrientes","");
  prompt.disabled=true;
  select.replaceChildren(prompt,...accounts.map(a=>new Option(a.name,a.id)));
  const preferred=[selected,applePayConnection?.accountId].find(id=>accounts.some(a=>a.id===id));
  select.value=preferred||(accounts.length===1?accounts[0].id:"");
- select.disabled=applePayBusy||!accounts.length;
+ select.hidden=linked;select.labels[0].hidden=linked;
+ select.disabled=linked||applePayBusy||!accounts.length;
  const linkedAccount=state.assets.find(a=>a.id===applePayConnection?.accountId);
- el("applePayLink").disabled=applePayBusy||!accounts.length||legacyWrites||applePayConnection===null;
- el("applePayUnlink").hidden=!applePayConnection?.deviceUid;
+ el("applePayLink").hidden=linked;
+ el("applePayLink").disabled=linked||applePayBusy||!accounts.length||legacyWrites||applePayConnection===null;
+ el("applePayUnlink").hidden=!linked;
  el("applePayUnlink").disabled=applePayBusy;
  el("applePayStatus").textContent=message||(legacyWrites?"Publica las reglas de Firestore para usar el registro automático.":
    applePayConnection===null?"Comprobando la vinculación…":
@@ -183,12 +199,10 @@ export async function refreshApplePaySettings(){
 async function linkApplePay(event){
  event.preventDefault();
  const ref=userDocRef,accountId=el("applePayAccount").value;
- if(!ref||applePayBusy||!applePayAccounts().some(a=>a.id===accountId))return;
+ if(!ref||applePayBusy||!applePayConnection||applePayConnection.deviceUid||!applePayAccounts().some(a=>a.id===accountId))return;
  if(usingMock){renderApplePaySettings("En la demostración local puedes simular compras. Vincula tu iPhone en la web publicada.");return}
  applePayBusy=true;renderApplePaySettings("Preparando la configuración del atajo…");
  try{
-   if(applePayConnection?.deviceUid&&!(await uiConfirm("La configuración anterior dejará de aceptar compras.",{title:"¿Sustituir la vinculación actual?",confirmText:"Vincular"})))return;
-   if(userDocRef!==ref)return;
    const key=encodeURIComponent(firebaseConfig.apiKey);
    // Una identidad anónima independiente. La sesión de Google de Finanzas sigue separada.
    const response=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${key}`,{
@@ -200,8 +214,15 @@ async function linkApplePay(event){
    }
    if(userDocRef!==ref)return;
    const link={deviceUid:identity.localId,accountId};
-   await setDoc(doc(ref,"applePay","connection"),link);
+   const connectionRef=doc(ref,"applePay","connection");
+   const existing=await runTransaction(db,async tx=>{
+     const snap=await tx.get(connectionRef);
+     if(snap.exists())return snap.data();
+     if(userDocRef===ref)tx.set(connectionRef,link);
+     return null;
+   });
    if(userDocRef!==ref)return;
+   if(existing){applePayConnection=existing;return}
    applePayConnection=link;
    const config={
      refreshUrl:`https://securetoken.googleapis.com/v1/token?key=${key}`,
@@ -213,7 +234,7 @@ async function linkApplePay(event){
    setTimeout(()=>URL.revokeObjectURL(url),1000);
  }catch(error){
    if(userDocRef===ref)await uiAlert(error.code?"No se ha podido guardar la vinculación en Firebase.":error.message,{title:"Registro automático de compras",icon:"error"});
- }finally{if(userDocRef===ref){applePayBusy=false;renderApplePaySettings()}}
+ }finally{finishApplePaySettings(ref)}
 }
 async function unlinkApplePay(){
  const ref=userDocRef;
@@ -223,7 +244,7 @@ async function unlinkApplePay(){
    await deleteDoc(doc(ref,"applePay","connection"));
    if(userDocRef===ref)applePayConnection={};
  }catch(error){if(userDocRef===ref)await uiAlert("No se ha podido desvincular el dispositivo.",{title:"Registro automático de compras",icon:"error"})}
- finally{if(userDocRef===ref){applePayBusy=false;renderApplePaySettings()}}
+ finally{finishApplePaySettings(ref)}
 }
 export function initApplePaySettings(){
  el("applePayForm").addEventListener("submit",linkApplePay);

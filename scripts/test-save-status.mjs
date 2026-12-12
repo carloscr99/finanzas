@@ -32,7 +32,7 @@ function app(initial=empty(),shared){
   }),
   setTimeout(fn,delay){const id=++timerId;timers.set(id,{fn,delay});return id},clearTimeout:id=>timers.delete(id)
  });
- vm.runInContext(syncSource+'\n'+applePaySource+'\n'+section('let currentUser=null','async function startApp(user)')+'\nlet toastTimer=null;\n'+section('function toast(msg,','function parseAmount(')+section('for(const event of ["online","offline"])','window.addEventListener("pagehide"')+`
+ vm.runInContext(syncSource+'\n'+applePaySource+'\n'+section('let currentUser=null','async function startApp(user)')+section('function resumeSyncAfterDeviceSettings(','// Enganche de eventos')+'\nlet toastTimer=null;\n'+section('function toast(msg,','function parseAmount(')+section('for(const event of ["online","offline"])','window.addEventListener("pagehide"')+`
  currentUser={uid:'u'};userDocRef={id:'account'};yearsColRef={id:'years'};
  recordNetWorthPoint=()=>{};renderSyncStatus=()=>{syncStates.push(syncStatus().state)};
  recoveryEntry=async(uid,change)=>{const entry=backups.get(uid)||{pending:null,confirmed:[]};if(change)change(entry);backups.set(uid,entry);return entry};
@@ -264,6 +264,20 @@ await test('La vuelta a la app dispara una comprobación real del servidor',asyn
  const a=app();await a.start();let reads=0;a.context.getFresh=()=>{reads++;return serverState(a)};a.run('loadServerState=async()=>getFresh();checkPendingRecurring=()=>{}');
  a.context.document={visibilityState:'visible',addEventListener:(event,fn)=>a.handlers.set(event,fn)};
  a.run(section('document.addEventListener("visibilitychange"','for(const event of ["online","offline"])'));a.handlers.get('visibilitychange')();await settle();assert.equal(reads,1);assert.equal(status(a),'ready');
+});
+await test('Volver a la app durante la vinculación espera al guardado y comprueba Firebase una vez',async()=>{
+ const a=app();await a.start();let reads=0;
+ a.context.getFresh=()=>{reads++;return serverState(a)};
+ a.context.document={visibilityState:'visible',addEventListener:(event,fn)=>a.handlers.set(event,fn)};
+ a.run('loadServerState=async()=>getFresh();checkPendingRecurring=()=>{};renderApplePaySettings=()=>{};applePayBusy=true');
+ a.run(section('document.addEventListener("visibilitychange"','for(const event of ["online","offline"])'));
+ a.handlers.get('visibilitychange')();a.handlers.get('visibilitychange')();await settle();
+ assert.equal(reads,0);assert.equal(status(a),'ready');
+ a.run('finishApplePaySettings(userDocRef)');await settle();
+ assert.equal(reads,1);assert.equal(status(a),'ready');
+ a.run('loadServerState=async()=>{throw {code:"unavailable"}};applePayBusy=true');
+ a.handlers.get('visibilitychange')();a.run('finishApplePaySettings(userDocRef)');await settle();
+ assert.equal(status(a),'error');
 });
 await test('La reconexión comprueba Firebase antes de volver al estado actualizado',async()=>{
  const a=app();await a.start();a.context.navigator.onLine=false;a.handlers.get('offline')();assert.equal(status(a),'offline');let resolve;a.context.serverRead=new Promise(r=>resolve=r);a.run('loadServerState=()=>serverRead');a.context.navigator.onLine=true;a.handlers.get('online')();assert.equal(status(a),'checking');resolve(serverState(a));await settle();assert.equal(status(a),'ready');

@@ -5,7 +5,7 @@ import { setAuthStatus, showAuthScreen } from "../auth.js";
 import { todayISO } from "../core/dates.js";
 import { defaultState, normalizeState, uuid } from "../core/state.js";
 import { assembleState, cleanForFirestore, mergeSyncValue, sameSyncValue, splitState, stateSignature, syncConflictError, syncContent } from "../core/sync.js";
-import { retryApplePay, stopApplePay, subscribeApplePay } from "./apple-pay.js";
+import { deferSyncDuringDeviceSettings, retryApplePay, stopApplePay, subscribeApplePay } from "./apple-pay.js";
 import { ensureInitialPortfolioUpdateReference } from "./meta.js";
 import { portfolioTotals, refreshDerivedAssets } from "./portfolio.js";
 import { updateMarketPrices } from "./prices.js";
@@ -483,10 +483,19 @@ export function stopApp(){
  showAuthScreen(true);
 }
 
+export function resumeSyncAfterDeviceSettings(deferred){
+ if(!appReady||document.visibilityState==="hidden")return;
+ if(deferred||syncInfo.readError)refreshFirebaseState();
+}
+
 // Enganche de eventos y arranque de este apartado (lo llama js/app.js una sola vez).
 export function initPersistence(){
  initSyncControls();
- document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushRemoteSave();else{refreshFirebaseState();checkPendingRecurring();if(appReady)retryApplePay()}});
+ document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="hidden"){flushRemoteSave();return}
+  if(!deferSyncDuringDeviceSettings())refreshFirebaseState();
+  checkPendingRecurring();if(appReady)retryApplePay();
+ });
  for(const event of ["online","offline"])window.addEventListener(event,()=>{
   if(event==="online"&&remoteSaveTimer&&!pendingRemoteSaves.size)flushRemoteSave();
   if(event==="online"){refreshAfterSave=true;refreshFirebaseState()}else syncInfo.awaiting=true;
