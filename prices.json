@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12T08:59:39.955Z",
+  "updatedAt": "2026-12-12T21:44:00.269Z",
   "currency": "EUR",
   "assets": {
     "LU0996182563": {
@@ -92,8 +92,8 @@
     },
     "IE00BFZMJT78": {
       "name": "Neuberger Berman Short Duration Euro Bond Fund EUR I Acc",
-      "price": 118.44,
-      "priceDate": "2026-12-10",
+      "price": 118.4,
+      "priceDate": "2026-12-11",
       "source": "Financial Times (markets.ft.com)",
       "history": {
         "2026-10-23": 117.45,
@@ -129,12 +129,13 @@
         "2026-12-07": 118.47,
         "2026-12-08": 118.48,
         "2026-12-09": 118.45,
-        "2026-12-10": 118.44
+        "2026-12-10": 118.44,
+        "2026-12-11": 118.4
       }
     },
     "BTC": {
       "name": "Bitcoin",
-      "price": 44070,
+      "price": 44500,
       "priceDate": "2026-12-12",
       "source": "CoinGecko",
       "history": {
@@ -187,13 +188,13 @@
         "2026-12-09": 46313,
         "2026-12-10": 44024,
         "2026-12-11": 43431,
-        "2026-12-12": 44070
+        "2026-12-12": 44500
       }
     },
     "IE00BYX5NX33": {
       "name": "Fidelity MSCI World Index Fund EUR P Acc",
-      "price": 14.05,
-      "priceDate": "2026-12-10",
+      "price": 14.03,
+      "priceDate": "2026-12-11",
       "source": "Financial Times (markets.ft.com)",
       "history": {
         "2026-10-23": 14.44,
@@ -230,13 +231,14 @@
         "2026-12-07": 14.27,
         "2026-12-08": 14.3,
         "2026-12-09": 14.3,
-        "2026-12-10": 14.05
+        "2026-12-10": 14.05,
+        "2026-12-11": 14.03
       }
     },
     "IE0031786696": {
       "name": "Vanguard Emerging Markets Stock Index Fund EUR Acc",
-      "price": 289.94,
-      "priceDate": "2026-12-10",
+      "price": 282.2,
+      "priceDate": "2026-12-11",
       "source": "Financial Times (markets.ft.com)",
       "history": {
         "2026-10-23": 297.31,
@@ -272,7 +274,8 @@
         "2026-12-07": 288.48,
         "2026-12-08": 289.27,
         "2026-12-09": 287.68,
-        "2026-12-10": 289.94
+        "2026-12-10": 289.94,
+        "2026-12-11": 282.2
       }
     },
     "IE00B4ND3602": {
@@ -322,8 +325,8 @@
     },
     "IE00BH65QP47": {
       "name": "Vanguard Global Short-Term Bond Index Fund EUR Hedged Acc",
-      "price": 105.56,
-      "priceDate": "2026-12-10",
+      "price": 105.65,
+      "priceDate": "2026-12-11",
       "source": "Financial Times (markets.ft.com)",
       "history": {
         "2026-10-23": 104.88,
@@ -359,7 +362,8 @@
         "2026-12-07": 105.42,
         "2026-12-08": 105.44,
         "2026-12-09": 105.51,
-        "2026-12-10": 105.56
+        "2026-12-10": 105.56,
+        "2026-12-11": 105.65
       }
     }
   }
