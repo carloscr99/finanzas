@@ -2512,6 +2512,21 @@ function netOnDate(date,accountId){const legacy=legacyCurrentAccount()?.id||"";r
 function netSince(date,accountId){const legacy=legacyCurrentAccount()?.id||"";return state.movements.filter(m=>m.date>=date&&movementAccountId(m,legacy)===accountId).reduce((s,m)=>s+movementNet(m),0)}
 function setAccountReference(a,balance,date){a.refBalance=Number(balance)||0;a.refDate=date||todayISO();a.refDayNet=netOnDate(a.refDate,a.id);a.updatedAt=a.refDate;a.priceSource="Saldo real";refreshDerivedAssets()}
 function currentAccountValue(a){return Number(a.refBalance||0)+netSince(a.refDate||todayISO(),a.id)-Number(a.refDayNet||0)}
+// Al editar un movimiento, la cuenta corriente solo debe moverse por la diferencia (importe nuevo - importe anterior).
+// Como su saldo se deriva de los movimientos desde refDate, cambiar la fecha a un lado u otro de la referencia (o del día
+// de refDayNet) lo contaría entero otra vez o lo descontaría; se compensa ajustando refBalance.
+function currentAccountOfMovement(m){const id=movementAccountId(m),a=id?state.assets.find(x=>x.id===id):null;return a&&isCurrentAccount(a)?a:null}
+function currentAccountSnapshot(movs){const snap=new Map();movs.forEach(m=>{const a=currentAccountOfMovement(m);if(a&&!snap.has(a.id))snap.set(a.id,currentAccountValue(a))});return snap}
+function keepCurrentAccountsByDifference(snap,prev,next){
+ const oldId=currentAccountOfMovement(prev)?.id,newId=currentAccountOfMovement(next)?.id;
+ snap.forEach((before,id)=>{
+   const a=state.assets.find(x=>x.id===id);if(!a)return;
+   const expected=before-(id===oldId?movementNet(prev):0)+(id===newId?movementNet(next):0);
+   const fix=Math.round((expected-currentAccountValue(a))*100)/100;
+   if(fix)a.refBalance=Math.round((Number(a.refBalance||0)+fix)*100)/100;
+   a.value=currentAccountValue(a);a.invested=a.value;
+ });
+}
 function refreshDerivedAssets(){state.assets.forEach(a=>{if(isCurrentAccount(a)){if(a.refDate==null)setAccountReference(a,a.value,a.createdAt||todayISO());a.value=currentAccountValue(a);a.invested=a.value}})}
 // Compra recurrente de un fondo con ISIN: no sabemos las participaciones exactas hasta que MyInvestor ejecuta la orden, así que
 // se estiman con la última cotización (importe / precio) y se marcan como estimadas. Cuando prices.json trae el valor
@@ -2888,7 +2903,9 @@ function persistMovement(d,id){
      const next={...prev,date,type,categoryId,description,amount};
      if(accountId)next.accountId=accountId;
      if(usesUnits){next.assetId=assetId;next.units=units;if(estimated)next.unitsEstimated=true;else delete next.unitsEstimated}else{const wasLinked=!!prev.assetId;delete next.assetId;delete next.units;if(wasLinked)linkSavingsAccount(next)}
+     const curBefore=currentAccountSnapshot([prev,next]);
      state.movements[i]=next;applyMovementEffects(next,1);
+     keepCurrentAccountsByDifference(curBefore,prev,next);
    }else return "Este movimiento ya no está disponible.";
  }else{
    const m={id:uuid(),date,type,categoryId,description,amount,createdAt:nowISO()};
