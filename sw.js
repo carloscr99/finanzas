@@ -1,13 +1,35 @@
 // Service worker de Mis Finanzas: cachea la "carcasa" de la app para que, instalada en el móvil, abra al instante
 // y también sin conexión. Los datos (Firestore), el login (Google) y las cotizaciones (prices.json) nunca pasan por aquí.
 //
-// Sube la versión de CACHE cada vez que cambie la lista PRECACHE (por ejemplo al actualizar Chart.js o Firebase).
-const CACHE = "finanzas-v12";
-const PRECACHE = [
+// Sube la versión de CACHE cada vez que cambie la lista PRECACHE o una librería de vendor/ o de Firebase.
+// Los ficheros propios de la app (index.html, css/, js/, icons.svg) se piden a la red en cada apertura (con revalidación,
+// así nunca se mezclan ficheros de dos versiones) y la caché solo se usa sin conexión: no hace falta subir CACHE al cambiarlos.
+// Al añadir un módulo nuevo en js/ hay que apuntarlo aquí (la prueba scripts/test-service-worker.mjs lo comprueba).
+const CACHE = "finanzas-v13";
+const APP_FILES = [
   "./",
   "./index.html",
+  "./css/app.css",
+  "./icons.svg",
+  "./js/app.js",
+  "./js/icons.js",
+  "./js/firebase.js",
+  "./js/core/accounts.js",
+  "./js/core/dates.js",
+  "./js/core/format.js",
+  "./js/core/goals.js",
+  "./js/core/interest.js",
+  "./js/core/reconcile.js",
+  "./js/core/recurring.js",
+  "./js/core/state.js",
+  "./js/core/store.js",
+  "./js/core/sync.js",
+  "./js/core/text.js",
+  "./js/core/xirr.js",
   "./firebase-config.js",
-  "./push-config.js",
+  "./push-config.js"
+];
+const STATIC_FILES = [
   "./manifest.webmanifest?v=12",
   "./icon-192.png",
   "./icon-192.png?v=12",
@@ -15,19 +37,19 @@ const PRECACHE = [
   "./icon-maskable.png?v=12",
   "./badge-96.png",
   "./apple-touch-icon.png?v=12",
-  "https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.1/chart.umd.min.js",
-  "https://cdnjs.cloudflare.com/ajax/libs/limonte-sweetalert2/11.14.5/sweetalert2.all.min.js",
+  "./vendor/chart.umd.min.js",
+  "./vendor/sweetalert2.all.min.js",
   "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js",
   "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js",
   "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js"
 ];
-const CACHE_FIRST_HOSTS = ["cdnjs.cloudflare.com", "www.gstatic.com"];
+const PRECACHE = [...APP_FILES, ...STATIC_FILES];
 
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE)
       // Cada recurso se añade por separado: si uno falla (p. ej. sin red) no se cancela la instalación entera.
-      .then(cache => Promise.all(PRECACHE.map(url => cache.add(url).catch(() => null))))
+      .then(cache => Promise.all(PRECACHE.map(url => cache.add(new Request(url, { cache: "no-cache" })).catch(() => null))))
       .then(() => self.skipWaiting())
   );
 });
@@ -40,32 +62,51 @@ self.addEventListener("activate", event => {
   );
 });
 
+// Ruta relativa al ámbito del service worker (la app vive en /finanzas/ en GitHub Pages), p. ej. "js/app.js".
+function scopePath(url) {
+  const base = new URL(self.registration?.scope || "./", self.location.href).pathname;
+  return url.pathname.startsWith(base) ? url.pathname.slice(base.length) : null;
+}
+function routeFor(req) {
+  if (req.method !== "GET") return "network";
+  const url = new URL(req.url);
+  if (req.mode === "navigate") return "page";
+  if (url.origin === self.location.origin) {
+    const path = scopePath(url);
+    if (path === null) return "network";
+    // Código de la app: red primero (revalidando), caché sin conexión. El simulador de pruebas (js/dev/) nunca se guarda.
+    if (path === "" || path === "index.html" || /^(css\/[\w-]+\.css|js\/(core\/)?[\w-]+\.js|icons\.svg|firebase-config\.js|push-config\.js)$/.test(path)) return "app";
+    // Iconos, manifest y librerías fijadas de vendor/: caché primero.
+    if (/^(manifest\.webmanifest|icon-192\.png|icon-512\.png|icon-maskable\.png|badge-96\.png|apple-touch-icon\.png|vendor\/[\w.-]+\.js)$/.test(path)) return "static";
+    // Todo lo demás (prices.json, js/dev/…) va directo a la red.
+    return "network";
+  }
+  if (url.hostname === "www.gstatic.com" && url.pathname.startsWith("/firebasejs/")) return "static";
+  // Firestore, autenticación de Google y fuentes van directo a la red.
+  return "network";
+}
+
 self.addEventListener("fetch", event => {
   const req = event.request;
-  if (req.method !== "GET") return;
-  const url = new URL(req.url);
-  const sameOrigin = url.origin === self.location.origin;
-  const isShellFile = sameOrigin && /\/(index\.html|firebase-config\.js|push-config\.js|manifest\.webmanifest|icon-192\.png|icon-512\.png|icon-maskable\.png|badge-96\.png|apple-touch-icon\.png)$/.test(url.pathname);
-  const isNavigation = req.mode === "navigate";
-  const isCdn = CACHE_FIRST_HOSTS.includes(url.hostname) && /firebasejs\/|chart\.umd|sweetalert2/.test(url.pathname);
-
-  // Página e índice: red primero (así llegan las actualizaciones), caché si no hay conexión.
-  if (isNavigation || (isShellFile && /index\.html$|firebase-config\.js$/.test(url.pathname))) {
+  const route = routeFor(req);
+  if (route === "page") {
     event.respondWith(
       fetch(req)
         .then(res => { if (res.ok) putInCache(req, res.clone()); return res; })
         .catch(() => caches.match(req).then(hit => hit || caches.match("./index.html")))
     );
-    return;
-  }
-  // Iconos, manifest y librerías de CDN (versiones fijadas): caché primero.
-  if (isShellFile || isCdn) {
+  } else if (route === "app") {
+    event.respondWith(
+      fetch(req, { cache: "no-cache" })
+        .then(res => { if (res.ok) putInCache(req, res.clone()); return res; })
+        .catch(error => caches.match(req, { ignoreSearch: true }).then(hit => hit || Promise.reject(error)))
+    );
+  } else if (route === "static") {
     event.respondWith(
       caches.match(req).then(hit => hit || fetch(req).then(res => { if (res.ok) putInCache(req, res.clone()); return res; }))
     );
-    return;
   }
-  // Todo lo demás (Firestore, autenticación de Google, prices.json, fuentes) va directo a la red.
+  // "network": sin respondWith, el navegador lo pide a la red como siempre.
 });
 
 // Notificaciones push (Web Push estándar + VAPID). El emisor manda un JSON pequeño:

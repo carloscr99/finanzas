@@ -1,0 +1,3213 @@
+{
+ "categories": [
+  {
+   "id": "c-nomina",
+   "type": "Ingreso",
+   "name": "Nómina"
+  },
+  {
+   "id": "c-otros-i",
+   "type": "Ingreso",
+   "name": "Otros ingresos"
+  },
+  {
+   "id": "c-vivienda",
+   "type": "Gasto",
+   "name": "Vivienda"
+  },
+  {
+   "id": "c-super",
+   "type": "Gasto",
+   "name": "Supermercado"
+  },
+  {
+   "id": "c-rest",
+   "type": "Gasto",
+   "name": "Restaurantes"
+  },
+  {
+   "id": "c-trans",
+   "type": "Gasto",
+   "name": "Transporte"
+  },
+  {
+   "id": "c-ocio",
+   "type": "Gasto",
+   "name": "Ocio"
+  },
+  {
+   "id": "c-suscr",
+   "type": "Gasto",
+   "name": "Suscripciones"
+  },
+  {
+   "id": "c-fondo",
+   "type": "Inversión",
+   "name": "Amundi MSCI World"
+  },
+  {
+   "id": "c-ahorro",
+   "type": "Inversión",
+   "name": "Cuenta remunerada"
+  },
+  {
+   "id": "c-btc",
+   "type": "Inversión",
+   "name": "Bitcoin"
+  }
+ ],
+ "movements": [
+  {
+   "id": "demo-m1",
+   "date": "2025-01-01",
+   "type": "Ingreso",
+   "categoryId": "c-nomina",
+   "description": "Nómina empresa demo",
+   "amount": 2120,
+   "createdAt": "2025-01-01T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m2",
+   "date": "2025-01-02",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "createdAt": "2025-01-02T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m3",
+   "date": "2025-01-04",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "createdAt": "2025-01-04T10:00:00.000Z",
+   "assetId": "demo-fund",
+   "units": 0.375
+  },
+  {
+   "id": "demo-m4",
+   "date": "2025-01-05",
+   "type": "Inversión",
+   "categoryId": "c-ahorro",
+   "description": "Aportación cuenta remunerada",
+   "amount": 200,
+   "createdAt": "2025-01-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m5",
+   "date": "2025-01-03",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 86.61,
+   "createdAt": "2025-01-03T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m6",
+   "date": "2025-01-07",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 50.66,
+   "createdAt": "2025-01-07T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m7",
+   "date": "2025-01-11",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 28.14,
+   "createdAt": "2025-01-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m8",
+   "date": "2025-01-15",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 78.38,
+   "createdAt": "2025-01-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m9",
+   "date": "2025-01-19",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 31.12,
+   "createdAt": "2025-01-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m10",
+   "date": "2025-01-23",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 62.88,
+   "createdAt": "2025-01-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m11",
+   "date": "2025-01-22",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Cena",
+   "amount": 13.33,
+   "createdAt": "2025-01-22T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m12",
+   "date": "2025-01-19",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Metro",
+   "amount": 13.62,
+   "createdAt": "2025-01-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m13",
+   "date": "2025-01-19",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Concierto",
+   "amount": 15.68,
+   "createdAt": "2025-01-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m14",
+   "date": "2025-01-15",
+   "type": "Gasto",
+   "categoryId": "c-suscr",
+   "description": "Plataforma de vídeo",
+   "amount": 12.99,
+   "createdAt": "2025-01-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m15",
+   "date": "2025-02-01",
+   "type": "Ingreso",
+   "categoryId": "c-nomina",
+   "description": "Nómina empresa demo",
+   "amount": 2114,
+   "createdAt": "2025-02-01T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m16",
+   "date": "2025-02-02",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "createdAt": "2025-02-02T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m17",
+   "date": "2025-02-04",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "createdAt": "2025-02-04T10:00:00.000Z",
+   "assetId": "demo-fund",
+   "units": 0.375
+  },
+  {
+   "id": "demo-m18",
+   "date": "2025-02-05",
+   "type": "Inversión",
+   "categoryId": "c-ahorro",
+   "description": "Aportación cuenta remunerada",
+   "amount": 200,
+   "createdAt": "2025-02-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m19",
+   "date": "2025-02-03",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 65.99,
+   "createdAt": "2025-02-03T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m20",
+   "date": "2025-02-07",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 62.89,
+   "createdAt": "2025-02-07T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m21",
+   "date": "2025-02-11",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 29.02,
+   "createdAt": "2025-02-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m22",
+   "date": "2025-02-15",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 63.06,
+   "createdAt": "2025-02-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m23",
+   "date": "2025-02-19",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 28.22,
+   "createdAt": "2025-02-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m24",
+   "date": "2025-02-23",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 39.37,
+   "createdAt": "2025-02-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m25",
+   "date": "2025-02-23",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Cine",
+   "amount": 33.99,
+   "createdAt": "2025-02-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m26",
+   "date": "2025-02-23",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Concierto",
+   "amount": 27.13,
+   "createdAt": "2025-02-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m27",
+   "date": "2025-02-27",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Cena",
+   "amount": 44.06,
+   "createdAt": "2025-02-27T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m28",
+   "date": "2025-02-15",
+   "type": "Gasto",
+   "categoryId": "c-suscr",
+   "description": "Plataforma de vídeo",
+   "amount": 12.99,
+   "createdAt": "2025-02-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m29",
+   "date": "2025-03-01",
+   "type": "Ingreso",
+   "categoryId": "c-nomina",
+   "description": "Nómina empresa demo",
+   "amount": 2140,
+   "createdAt": "2025-03-01T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m30",
+   "date": "2025-03-02",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "createdAt": "2025-03-02T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m31",
+   "date": "2025-03-04",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "createdAt": "2025-03-04T10:00:00.000Z",
+   "assetId": "demo-fund",
+   "units": 0.375
+  },
+  {
+   "id": "demo-m32",
+   "date": "2025-03-05",
+   "type": "Inversión",
+   "categoryId": "c-ahorro",
+   "description": "Aportación cuenta remunerada",
+   "amount": 200,
+   "createdAt": "2025-03-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m33",
+   "date": "2025-03-03",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 37.21,
+   "createdAt": "2025-03-03T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m34",
+   "date": "2025-03-07",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 31.33,
+   "createdAt": "2025-03-07T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m35",
+   "date": "2025-03-11",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 71.29,
+   "createdAt": "2025-03-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m36",
+   "date": "2025-03-15",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 61.68,
+   "createdAt": "2025-03-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m37",
+   "date": "2025-03-19",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 65.24,
+   "createdAt": "2025-03-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m38",
+   "date": "2025-03-23",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 57.27,
+   "createdAt": "2025-03-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m39",
+   "date": "2025-03-23",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Cine",
+   "amount": 36.87,
+   "createdAt": "2025-03-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m40",
+   "date": "2025-03-20",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Cine",
+   "amount": 23.4,
+   "createdAt": "2025-03-20T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m41",
+   "date": "2025-03-11",
+   "type": "Gasto",
+   "categoryId": "c-ocio",
+   "description": "Metro",
+   "amount": 13.08,
+   "createdAt": "2025-03-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m42",
+   "date": "2025-03-15",
+   "type": "Gasto",
+   "categoryId": "c-suscr",
+   "description": "Plataforma de vídeo",
+   "amount": 12.99,
+   "createdAt": "2025-03-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m43",
+   "date": "2025-04-01",
+   "type": "Ingreso",
+   "categoryId": "c-nomina",
+   "description": "Nómina empresa demo",
+   "amount": 2119,
+   "createdAt": "2025-04-01T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m44",
+   "date": "2025-04-02",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "createdAt": "2025-04-02T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m45",
+   "date": "2025-04-04",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "createdAt": "2025-04-04T10:00:00.000Z",
+   "assetId": "demo-fund",
+   "units": 0.375
+  },
+  {
+   "id": "demo-m46",
+   "date": "2025-04-05",
+   "type": "Inversión",
+   "categoryId": "c-ahorro",
+   "description": "Aportación cuenta remunerada",
+   "amount": 200,
+   "createdAt": "2025-04-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m47",
+   "date": "2025-04-03",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 59.14,
+   "createdAt": "2025-04-03T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m48",
+   "date": "2025-04-07",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 81.88,
+   "createdAt": "2025-04-07T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m49",
+   "date": "2025-04-11",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 72.41,
+   "createdAt": "2025-04-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m50",
+   "date": "2025-04-15",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 43.72,
+   "createdAt": "2025-04-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m51",
+   "date": "2025-04-19",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 88.71,
+   "createdAt": "2025-04-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m52",
+   "date": "2025-04-23",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 32.67,
+   "createdAt": "2025-04-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m53",
+   "date": "2025-04-19",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Cine",
+   "amount": 17.42,
+   "createdAt": "2025-04-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m54",
+   "date": "2025-04-21",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Cena",
+   "amount": 67.65,
+   "createdAt": "2025-04-21T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m55",
+   "date": "2025-04-08",
+   "type": "Gasto",
+   "categoryId": "c-ocio",
+   "description": "Concierto",
+   "amount": 56.92,
+   "createdAt": "2025-04-08T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m56",
+   "date": "2025-04-15",
+   "type": "Gasto",
+   "categoryId": "c-suscr",
+   "description": "Plataforma de vídeo",
+   "amount": 12.99,
+   "createdAt": "2025-04-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m57",
+   "date": "2025-05-01",
+   "type": "Ingreso",
+   "categoryId": "c-nomina",
+   "description": "Nómina empresa demo",
+   "amount": 2152,
+   "createdAt": "2025-05-01T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m58",
+   "date": "2025-05-02",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "createdAt": "2025-05-02T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m59",
+   "date": "2025-05-04",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "createdAt": "2025-05-04T10:00:00.000Z",
+   "assetId": "demo-fund",
+   "units": 0.375
+  },
+  {
+   "id": "demo-m60",
+   "date": "2025-05-05",
+   "type": "Inversión",
+   "categoryId": "c-ahorro",
+   "description": "Aportación cuenta remunerada",
+   "amount": 200,
+   "createdAt": "2025-05-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m61",
+   "date": "2025-05-03",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 45.39,
+   "createdAt": "2025-05-03T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m62",
+   "date": "2025-05-07",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 70.19,
+   "createdAt": "2025-05-07T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m63",
+   "date": "2025-05-11",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 63.63,
+   "createdAt": "2025-05-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m64",
+   "date": "2025-05-15",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 62.69,
+   "createdAt": "2025-05-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m65",
+   "date": "2025-05-19",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 54.65,
+   "createdAt": "2025-05-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m66",
+   "date": "2025-05-23",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 79.6,
+   "createdAt": "2025-05-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m67",
+   "date": "2025-05-14",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Cena",
+   "amount": 11.76,
+   "createdAt": "2025-05-14T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m68",
+   "date": "2025-05-15",
+   "type": "Gasto",
+   "categoryId": "c-ocio",
+   "description": "Concierto",
+   "amount": 69.57,
+   "createdAt": "2025-05-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m69",
+   "date": "2025-05-20",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Gasolina",
+   "amount": 63.0,
+   "createdAt": "2025-05-20T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m70",
+   "date": "2025-05-15",
+   "type": "Gasto",
+   "categoryId": "c-suscr",
+   "description": "Plataforma de vídeo",
+   "amount": 12.99,
+   "createdAt": "2025-05-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m71",
+   "date": "2025-06-01",
+   "type": "Ingreso",
+   "categoryId": "c-nomina",
+   "description": "Nómina empresa demo",
+   "amount": 2122,
+   "createdAt": "2025-06-01T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m72",
+   "date": "2025-06-02",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "createdAt": "2025-06-02T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m73",
+   "date": "2025-06-04",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "createdAt": "2025-06-04T10:00:00.000Z",
+   "assetId": "demo-fund",
+   "units": 0.375
+  },
+  {
+   "id": "demo-m74",
+   "date": "2025-06-05",
+   "type": "Inversión",
+   "categoryId": "c-ahorro",
+   "description": "Aportación cuenta remunerada",
+   "amount": 200,
+   "createdAt": "2025-06-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m75",
+   "date": "2025-06-03",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 26.47,
+   "createdAt": "2025-06-03T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m76",
+   "date": "2025-06-07",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 55.01,
+   "createdAt": "2025-06-07T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m77",
+   "date": "2025-06-11",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 35.92,
+   "createdAt": "2025-06-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m78",
+   "date": "2025-06-15",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 32.61,
+   "createdAt": "2025-06-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m79",
+   "date": "2025-06-19",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 28.83,
+   "createdAt": "2025-06-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m80",
+   "date": "2025-06-23",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 74.94,
+   "createdAt": "2025-06-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m81",
+   "date": "2025-06-10",
+   "type": "Gasto",
+   "categoryId": "c-ocio",
+   "description": "Metro",
+   "amount": 32.67,
+   "createdAt": "2025-06-10T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m82",
+   "date": "2025-06-21",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Metro",
+   "amount": 35.85,
+   "createdAt": "2025-06-21T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m83",
+   "date": "2025-06-23",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Metro",
+   "amount": 58.8,
+   "createdAt": "2025-06-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m84",
+   "date": "2025-06-15",
+   "type": "Gasto",
+   "categoryId": "c-suscr",
+   "description": "Plataforma de vídeo",
+   "amount": 12.99,
+   "createdAt": "2025-06-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m85",
+   "date": "2025-06-20",
+   "type": "Ingreso",
+   "categoryId": "c-otros-i",
+   "description": "Paga extra",
+   "amount": 1500,
+   "createdAt": "2025-06-20T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m86",
+   "date": "2025-07-01",
+   "type": "Ingreso",
+   "categoryId": "c-nomina",
+   "description": "Nómina empresa demo",
+   "amount": 2155,
+   "createdAt": "2025-07-01T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m87",
+   "date": "2025-07-02",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "createdAt": "2025-07-02T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m88",
+   "date": "2025-07-04",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "createdAt": "2025-07-04T10:00:00.000Z",
+   "assetId": "demo-fund",
+   "units": 0.375
+  },
+  {
+   "id": "demo-m89",
+   "date": "2025-07-05",
+   "type": "Inversión",
+   "categoryId": "c-ahorro",
+   "description": "Aportación cuenta remunerada",
+   "amount": 200,
+   "createdAt": "2025-07-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m90",
+   "date": "2025-07-03",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 60.76,
+   "createdAt": "2025-07-03T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m91",
+   "date": "2025-07-07",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 70.92,
+   "createdAt": "2025-07-07T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m92",
+   "date": "2025-07-11",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 89.12,
+   "createdAt": "2025-07-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m93",
+   "date": "2025-07-15",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 69.38,
+   "createdAt": "2025-07-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m94",
+   "date": "2025-07-19",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 49.73,
+   "createdAt": "2025-07-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m95",
+   "date": "2025-07-23",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 40.0,
+   "createdAt": "2025-07-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m96",
+   "date": "2025-07-08",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Metro",
+   "amount": 22.38,
+   "createdAt": "2025-07-08T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m97",
+   "date": "2025-07-13",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Gasolina",
+   "amount": 59.53,
+   "createdAt": "2025-07-13T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m98",
+   "date": "2025-07-11",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Cine",
+   "amount": 8.25,
+   "createdAt": "2025-07-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m99",
+   "date": "2025-07-15",
+   "type": "Gasto",
+   "categoryId": "c-suscr",
+   "description": "Plataforma de vídeo",
+   "amount": 12.99,
+   "createdAt": "2025-07-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m100",
+   "date": "2025-08-01",
+   "type": "Ingreso",
+   "categoryId": "c-nomina",
+   "description": "Nómina empresa demo",
+   "amount": 2126,
+   "createdAt": "2025-08-01T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m101",
+   "date": "2025-08-02",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "createdAt": "2025-08-02T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m102",
+   "date": "2025-08-04",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "createdAt": "2025-08-04T10:00:00.000Z",
+   "assetId": "demo-fund",
+   "units": 0.375
+  },
+  {
+   "id": "demo-m103",
+   "date": "2025-08-05",
+   "type": "Inversión",
+   "categoryId": "c-ahorro",
+   "description": "Aportación cuenta remunerada",
+   "amount": 200,
+   "createdAt": "2025-08-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m104",
+   "date": "2025-08-03",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 59.75,
+   "createdAt": "2025-08-03T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m105",
+   "date": "2025-08-07",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 64.64,
+   "createdAt": "2025-08-07T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m106",
+   "date": "2025-08-11",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 45.71,
+   "createdAt": "2025-08-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m107",
+   "date": "2025-08-15",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 33.16,
+   "createdAt": "2025-08-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m108",
+   "date": "2025-08-19",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 80.85,
+   "createdAt": "2025-08-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m109",
+   "date": "2025-08-23",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 86.76,
+   "createdAt": "2025-08-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m110",
+   "date": "2025-08-26",
+   "type": "Gasto",
+   "categoryId": "c-ocio",
+   "description": "Cena",
+   "amount": 36.31,
+   "createdAt": "2025-08-26T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m111",
+   "date": "2025-08-27",
+   "type": "Gasto",
+   "categoryId": "c-ocio",
+   "description": "Gasolina",
+   "amount": 32.68,
+   "createdAt": "2025-08-27T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m112",
+   "date": "2025-08-18",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Gasolina",
+   "amount": 47.33,
+   "createdAt": "2025-08-18T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m113",
+   "date": "2025-08-15",
+   "type": "Gasto",
+   "categoryId": "c-suscr",
+   "description": "Plataforma de vídeo",
+   "amount": 12.99,
+   "createdAt": "2025-08-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m114",
+   "date": "2025-09-01",
+   "type": "Ingreso",
+   "categoryId": "c-nomina",
+   "description": "Nómina empresa demo",
+   "amount": 2103,
+   "createdAt": "2025-09-01T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m115",
+   "date": "2025-09-02",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "createdAt": "2025-09-02T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m116",
+   "date": "2025-09-04",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "createdAt": "2025-09-04T10:00:00.000Z",
+   "assetId": "demo-fund",
+   "units": 0.375
+  },
+  {
+   "id": "demo-m117",
+   "date": "2025-09-05",
+   "type": "Inversión",
+   "categoryId": "c-ahorro",
+   "description": "Aportación cuenta remunerada",
+   "amount": 200,
+   "createdAt": "2025-09-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m118",
+   "date": "2025-09-03",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 37.39,
+   "createdAt": "2025-09-03T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m119",
+   "date": "2025-09-07",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 89.0,
+   "createdAt": "2025-09-07T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m120",
+   "date": "2025-09-11",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 53.64,
+   "createdAt": "2025-09-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m121",
+   "date": "2025-09-15",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 32.15,
+   "createdAt": "2025-09-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m122",
+   "date": "2025-09-19",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 64.05,
+   "createdAt": "2025-09-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m123",
+   "date": "2025-09-23",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 31.65,
+   "createdAt": "2025-09-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m124",
+   "date": "2025-09-24",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Concierto",
+   "amount": 14.29,
+   "createdAt": "2025-09-24T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m125",
+   "date": "2025-09-17",
+   "type": "Gasto",
+   "categoryId": "c-ocio",
+   "description": "Cena",
+   "amount": 12.36,
+   "createdAt": "2025-09-17T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m126",
+   "date": "2025-09-12",
+   "type": "Gasto",
+   "categoryId": "c-ocio",
+   "description": "Gasolina",
+   "amount": 17.21,
+   "createdAt": "2025-09-12T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m127",
+   "date": "2025-09-15",
+   "type": "Gasto",
+   "categoryId": "c-suscr",
+   "description": "Plataforma de vídeo",
+   "amount": 12.99,
+   "createdAt": "2025-09-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m128",
+   "date": "2025-10-01",
+   "type": "Ingreso",
+   "categoryId": "c-nomina",
+   "description": "Nómina empresa demo",
+   "amount": 2116,
+   "createdAt": "2025-10-01T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m129",
+   "date": "2025-10-02",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "createdAt": "2025-10-02T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m130",
+   "date": "2025-10-04",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "createdAt": "2025-10-04T10:00:00.000Z",
+   "assetId": "demo-fund",
+   "units": 0.375
+  },
+  {
+   "id": "demo-m131",
+   "date": "2025-10-05",
+   "type": "Inversión",
+   "categoryId": "c-ahorro",
+   "description": "Aportación cuenta remunerada",
+   "amount": 200,
+   "createdAt": "2025-10-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m132",
+   "date": "2025-10-03",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 87.11,
+   "createdAt": "2025-10-03T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m133",
+   "date": "2025-10-07",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 64.15,
+   "createdAt": "2025-10-07T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m134",
+   "date": "2025-10-11",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 55.82,
+   "createdAt": "2025-10-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m135",
+   "date": "2025-10-15",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 32.5,
+   "createdAt": "2025-10-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m136",
+   "date": "2025-10-19",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 56.72,
+   "createdAt": "2025-10-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m137",
+   "date": "2025-10-23",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 88.56,
+   "createdAt": "2025-10-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m138",
+   "date": "2025-10-21",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Cine",
+   "amount": 13.32,
+   "createdAt": "2025-10-21T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m139",
+   "date": "2025-10-09",
+   "type": "Gasto",
+   "categoryId": "c-ocio",
+   "description": "Cine",
+   "amount": 53.9,
+   "createdAt": "2025-10-09T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m140",
+   "date": "2025-10-21",
+   "type": "Gasto",
+   "categoryId": "c-ocio",
+   "description": "Metro",
+   "amount": 40.01,
+   "createdAt": "2025-10-21T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m141",
+   "date": "2025-10-15",
+   "type": "Gasto",
+   "categoryId": "c-suscr",
+   "description": "Plataforma de vídeo",
+   "amount": 12.99,
+   "createdAt": "2025-10-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m142",
+   "date": "2025-11-01",
+   "type": "Ingreso",
+   "categoryId": "c-nomina",
+   "description": "Nómina empresa demo",
+   "amount": 2113,
+   "createdAt": "2025-11-01T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m143",
+   "date": "2025-11-02",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "createdAt": "2025-11-02T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m144",
+   "date": "2025-11-04",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "createdAt": "2025-11-04T10:00:00.000Z",
+   "assetId": "demo-fund",
+   "units": 0.375
+  },
+  {
+   "id": "demo-m145",
+   "date": "2025-11-05",
+   "type": "Inversión",
+   "categoryId": "c-ahorro",
+   "description": "Aportación cuenta remunerada",
+   "amount": 200,
+   "createdAt": "2025-11-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m146",
+   "date": "2025-11-03",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 86.81,
+   "createdAt": "2025-11-03T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m147",
+   "date": "2025-11-07",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 59.34,
+   "createdAt": "2025-11-07T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m148",
+   "date": "2025-11-11",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 34.53,
+   "createdAt": "2025-11-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m149",
+   "date": "2025-11-15",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 60.31,
+   "createdAt": "2025-11-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m150",
+   "date": "2025-11-19",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 26.76,
+   "createdAt": "2025-11-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m151",
+   "date": "2025-11-23",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 59.33,
+   "createdAt": "2025-11-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m152",
+   "date": "2025-11-26",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Cine",
+   "amount": 40.14,
+   "createdAt": "2025-11-26T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m153",
+   "date": "2025-11-11",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Metro",
+   "amount": 41.02,
+   "createdAt": "2025-11-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m154",
+   "date": "2025-11-22",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Metro",
+   "amount": 46.02,
+   "createdAt": "2025-11-22T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m155",
+   "date": "2025-11-15",
+   "type": "Gasto",
+   "categoryId": "c-suscr",
+   "description": "Plataforma de vídeo",
+   "amount": 12.99,
+   "createdAt": "2025-11-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m156",
+   "date": "2025-12-01",
+   "type": "Ingreso",
+   "categoryId": "c-nomina",
+   "description": "Nómina empresa demo",
+   "amount": 2150,
+   "createdAt": "2025-12-01T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m157",
+   "date": "2025-12-02",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "createdAt": "2025-12-02T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m158",
+   "date": "2025-12-04",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "createdAt": "2025-12-04T10:00:00.000Z",
+   "assetId": "demo-fund",
+   "units": 0.375
+  },
+  {
+   "id": "demo-m159",
+   "date": "2025-12-05",
+   "type": "Inversión",
+   "categoryId": "c-ahorro",
+   "description": "Aportación cuenta remunerada",
+   "amount": 200,
+   "createdAt": "2025-12-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m160",
+   "date": "2025-12-03",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 89.02,
+   "createdAt": "2025-12-03T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m161",
+   "date": "2025-12-07",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 80.42,
+   "createdAt": "2025-12-07T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m162",
+   "date": "2025-12-11",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 77.4,
+   "createdAt": "2025-12-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m163",
+   "date": "2025-12-15",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 78.19,
+   "createdAt": "2025-12-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m164",
+   "date": "2025-12-19",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 73.09,
+   "createdAt": "2025-12-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m165",
+   "date": "2025-12-23",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 39.74,
+   "createdAt": "2025-12-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m166",
+   "date": "2025-12-22",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Cine",
+   "amount": 53.32,
+   "createdAt": "2025-12-22T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m167",
+   "date": "2025-12-06",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Gasolina",
+   "amount": 24.07,
+   "createdAt": "2025-12-06T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m168",
+   "date": "2025-12-25",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Gasolina",
+   "amount": 58.13,
+   "createdAt": "2025-12-25T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m169",
+   "date": "2025-12-15",
+   "type": "Gasto",
+   "categoryId": "c-suscr",
+   "description": "Plataforma de vídeo",
+   "amount": 12.99,
+   "createdAt": "2025-12-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m170",
+   "date": "2025-12-20",
+   "type": "Ingreso",
+   "categoryId": "c-otros-i",
+   "description": "Paga extra",
+   "amount": 1500,
+   "createdAt": "2025-12-20T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m171",
+   "date": "2026-01-01",
+   "type": "Ingreso",
+   "categoryId": "c-nomina",
+   "description": "Nómina empresa demo",
+   "amount": 2146,
+   "createdAt": "2026-01-01T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m172",
+   "date": "2026-01-02",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "createdAt": "2026-01-02T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m173",
+   "date": "2026-01-04",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "createdAt": "2026-01-04T10:00:00.000Z",
+   "assetId": "demo-fund",
+   "units": 0.375
+  },
+  {
+   "id": "demo-m174",
+   "date": "2026-01-05",
+   "type": "Inversión",
+   "categoryId": "c-ahorro",
+   "description": "Aportación cuenta remunerada",
+   "amount": 200,
+   "createdAt": "2026-01-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m175",
+   "date": "2026-01-03",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 89.22,
+   "createdAt": "2026-01-03T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m176",
+   "date": "2026-01-07",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 87.08,
+   "createdAt": "2026-01-07T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m177",
+   "date": "2026-01-11",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 48.7,
+   "createdAt": "2026-01-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m178",
+   "date": "2026-01-15",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 39.33,
+   "createdAt": "2026-01-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m179",
+   "date": "2026-01-19",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 39.74,
+   "createdAt": "2026-01-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m180",
+   "date": "2026-01-23",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 37.79,
+   "createdAt": "2026-01-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m181",
+   "date": "2026-01-12",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Concierto",
+   "amount": 69.09,
+   "createdAt": "2026-01-12T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m182",
+   "date": "2026-01-25",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Gasolina",
+   "amount": 64.37,
+   "createdAt": "2026-01-25T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m183",
+   "date": "2026-01-17",
+   "type": "Gasto",
+   "categoryId": "c-ocio",
+   "description": "Cena",
+   "amount": 59.75,
+   "createdAt": "2026-01-17T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m184",
+   "date": "2026-01-15",
+   "type": "Gasto",
+   "categoryId": "c-suscr",
+   "description": "Plataforma de vídeo",
+   "amount": 12.99,
+   "createdAt": "2026-01-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m185",
+   "date": "2026-02-01",
+   "type": "Ingreso",
+   "categoryId": "c-nomina",
+   "description": "Nómina empresa demo",
+   "amount": 2107,
+   "createdAt": "2026-02-01T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m186",
+   "date": "2026-02-02",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "createdAt": "2026-02-02T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m187",
+   "date": "2026-02-04",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "createdAt": "2026-02-04T10:00:00.000Z",
+   "assetId": "demo-fund",
+   "units": 0.375
+  },
+  {
+   "id": "demo-m188",
+   "date": "2026-02-05",
+   "type": "Inversión",
+   "categoryId": "c-ahorro",
+   "description": "Aportación cuenta remunerada",
+   "amount": 200,
+   "createdAt": "2026-02-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m189",
+   "date": "2026-02-03",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 84.14,
+   "createdAt": "2026-02-03T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m190",
+   "date": "2026-02-07",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 75.85,
+   "createdAt": "2026-02-07T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m191",
+   "date": "2026-02-11",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 73.76,
+   "createdAt": "2026-02-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m192",
+   "date": "2026-02-15",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 56.07,
+   "createdAt": "2026-02-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m193",
+   "date": "2026-02-19",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 36.6,
+   "createdAt": "2026-02-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m194",
+   "date": "2026-02-23",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 76.29,
+   "createdAt": "2026-02-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m195",
+   "date": "2026-02-16",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Gasolina",
+   "amount": 36.72,
+   "createdAt": "2026-02-16T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m196",
+   "date": "2026-02-08",
+   "type": "Gasto",
+   "categoryId": "c-ocio",
+   "description": "Metro",
+   "amount": 18.54,
+   "createdAt": "2026-02-08T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m197",
+   "date": "2026-02-10",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Metro",
+   "amount": 44.63,
+   "createdAt": "2026-02-10T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m198",
+   "date": "2026-02-15",
+   "type": "Gasto",
+   "categoryId": "c-suscr",
+   "description": "Plataforma de vídeo",
+   "amount": 12.99,
+   "createdAt": "2026-02-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m199",
+   "date": "2026-03-01",
+   "type": "Ingreso",
+   "categoryId": "c-nomina",
+   "description": "Nómina empresa demo",
+   "amount": 2129,
+   "createdAt": "2026-03-01T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m200",
+   "date": "2026-03-02",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "createdAt": "2026-03-02T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m201",
+   "date": "2026-03-04",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "createdAt": "2026-03-04T10:00:00.000Z",
+   "assetId": "demo-fund",
+   "units": 0.375
+  },
+  {
+   "id": "demo-m202",
+   "date": "2026-03-05",
+   "type": "Inversión",
+   "categoryId": "c-ahorro",
+   "description": "Aportación cuenta remunerada",
+   "amount": 200,
+   "createdAt": "2026-03-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m203",
+   "date": "2026-03-03",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 77.42,
+   "createdAt": "2026-03-03T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m204",
+   "date": "2026-03-07",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 34.5,
+   "createdAt": "2026-03-07T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m205",
+   "date": "2026-03-11",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 78.72,
+   "createdAt": "2026-03-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m206",
+   "date": "2026-03-15",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 88.72,
+   "createdAt": "2026-03-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m207",
+   "date": "2026-03-19",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 67.72,
+   "createdAt": "2026-03-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m208",
+   "date": "2026-03-23",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 47.78,
+   "createdAt": "2026-03-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m209",
+   "date": "2026-03-23",
+   "type": "Gasto",
+   "categoryId": "c-ocio",
+   "description": "Metro",
+   "amount": 9.33,
+   "createdAt": "2026-03-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m210",
+   "date": "2026-03-26",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Concierto",
+   "amount": 54.47,
+   "createdAt": "2026-03-26T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m211",
+   "date": "2026-03-10",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Metro",
+   "amount": 59.22,
+   "createdAt": "2026-03-10T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m212",
+   "date": "2026-03-15",
+   "type": "Gasto",
+   "categoryId": "c-suscr",
+   "description": "Plataforma de vídeo",
+   "amount": 12.99,
+   "createdAt": "2026-03-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m213",
+   "date": "2026-04-01",
+   "type": "Ingreso",
+   "categoryId": "c-nomina",
+   "description": "Nómina empresa demo",
+   "amount": 2113,
+   "createdAt": "2026-04-01T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m214",
+   "date": "2026-04-02",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "createdAt": "2026-04-02T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m215",
+   "date": "2026-04-04",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "createdAt": "2026-04-04T10:00:00.000Z",
+   "assetId": "demo-fund",
+   "units": 0.375
+  },
+  {
+   "id": "demo-m216",
+   "date": "2026-04-05",
+   "type": "Inversión",
+   "categoryId": "c-ahorro",
+   "description": "Aportación cuenta remunerada",
+   "amount": 200,
+   "createdAt": "2026-04-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m217",
+   "date": "2026-04-03",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 26.82,
+   "createdAt": "2026-04-03T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m218",
+   "date": "2026-04-07",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 38.83,
+   "createdAt": "2026-04-07T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m219",
+   "date": "2026-04-11",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 57.58,
+   "createdAt": "2026-04-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m220",
+   "date": "2026-04-15",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 74.64,
+   "createdAt": "2026-04-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m221",
+   "date": "2026-04-19",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 46.19,
+   "createdAt": "2026-04-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m222",
+   "date": "2026-04-23",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 60.38,
+   "createdAt": "2026-04-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m223",
+   "date": "2026-04-10",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Cine",
+   "amount": 63.66,
+   "createdAt": "2026-04-10T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m224",
+   "date": "2026-04-27",
+   "type": "Gasto",
+   "categoryId": "c-ocio",
+   "description": "Concierto",
+   "amount": 34.08,
+   "createdAt": "2026-04-27T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m225",
+   "date": "2026-04-22",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Concierto",
+   "amount": 17.41,
+   "createdAt": "2026-04-22T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m226",
+   "date": "2026-04-15",
+   "type": "Gasto",
+   "categoryId": "c-suscr",
+   "description": "Plataforma de vídeo",
+   "amount": 12.99,
+   "createdAt": "2026-04-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m227",
+   "date": "2026-05-01",
+   "type": "Ingreso",
+   "categoryId": "c-nomina",
+   "description": "Nómina empresa demo",
+   "amount": 2132,
+   "createdAt": "2026-05-01T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m228",
+   "date": "2026-05-02",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "createdAt": "2026-05-02T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m229",
+   "date": "2026-05-04",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "createdAt": "2026-05-04T10:00:00.000Z",
+   "assetId": "demo-fund",
+   "units": 0.375
+  },
+  {
+   "id": "demo-m230",
+   "date": "2026-05-05",
+   "type": "Inversión",
+   "categoryId": "c-ahorro",
+   "description": "Aportación cuenta remunerada",
+   "amount": 200,
+   "createdAt": "2026-05-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m231",
+   "date": "2026-05-03",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 26.22,
+   "createdAt": "2026-05-03T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m232",
+   "date": "2026-05-07",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 53.61,
+   "createdAt": "2026-05-07T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m233",
+   "date": "2026-05-11",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 36.9,
+   "createdAt": "2026-05-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m234",
+   "date": "2026-05-15",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 25.26,
+   "createdAt": "2026-05-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m235",
+   "date": "2026-05-19",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 76.95,
+   "createdAt": "2026-05-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m236",
+   "date": "2026-05-23",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 36.2,
+   "createdAt": "2026-05-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m237",
+   "date": "2026-05-21",
+   "type": "Gasto",
+   "categoryId": "c-ocio",
+   "description": "Cena",
+   "amount": 42.5,
+   "createdAt": "2026-05-21T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m238",
+   "date": "2026-05-16",
+   "type": "Gasto",
+   "categoryId": "c-ocio",
+   "description": "Concierto",
+   "amount": 40.91,
+   "createdAt": "2026-05-16T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m239",
+   "date": "2026-05-21",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Concierto",
+   "amount": 11.52,
+   "createdAt": "2026-05-21T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m240",
+   "date": "2026-05-15",
+   "type": "Gasto",
+   "categoryId": "c-suscr",
+   "description": "Plataforma de vídeo",
+   "amount": 12.99,
+   "createdAt": "2026-05-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m241",
+   "date": "2026-06-01",
+   "type": "Ingreso",
+   "categoryId": "c-nomina",
+   "description": "Nómina empresa demo",
+   "amount": 2112,
+   "createdAt": "2026-06-01T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m242",
+   "date": "2026-06-02",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "createdAt": "2026-06-02T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m243",
+   "date": "2026-06-04",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "createdAt": "2026-06-04T10:00:00.000Z",
+   "assetId": "demo-fund",
+   "units": 0.375
+  },
+  {
+   "id": "demo-m244",
+   "date": "2026-06-05",
+   "type": "Inversión",
+   "categoryId": "c-ahorro",
+   "description": "Aportación cuenta remunerada",
+   "amount": 200,
+   "createdAt": "2026-06-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m245",
+   "date": "2026-06-03",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 43.0,
+   "createdAt": "2026-06-03T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m246",
+   "date": "2026-06-07",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 75.2,
+   "createdAt": "2026-06-07T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m247",
+   "date": "2026-06-11",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 58.0,
+   "createdAt": "2026-06-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m248",
+   "date": "2026-06-15",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 61.51,
+   "createdAt": "2026-06-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m249",
+   "date": "2026-06-19",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 74.4,
+   "createdAt": "2026-06-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m250",
+   "date": "2026-06-23",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 84.31,
+   "createdAt": "2026-06-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m251",
+   "date": "2026-06-20",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Concierto",
+   "amount": 68.35,
+   "createdAt": "2026-06-20T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m252",
+   "date": "2026-06-25",
+   "type": "Gasto",
+   "categoryId": "c-ocio",
+   "description": "Metro",
+   "amount": 50.95,
+   "createdAt": "2026-06-25T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m253",
+   "date": "2026-06-20",
+   "type": "Gasto",
+   "categoryId": "c-ocio",
+   "description": "Concierto",
+   "amount": 58.06,
+   "createdAt": "2026-06-20T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m254",
+   "date": "2026-06-15",
+   "type": "Gasto",
+   "categoryId": "c-suscr",
+   "description": "Plataforma de vídeo",
+   "amount": 12.99,
+   "createdAt": "2026-06-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m255",
+   "date": "2026-06-20",
+   "type": "Ingreso",
+   "categoryId": "c-otros-i",
+   "description": "Paga extra",
+   "amount": 1500,
+   "createdAt": "2026-06-20T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m256",
+   "date": "2026-07-01",
+   "type": "Ingreso",
+   "categoryId": "c-nomina",
+   "description": "Nómina empresa demo",
+   "amount": 2132,
+   "createdAt": "2026-07-01T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m257",
+   "date": "2026-07-02",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "createdAt": "2026-07-02T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m258",
+   "date": "2026-07-04",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "createdAt": "2026-07-04T10:00:00.000Z",
+   "assetId": "demo-fund",
+   "units": 0.375
+  },
+  {
+   "id": "demo-m259",
+   "date": "2026-07-05",
+   "type": "Inversión",
+   "categoryId": "c-ahorro",
+   "description": "Aportación cuenta remunerada",
+   "amount": 200,
+   "createdAt": "2026-07-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m260",
+   "date": "2026-07-03",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 86.2,
+   "createdAt": "2026-07-03T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m261",
+   "date": "2026-07-07",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 70.45,
+   "createdAt": "2026-07-07T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m262",
+   "date": "2026-07-11",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 81.97,
+   "createdAt": "2026-07-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m263",
+   "date": "2026-07-15",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 86.24,
+   "createdAt": "2026-07-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m264",
+   "date": "2026-07-19",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 41.87,
+   "createdAt": "2026-07-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m265",
+   "date": "2026-07-23",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 61.37,
+   "createdAt": "2026-07-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m266",
+   "date": "2026-07-12",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Metro",
+   "amount": 33.83,
+   "createdAt": "2026-07-12T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m267",
+   "date": "2026-07-18",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Cine",
+   "amount": 12.5,
+   "createdAt": "2026-07-18T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m268",
+   "date": "2026-07-13",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Cena",
+   "amount": 21.19,
+   "createdAt": "2026-07-13T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m269",
+   "date": "2026-07-15",
+   "type": "Gasto",
+   "categoryId": "c-suscr",
+   "description": "Plataforma de vídeo",
+   "amount": 12.99,
+   "createdAt": "2026-07-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m270",
+   "date": "2026-08-01",
+   "type": "Ingreso",
+   "categoryId": "c-nomina",
+   "description": "Nómina empresa demo",
+   "amount": 2119,
+   "createdAt": "2026-08-01T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m271",
+   "date": "2026-08-02",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "createdAt": "2026-08-02T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m272",
+   "date": "2026-08-04",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "createdAt": "2026-08-04T10:00:00.000Z",
+   "assetId": "demo-fund",
+   "units": 0.375
+  },
+  {
+   "id": "demo-m273",
+   "date": "2026-08-05",
+   "type": "Inversión",
+   "categoryId": "c-ahorro",
+   "description": "Aportación cuenta remunerada",
+   "amount": 200,
+   "createdAt": "2026-08-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m274",
+   "date": "2026-08-03",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 75.96,
+   "createdAt": "2026-08-03T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m275",
+   "date": "2026-08-07",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 83.31,
+   "createdAt": "2026-08-07T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m276",
+   "date": "2026-08-11",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 35.04,
+   "createdAt": "2026-08-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m277",
+   "date": "2026-08-15",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 71.55,
+   "createdAt": "2026-08-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m278",
+   "date": "2026-08-19",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 67.92,
+   "createdAt": "2026-08-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m279",
+   "date": "2026-08-23",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 34.29,
+   "createdAt": "2026-08-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m280",
+   "date": "2026-08-10",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Metro",
+   "amount": 54.29,
+   "createdAt": "2026-08-10T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m281",
+   "date": "2026-08-09",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Gasolina",
+   "amount": 18.09,
+   "createdAt": "2026-08-09T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m282",
+   "date": "2026-08-27",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Metro",
+   "amount": 51.79,
+   "createdAt": "2026-08-27T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m283",
+   "date": "2026-08-15",
+   "type": "Gasto",
+   "categoryId": "c-suscr",
+   "description": "Plataforma de vídeo",
+   "amount": 12.99,
+   "createdAt": "2026-08-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m284",
+   "date": "2026-09-01",
+   "type": "Ingreso",
+   "categoryId": "c-nomina",
+   "description": "Nómina empresa demo",
+   "amount": 2132,
+   "createdAt": "2026-09-01T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m285",
+   "date": "2026-09-02",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "createdAt": "2026-09-02T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m286",
+   "date": "2026-09-04",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "createdAt": "2026-09-04T10:00:00.000Z",
+   "assetId": "demo-fund",
+   "units": 0.375
+  },
+  {
+   "id": "demo-m287",
+   "date": "2026-09-05",
+   "type": "Inversión",
+   "categoryId": "c-ahorro",
+   "description": "Aportación cuenta remunerada",
+   "amount": 200,
+   "createdAt": "2026-09-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m288",
+   "date": "2026-09-03",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 51.25,
+   "createdAt": "2026-09-03T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m289",
+   "date": "2026-09-07",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 52.38,
+   "createdAt": "2026-09-07T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m290",
+   "date": "2026-09-11",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 48.18,
+   "createdAt": "2026-09-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m291",
+   "date": "2026-09-15",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 30.99,
+   "createdAt": "2026-09-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m292",
+   "date": "2026-09-19",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 48.79,
+   "createdAt": "2026-09-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m293",
+   "date": "2026-09-23",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 46.97,
+   "createdAt": "2026-09-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m294",
+   "date": "2026-09-20",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Cena",
+   "amount": 31.83,
+   "createdAt": "2026-09-20T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m295",
+   "date": "2026-09-22",
+   "type": "Gasto",
+   "categoryId": "c-ocio",
+   "description": "Cine",
+   "amount": 39.76,
+   "createdAt": "2026-09-22T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m296",
+   "date": "2026-09-08",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Metro",
+   "amount": 68.25,
+   "createdAt": "2026-09-08T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m297",
+   "date": "2026-09-15",
+   "type": "Gasto",
+   "categoryId": "c-suscr",
+   "description": "Plataforma de vídeo",
+   "amount": 12.99,
+   "createdAt": "2026-09-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m298",
+   "date": "2026-10-01",
+   "type": "Ingreso",
+   "categoryId": "c-nomina",
+   "description": "Nómina empresa demo",
+   "amount": 2106,
+   "createdAt": "2026-10-01T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m299",
+   "date": "2026-10-02",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "createdAt": "2026-10-02T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m300",
+   "date": "2026-10-04",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "createdAt": "2026-10-04T10:00:00.000Z",
+   "assetId": "demo-fund",
+   "units": 0.375
+  },
+  {
+   "id": "demo-m301",
+   "date": "2026-10-05",
+   "type": "Inversión",
+   "categoryId": "c-ahorro",
+   "description": "Aportación cuenta remunerada",
+   "amount": 200,
+   "createdAt": "2026-10-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m302",
+   "date": "2026-10-03",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 30.46,
+   "createdAt": "2026-10-03T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m303",
+   "date": "2026-10-07",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 42.67,
+   "createdAt": "2026-10-07T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m304",
+   "date": "2026-10-11",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 83.88,
+   "createdAt": "2026-10-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m305",
+   "date": "2026-10-15",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 36.8,
+   "createdAt": "2026-10-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m306",
+   "date": "2026-10-19",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 74.13,
+   "createdAt": "2026-10-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m307",
+   "date": "2026-10-23",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 78.29,
+   "createdAt": "2026-10-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m308",
+   "date": "2026-10-27",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Gasolina",
+   "amount": 17.26,
+   "createdAt": "2026-10-27T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m309",
+   "date": "2026-10-22",
+   "type": "Gasto",
+   "categoryId": "c-ocio",
+   "description": "Gasolina",
+   "amount": 51.43,
+   "createdAt": "2026-10-22T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m310",
+   "date": "2026-10-08",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Cena",
+   "amount": 57.57,
+   "createdAt": "2026-10-08T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m311",
+   "date": "2026-10-15",
+   "type": "Gasto",
+   "categoryId": "c-suscr",
+   "description": "Plataforma de vídeo",
+   "amount": 12.99,
+   "createdAt": "2026-10-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m312",
+   "date": "2026-11-01",
+   "type": "Ingreso",
+   "categoryId": "c-nomina",
+   "description": "Nómina empresa demo",
+   "amount": 2111,
+   "createdAt": "2026-11-01T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m313",
+   "date": "2026-11-02",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "createdAt": "2026-11-02T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m314",
+   "date": "2026-11-04",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "createdAt": "2026-11-04T10:00:00.000Z",
+   "assetId": "demo-fund",
+   "units": 0.375
+  },
+  {
+   "id": "demo-m315",
+   "date": "2026-11-05",
+   "type": "Inversión",
+   "categoryId": "c-ahorro",
+   "description": "Aportación cuenta remunerada",
+   "amount": 200,
+   "createdAt": "2026-11-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m316",
+   "date": "2026-11-03",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 52.65,
+   "createdAt": "2026-11-03T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m317",
+   "date": "2026-11-07",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 29.71,
+   "createdAt": "2026-11-07T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m318",
+   "date": "2026-11-11",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 85.99,
+   "createdAt": "2026-11-11T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m319",
+   "date": "2026-11-15",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 66.24,
+   "createdAt": "2026-11-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m320",
+   "date": "2026-11-19",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 77.11,
+   "createdAt": "2026-11-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m321",
+   "date": "2026-11-23",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 30.44,
+   "createdAt": "2026-11-23T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m322",
+   "date": "2026-11-13",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Cine",
+   "amount": 61.49,
+   "createdAt": "2026-11-13T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m323",
+   "date": "2026-11-20",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Cine",
+   "amount": 69.65,
+   "createdAt": "2026-11-20T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m324",
+   "date": "2026-11-19",
+   "type": "Gasto",
+   "categoryId": "c-trans",
+   "description": "Concierto",
+   "amount": 16.01,
+   "createdAt": "2026-11-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m325",
+   "date": "2026-11-15",
+   "type": "Gasto",
+   "categoryId": "c-suscr",
+   "description": "Plataforma de vídeo",
+   "amount": 12.99,
+   "createdAt": "2026-11-15T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m326",
+   "date": "2026-12-01",
+   "type": "Ingreso",
+   "categoryId": "c-nomina",
+   "description": "Nómina empresa demo",
+   "amount": 2133,
+   "createdAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m327",
+   "date": "2026-12-02",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "createdAt": "2026-12-02T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m328",
+   "date": "2026-12-04",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "createdAt": "2026-12-04T10:00:00.000Z",
+   "assetId": "demo-fund",
+   "units": 0.375
+  },
+  {
+   "id": "demo-m329",
+   "date": "2026-12-05",
+   "type": "Inversión",
+   "categoryId": "c-ahorro",
+   "description": "Aportación cuenta remunerada",
+   "amount": 200,
+   "createdAt": "2026-12-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m330",
+   "date": "2026-12-03",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 71.12,
+   "createdAt": "2026-12-03T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m331",
+   "date": "2026-12-07",
+   "type": "Gasto",
+   "categoryId": "c-super",
+   "description": "Supermercado",
+   "amount": 85.98,
+   "createdAt": "2026-12-07T10:00:00.000Z"
+  },
+  {
+   "id": "demo-m332",
+   "date": "2026-12-07",
+   "type": "Gasto",
+   "categoryId": "c-rest",
+   "description": "Metro",
+   "amount": 65.8,
+   "createdAt": "2026-12-07T10:00:00.000Z"
+  }
+ ],
+ "recurring": [
+  {
+   "id": "demo-r1",
+   "type": "Gasto",
+   "categoryId": "c-vivienda",
+   "description": "Alquiler",
+   "amount": 750,
+   "frequency": "monthly",
+   "nextDate": "2027-01-02",
+   "day": 2,
+   "active": true
+  },
+  {
+   "id": "demo-r2",
+   "type": "Inversión",
+   "categoryId": "c-fondo",
+   "description": "Compra Amundi MSCI World",
+   "amount": 150,
+   "frequency": "monthly",
+   "nextDate": "2027-01-04",
+   "day": 4,
+   "active": true
+  },
+  {
+   "id": "demo-r3",
+   "type": "Gasto",
+   "categoryId": "c-suscr",
+   "description": "Plataforma de vídeo",
+   "amount": 12.99,
+   "frequency": "monthly",
+   "nextDate": "2026-12-15",
+   "day": 15,
+   "active": true,
+   "endDate": "2027-06-15"
+  }
+ ],
+ "assets": [
+  {
+   "id": "demo-cc",
+   "name": "Cuenta corriente demo",
+   "type": "Cuenta corriente",
+   "value": 3200,
+   "invested": 0,
+   "units": 0,
+   "isin": "",
+   "createdAt": "2025-01-01",
+   "refBalance": 3200,
+   "refDate": "2026-12-01",
+   "refDayNet": 0,
+   "updatedAt": "2026-12-01",
+   "priceSource": "Saldo real"
+  },
+  {
+   "id": "demo-save",
+   "name": "Cuenta remunerada",
+   "type": "Cuenta",
+   "value": 4885,
+   "invested": 4800,
+   "units": 0,
+   "isin": "",
+   "createdAt": "2025-01-01",
+   "interestRate": 2.5
+  },
+  {
+   "id": "demo-fund",
+   "name": "Amundi Index MSCI World AE-C",
+   "type": "Fondo",
+   "value": 3780.0,
+   "invested": 3600,
+   "units": 9.0,
+   "isin": "LU0996182563",
+   "createdAt": "2025-01-01"
+  },
+  {
+   "id": "demo-dep",
+   "name": "Depósito demo",
+   "type": "Depósito",
+   "value": 5000,
+   "invested": 5000,
+   "units": 0,
+   "isin": "",
+   "createdAt": "2026-01-10",
+   "interestRate": 3,
+   "maturityDate": "2027-01-10"
+  }
+ ],
+ "transfers": [
+  {
+   "id": "demo-t1",
+   "date": "2026-01-10",
+   "fromId": "demo-cc",
+   "toId": "demo-dep",
+   "amount": 5000
+  }
+ ],
+ "budgets": {
+  "c-super": 300,
+  "c-rest": 120,
+  "c-ocio": 80
+ },
+ "goals": [
+  {
+   "id": "demo-g1",
+   "name": "Entrada del piso",
+   "target": 30000,
+   "targetDate": "2029-12-31",
+   "assetIds": [
+    "demo-save",
+    "demo-dep"
+   ]
+  }
+ ],
+ "meta": {
+  "defaultAccountId": "demo-cc",
+  "netWorthHistory": []
+ }
+}

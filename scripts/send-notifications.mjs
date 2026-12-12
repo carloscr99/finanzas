@@ -173,7 +173,8 @@ async function main() {
         try {
           await webpush.sendNotification(publicSubscription(subscription), messagePayload(message), {
             TTL: 24 * 60 * 60,
-            urgency: "normal"
+            urgency: "normal",
+            timeout: 30_000 // ms: un servicio push que no responde no deja el workflow parado
           });
           const lastSent = { ...(subscription.data.lastSent || {}), [message.kind]: user.date || today };
           await subscription.ref.set({

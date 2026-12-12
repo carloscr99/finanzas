@@ -7,13 +7,67 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "categories": ["finance"],
+  "categories": [
+    "finance"
+  ],
   "background_color": "#f4f6f8",
   "theme_color": "#0f172a",
   "lang": "es",
   "icons": [
-    { "src": "icon-192.png?v=12", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png?v=12", "sizes": "512x512", "type": "image/png" },
-    { "src": "icon-maskable.png?v=12", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icon-192.png?v=12",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png?v=12",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable.png?v=12",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Añadir movimiento",
+      "short_name": "Añadir",
+      "description": "Abre el alta rápida de un gasto, ingreso o inversión",
+      "url": "./?action=add",
+      "icons": [
+        {
+          "src": "icon-192.png?v=12",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Patrimonio",
+      "short_name": "Patrimonio",
+      "url": "./?page=assets",
+      "icons": [
+        {
+          "src": "icon-192.png?v=12",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Presupuesto",
+      "short_name": "Presupuesto",
+      "url": "./?page=budget",
+      "icons": [
+        {
+          "src": "icon-192.png?v=12",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

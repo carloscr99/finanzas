@@ -1,6 +1,6 @@
 <!-- Copia técnica del documento de traspaso. La versión completa, con datos personales, está fuera del repositorio (Descargas de Carlos). Este repositorio es público. -->
 
-# Mis Finanzas — resumen del proyecto (estado al cierre del 14/10/2026, último commit `776c792`)
+# Mis Finanzas — resumen del proyecto (estado al cierre del 14/10/2026, último commit `776c792`; estructura de ficheros actualizada el 12/12/2026)
 
 Documento de traspaso: qué es la aplicación, cómo está hecha, dónde está cada cosa, cómo se trabaja con ella y qué queda pendiente. Sustituye a la versión del 13/10/2026.
 
@@ -16,7 +16,7 @@ Requisitos fijados al principio y que se mantienen:
 
 - Accesible online desde cualquier dispositivo, sin pagar alojamiento → **GitHub Pages**.
 - Login con cuenta de Google y que cada usuario vea solo lo suyo → **Firebase Authentication (Google) + Cloud Firestore** con reglas de seguridad y colección `allowlist`.
-- **JavaScript puro con módulos ES, sin build. Un solo `index.html`.** No se usa React ni ningún framework: el PC no tiene Node y la app (unas 1.650 líneas) no lo necesita.
+- **JavaScript puro con módulos ES, sin build.** GitHub Pages sirve los ficheros tal cual. No se usa React ni ningún framework. Desde el 12/12/2026 la app ya no va en un solo `index.html`: HTML, estilos (`css/app.css`), iconos (`icons.svg`), interfaz (`js/app.js`) y lógica con pruebas (`js/core/*.js`) van separados, sin paso de compilación. TypeScript solo se usa para comprobar tipos de `js/core/` en GitHub Actions (JSDoc + `// @ts-check`), nunca para generar código.
 
 ---
 
@@ -37,8 +37,15 @@ Requisitos fijados al principio y que se mantienen:
 
 | Fichero | Para qué |
 |---|---|
-| `index.html` | Toda la aplicación (HTML, CSS, JS). ~1.650 líneas. |
-| `sw.js` | Service worker: cachea la app, iconos y librerías de CDN (app-shell). Red primero para `index.html`, caché primero para CDN. Constante `CACHE` (hoy `finanzas-v4`): subirla al cambiar librerías o la lista `PRECACHE`. También muestra las notificaciones push y lleva a la página indicada al tocarlas. |
+| `index.html` | Solo el HTML de la app (~500 líneas). |
+| `css/app.css` | Todos los estilos (tokens de `:root` claro y oscuro, móvil y escritorio). |
+| `icons.svg` | Sprite de iconos (antes dentro de `index.html`); `js/icons.js` lo inserta en `#iconSprite` al abrir. |
+| `js/app.js` | Interfaz, arranque, sesión, guardado/sincronización con Firestore, avisos push. Lee el estado con `let state` y lo enlaza a `js/core/store.js` con `bindState`. |
+| `js/core/*.js` | Lógica sin interfaz, con `// @ts-check`: `dates`, `format`, `text`, `state` (forma y normalización del estado), `accounts`, `interest`, `recurring`, `goals`, `reconcile`, `xirr`, `sync` (reparto por años y fusión a tres bandas) y `store` (acceso al estado con `appState()`). |
+| `js/firebase.js` | Carga el SDK de Firebase 12.19.0 (gstatic) o, en localhost con `?mock`, el simulador `js/dev/firebase-mock.js`. |
+| `js/dev/` | Simulador de Firebase en memoria y `demo-data.json` (datos inventados). Solo para pruebas locales; el service worker no lo guarda. |
+| `vendor/` | Chart.js 4.5.1, SweetAlert2 11.14.5 y SheetJS 0.20.3 (antes 0.18.5 desde cdnjs, con dos vulnerabilidades conocidas). |
+| `sw.js` | Service worker: los ficheros propios (`index.html`, `css/`, `js/`, `icons.svg`, lista `APP_FILES`) van red primero con revalidación y caché sin conexión; iconos, `vendor/` y Firebase, caché primero. Constante `CACHE` (hoy `finanzas-v13`): subirla al cambiar `vendor/` o Firebase. Un módulo nuevo en `js/` se apunta en `APP_FILES` (la prueba lo exige). También muestra las notificaciones push y lleva a la página indicada al tocarlas. |
 | `firebase-config.js` | Identificadores del proyecto Firebase (no son secretos). |
 | `push-config.js` | Clave pública VAPID de las notificaciones push (no es secreta). |
 | `badge-96.png` | Silueta monocroma del icono para la barra de estado de Android. |
@@ -48,7 +55,9 @@ Requisitos fijados al principio y que se mantienen:
 | `scripts/notify-lib.mjs` | Lógica pura de los avisos: gastos que vencen mañana e inversiones del día con participaciones estimadas. |
 | `scripts/send-notifications.mjs` | Emisor push: lee Firestore con una cuenta de servicio, envía con Web Push/VAPID y borra suscripciones caducadas. |
 | `scripts/fixtures/notifications.json` | Datos de prueba para `npm run notify:dry`. |
-| `scripts/test-notifications.mjs`, `scripts/test-service-worker.mjs` | Pruebas locales (`npm test`) sin enviar nada. |
+| `scripts/test-*.mjs` | Pruebas (`npm test`): `test-app-features` importa `js/core/`; `test-save-status` ejecuta el motor de guardado de `js/app.js` con Firestore simulado; `test-service-worker` (avisos y caché) y `test-notifications`. `npm test` termina con `tsc` sobre `js/core/`. |
+| `tsconfig.json` | Configuración de la comprobación de tipos (sin compilar). |
+| `.github/workflows/test.yml` | Pruebas en ramas y pull requests; en `main` las ejecuta el workflow de publicación antes de publicar. |
 | `.github/workflows/notify.yml` | GitHub Action diaria (08:00, 09:00 y 10:00 UTC; envía a partir de las 10:00 de Madrid). |
 | `package.json`, `package-lock.json` | Dependencias (`firebase-admin`, `web-push`) y scripts `notify` / `test`. |
 | `.github/workflows/update-prices.yml` | GitHub Action, dos pasadas al día (06:00 y 18:00 UTC) y a mano; tras un commit de precios llama al workflow de publicación. |
@@ -62,7 +71,7 @@ Requisitos fijados al principio y que se mantienen:
 | Fichero | Para qué |
 |---|---|
 | `serve.ps1` + `launch.json` | Servidor estático PowerShell en http://localhost:8000 para el navegador integrado de Claude. |
-| `test.html` | Copia de `index.html` con Firebase sustituido por un simulador que carga el JSON de importación. Permite probar sin login. Se regenera a partir de `index.html` (ver §7). |
+| `test.html`, `regen_test.py` | Obsoletos desde el 12/12/2026: el simulador está en el repositorio (`?mock`, ver §7). |
 | `design-system.md` | Salida del buscador de la skill ui-ux-pro-max para este proyecto. |
 | `dump-xlsx.ps1`, `parse-months.ps1`, `build-import.ps1`, `xlsx/` | Herramientas de la importación de los Excel (ya hecha). |
 
@@ -70,7 +79,7 @@ Requisitos fijados al principio y que se mantienen:
 
 - **Python 3.12** (winget, perfil de usuario): `C:\Users\Carlos\AppData\Local\Programs\Python\Python312\python.exe`.
 - **Skill ui-ux-pro-max** copiada en `C:\Users\Carlos\.claude\skills\ui-ux-pro-max\` (SKILL.md, data, references, scripts). Buscador: `python scripts\search.py "<consulta>" --domain ux|icons|color|typography|style` o `--design-system -p "Mis Finanzas"`.
-- Siguen instalados Git y GitHub CLI. No hay Node.
+- Siguen instalados Git y GitHub CLI. Node no está instalado; las pruebas corren en GitHub Actions. (El 12/12/2026 Claude usó un Node 22 portable en `C:\Users\Carlos\tools-node`, fuera del repositorio, para ejecutarlas en local.)
 
 ---
 
@@ -79,7 +88,7 @@ Requisitos fijados al principio y que se mantienen:
 ```
 GitHub Pages (estático)                     Firebase (plan gratuito Spark)
 ┌──────────────────────────┐                ┌──────────────────────────────┐
-│ index.html + sw.js       │ botón Google   │ Authentication (Google)      │
+│ index.html, css/, js/    │ botón Google   │ Authentication (Google)      │
 │ firebase-config.js       │◄──────────────►│                              │
 │ prices.json              │  SDK web 12.19 │ Firestore                    │
 │ (robot 2 veces al día)   │◄──────────────►│   users/{uid}  ← estado sin  │
@@ -94,7 +103,7 @@ GitHub Pages (estático)                     Firebase (plan gratuito Spark)
 - **Guardado**: 300 ms después de cada cambio, `writeBatch` atómico con solo los documentos cuyo JSON ha cambiado respecto a lo último leído o escrito (`written`); un año sin movimientos se borra. `onSnapshot` del principal y de la colección de años sincroniza entre dispositivos (se comparan firmas independientes del orden). Caché persistente de Firestore → funciona sin conexión.
 - **Migración**: si el principal aún trae `movements` (formato anterior al 15/10/2026), se reparten por años en el primer guardado. Si las reglas no permiten leer los años (`permission-denied`), `legacyWrites=true` y se guarda todo en el principal como antes, con aviso en consola: publicar `firestore.rules` en la consola de Firebase.
 - **Sesión**: Firebase la guarda en IndexedDB. Al abrir se muestra "Comprobando sesión…" (sin botón) hasta que se restaura. Solo se cierra sesión si la cuenta no está en `allowlist`; un fallo de red muestra "Reintentar" y conserva la sesión (veredicto cacheado en `localStorage` como `allow:<uid>`). Login (desde el 16/10/2026): botón oficial de Google Identity Services → `signInWithCredential`, que no pasa por `authDomain` y evita el error "missing initial state" de navegadores que aíslan el almacenamiento (Safari, navegadores integrados en apps). Necesita `googleClientId` en `firebase-config.js` y el dominio en los orígenes autorizados del cliente OAuth (README §5). Reserva: ventana emergente de Firebase (`signInWithPopup`), que es lo que se muestra si el id está vacío o la librería no carga. El flujo de redirección no funciona en github.io porque `authDomain` es otro dominio. Las reglas comparan el correo en minúsculas (`.lower()`).
-- **Librerías CDN (versiones fijadas)**: Firebase 12.19.0 (gstatic), Chart.js 4.5.1 y SweetAlert2 11.14.5 (cdnjs), Inter (Google Fonts, con fallback al sistema).
+- **Librerías (versiones fijadas)**: Firebase 12.19.0 (gstatic, a través de `js/firebase.js`); Chart.js 4.5.1, SweetAlert2 11.14.5 y SheetJS 0.20.3 dentro del repositorio en `vendor/`; Inter (Google Fonts, con fallback al sistema).
 - **Temas**: claro por defecto y oscuro automático con `prefers-color-scheme`; todos los colores son tokens de `:root`, y Chart.js los lee con `tok()`.
 
 ### Secciones de la web
@@ -140,6 +149,13 @@ Conversión del HTML original a módulo ES con Firebase; instalación de Git y g
 8. **SweetAlert2** en todos los diálogos (`c3ab4af`).
 9. **Gráfico de evolución del patrimonio y participaciones estimadas** en recurrentes de fondos (`6288236`); la tarjeta "Liquidez acumulada" se quitó después por confusa.
 
+### 12/12/2026 — mantenimiento (revisión de la app)
+1. **Pruebas en GitHub Actions**: `npm test` se ejecuta antes de cada publicación (si falla, la web no cambia) y en ramas/pull requests (`test.yml`). Tiempos límite en todos los workflows y de 30 s por petición en el robot de cotizaciones y en el envío de avisos.
+2. **Librerías en `vendor/`**: Chart.js y SweetAlert2 dejan de depender de cdnjs; SheetJS pasa de 0.18.5 (vulnerabilidades CVE-2023-30533 y CVE-2024-22363) a 0.20.3.
+3. **Accesos directos** del icono instalado (Añadir movimiento, Patrimonio, Presupuesto) y enlace `?action=add`.
+4. **`index.html` dividido** sin paso de compilación: `css/app.css`, `icons.svg`, `js/app.js` y lógica en `js/core/` con `// @ts-check`; las pruebas importan los módulos en lugar de extraer funciones del HTML; simulador `?mock` en el repositorio; service worker adaptado (`finanzas-v13`). Se quitaron dos funciones repetidas (`normText`, `monthlyEquivalent`).
+5. Comprobado que la app nueva produce exactamente el mismo HTML, los mismos estilos calculados (móvil y escritorio) y los mismos datos guardados que la anterior, con los datos de demostración, con el JSON de importación y con una copia de los datos reales, también al añadir, editar y borrar movimientos, traspasos, objetivos y al leer extractos .csv/.xlsx/.xls.
+
 ### Datos cargados por Carlos en la web el 14/10
 - Importación definitiva confirmada; activos de patrimonio, recurrentes y reclasificación del SIALP hechos por Carlos (detalle en el resumen privado, fuera del repositorio).
 
@@ -169,9 +185,7 @@ Clasificaciones dudosas que se pueden revisar con el cambio en bloque: "Mas i ma
 En `C:\Users\Carlos\repos\finanzas`: `git pull` (el robot hace commits propios), editar, `git add -A`, `git commit -m "…"`, `git push`. El workflow "Publicar en GitHub Pages" la republica en 1-2 minutos (Pages está en modo GitHub Actions desde el 14/10/2026, porque el constructor clásico se colgaba). En la consola de Claude puede hacer falta recargar el PATH: `$env:Path = [Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [Environment]::GetEnvironmentVariable("Path","User")`.
 
 ### Probar en local sin login
-`powershell -NoProfile -ExecutionPolicy Bypass -File .claude\serve.ps1` y abrir http://localhost:8000/.claude/test.html (datos del JSON de importación; "guardar" no persiste). Claude lo hace con el navegador integrado (`preview_start`, configuración "finanzas").
-
-**Regenerar `test.html` tras cambiar `index.html`**: copiar `index.html`, quitar las tres líneas `import … "https://www.gstatic.com/…"`, sustituir `import { firebaseConfig } from "./firebase-config.js";` por el bloque "SIMULADOR DE FIREBASE" (está en el propio `test.html`), quitar la línea `navigator.serviceWorker.register(…)` y cambiar las rutas `icon-192.png`, `manifest.webmanifest` y `./prices.json` por `../…`. El script que lo hace está en `.claude/regen_test.py` (ejecutar desde la raíz del repo: `python .claude/regen_test.py`). El simulador sirve el JSON de importación repartido por años; con `?legacy=1` lo sirve en el formato antiguo (prueba la migración) y con `?legacy=1&denied=1` simula además las reglas antiguas. Los guardados se ven en la consola del navegador como `batch simulado` / `setDoc simulado`.
+`powershell -NoProfile -ExecutionPolicy Bypass -File .claude\serve.ps1` y abrir http://localhost:8000/?mock (datos inventados de `js/dev/demo-data.json`) o http://localhost:8000/?mock=mis-finanzas-importacion-excel.json (JSON de importación, ignorado por git). Es la misma `index.html` de siempre: `js/firebase.js` cambia el SDK por el simulador en memoria `js/dev/firebase-mock.js`, así que ya no hay que regenerar ninguna copia. Los guardados funcionan hasta recargar y se ven en la consola (`Simulador: guardado …`); `__finanzasMock.store` muestra lo guardado. Con `&legacy=1` sirve el formato antiguo (prueba la migración), con `&legacy=1&denied=1` simula además las reglas antiguas y con `&signedout=1` arranca en la pantalla de acceso. Claude lo hace con el navegador integrado (`preview_start`, configuración "finanzas").
 
 La web real (`index.html` en http://localhost:8000/) también funciona en local con login, porque `localhost` está autorizado en Firebase.
 
@@ -179,7 +193,7 @@ La web real (`index.html` en http://localhost:8000/) también funciona en local 
 Firestore → colección `allowlist` → documento con ID = su Gmail en minúsculas, campo `enabled: true`.
 
 ### Diseño
-Antes de tocar la interfaz, consultar la skill (`search.py … --domain ux|icons|color|typography`) y mantener los tokens de `:root` (claro y oscuro) y el sprite SVG de `index.html`. Nada de emojis como iconos.
+Antes de tocar la interfaz, consultar la skill (`search.py … --domain ux|icons|color|typography`) y mantener los tokens de `:root` (claro y oscuro) y el sprite SVG de `icons.svg`. Nada de emojis como iconos.
 
 ---
 
@@ -199,11 +213,11 @@ Antes de tocar la interfaz, consultar la skill (`search.py … --domain ux|icons
 7. Opcional: el recurrente de Revolut (50 €) sigue como Inversión; si se prefiere como provisión del seguro, cambiarlo a Gasto › Seguros.
 8. Seguir vigilando que el cron del robot dispare las dos pasadas (ver Actions).
 9. Limpieza de categorías (criterio: la categoría dice el motivo, no el canal de pago): renombrar "Bizum recibido" a "Reembolsos", repartir y borrar "Bizums" (gasto) y, opcionalmente, "Compras online". Revisar los presupuestos propuestos (sección Presupuesto → Ajustar presupuestos).
-10. Ideas pendientes del análisis de competencia (14/10): objetivos de ahorro ligados a cuentas, importación del extracto del banco en CSV con reglas de categoría, comparativa año contra año y "mes típico", tasa de ahorro, recordatorio de copia de seguridad, atajos del manifest ("Añadir gasto"), etiquetas en movimientos. Descartado: conexión bancaria, multiusuario, fotos de tickets. (Las notificaciones push se implementaron el 03/11/2026 con Web Push + VAPID.)
+10. Ideas pendientes del análisis de competencia (14/10): objetivos de ahorro ligados a cuentas, importación del extracto del banco en CSV con reglas de categoría, comparativa año contra año y "mes típico", tasa de ahorro, recordatorio de copia de seguridad, etiquetas en movimientos. Descartado: conexión bancaria, multiusuario, fotos de tickets. (Las notificaciones push se implementaron el 03/11/2026 con Web Push + VAPID.; los atajos del manifest, el 12/12/2026.)
 
 ### Limitaciones conocidas
 - Sin servidor propio: los recurrentes se generan al abrir la web (con la fecha correcta aunque se abra días después).
-- Último guardado gana si se edita a la vez en dos dispositivos.
+- Si se edita a la vez en dos dispositivos, los cambios se fusionan (base, local y servidor); si tocan el mismo dato de forma incompatible, el guardado se detiene, avisa y conserva una copia local recuperable (`js/core/sync.js`).
 - El FT podría cambiar el formato de su página; el script avisaría y conservaría el último precio.
 - Sin conexión y sin caché: la app abre gracias al service worker, pero sin cotizaciones nuevas; los diálogos caen a los nativos del navegador si SweetAlert2 no está cacheado.
 - En Firefox para iOS el acceso directo puede abrirse dentro del navegador en lugar de a pantalla completa (usar Safari para instalar).
@@ -212,4 +226,4 @@ Antes de tocar la interfaz, consultar la skill (`search.py … --domain ux|icons
 
 ## 9. Entorno del PC
 
-Windows 11, PowerShell 5.1. Instalado: Git 2.55, GitHub CLI 2.102, Python 3.12.10 (perfil de usuario). No hay Node ni LibreOffice. Carlos usa Firefox en Android, Firefox en iPad y Firefox/Edge/Chrome en Windows. Claude Code trabaja en `C:\Users\Carlos\repos\finanzas` y guarda memoria del proyecto (dispositivos, decisiones de diseño, cuentas y modelo de patrimonio) para la próxima sesión.
+Windows 11, PowerShell 5.1. Instalado: Git 2.55, GitHub CLI 2.102, Python 3.12.10 (perfil de usuario). No hay Node instalado (las pruebas corren en GitHub Actions) ni LibreOffice. Carlos usa Firefox en Android, Firefox en iPad y Firefox/Edge/Chrome en Windows. Claude Code trabaja en `C:\Users\Carlos\repos\finanzas` y guarda memoria del proyecto (dispositivos, decisiones de diseño, cuentas y modelo de patrimonio) para la próxima sesión.

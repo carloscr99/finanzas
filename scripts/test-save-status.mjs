@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-const source=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+// El motor de guardado de js/app.js se ejecuta por trozos en una máquina virtual con Firebase simulado.
+// La fusión y el reparto por años (js/core/sync.js) se cargan en la misma máquina, sin import/export, para que usen
+// las mismas piezas simuladas (normalizeState…) que el resto del motor.
+const source=readFileSync(new URL('../js/app.js',import.meta.url),'utf8');
+const syncSource=readFileSync(new URL('../js/core/sync.js',import.meta.url),'utf8').replace(/^import [^\n]*\n/gm,'').replace(/^export /gm,'');
 function section(start,end){const from=source.indexOf(start),to=source.indexOf(end,from);assert.ok(from>=0&&to>from,start);return source.slice(from,to)}
 const clone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
 const empty=()=>({categories:[],movements:[],recurring:[],assets:[],transfers:[],budgets:{},meta:{netWorthHistory:[]}});
@@ -21,7 +25,7 @@ function app(initial=empty(),shared){
   }),
   setTimeout(fn,delay){const id=++timerId;timers.set(id,{fn,delay});return id},clearTimeout:id=>timers.delete(id)
  });
- vm.runInContext(section('let currentUser=null','async function startApp(user)')+'\nlet toastTimer=null;\n'+section('function toast(msg,','function parseAmount(')+section('for(const event of ["online","offline"])','window.addEventListener("pagehide"')+`
+ vm.runInContext(syncSource+'\n'+section('let currentUser=null','async function startApp(user)')+'\nlet toastTimer=null;\n'+section('function toast(msg,','function parseAmount(')+section('for(const event of ["online","offline"])','window.addEventListener("pagehide"')+`
  currentUser={uid:'u'};userDocRef={id:'account'};yearsColRef={id:'years'};
  recordNetWorthPoint=()=>{};renderSyncStatus=()=>{syncStates.push(syncStatus().state)};
  recoveryEntry=async(uid,change)=>{const entry=backups.get(uid)||{pending:null,confirmed:[]};if(change)change(entry);backups.set(uid,entry);return entry};
@@ -271,6 +275,6 @@ await test('Una tarea antigua de arranque no cambia el estado de otra sesión',a
 await test('Las cotizaciones no dejan el indicador girando indefinidamente si la red no responde',async()=>{
  const a=app(fixture());a.context.AbortController=AbortController;
  a.run('priceUpdateInProgress=false;PRICE_FEED_URL="./prices.json";assetMarketConfig=()=>({feedKey:"fund"});fetch=(_,options)=>new Promise((resolve,reject)=>options.signal.addEventListener("abort",()=>reject(new Error("aborted"))));');
- a.run(section('async function updateMarketPrices(', 'function monthKey('));const prices=a.run('updateMarketPrices(false)');fireTimer(a,8000);await prices;assert.equal(a.run('priceUpdateInProgress'),false);assert.equal(a.operations.length,0);
+ a.run(section('async function updateMarketPrices(', 'function repairRecurringDay('));const prices=a.run('updateMarketPrices(false)');fireTimer(a,8000);await prices;assert.equal(a.run('priceUpdateInProgress'),false);assert.equal(a.operations.length,0);
 });
 console.log(`${checks} comprobaciones correctas.`);

@@ -6,13 +6,22 @@ Ficheros:
 
 | Fichero | Para qué sirve |
 |---|---|
-| `index.html` | La aplicación completa (HTML, CSS y JavaScript) |
+| `index.html` | La página de la aplicación (solo HTML) |
+| `css/app.css` | Estilos (tokens de color claro/oscuro, móvil y escritorio) |
+| `icons.svg` | Sprite de iconos; lo carga `js/icons.js` al abrir la app |
+| `js/app.js` | Interfaz, arranque, guardado y sincronización con Firestore |
+| `js/core/` | Lógica sin interfaz, en módulos ES con pruebas: fechas, formato, cuentas, intereses, recurrentes, objetivos, cuadre bancario, XIRR y fusión de la sincronización |
+| `js/firebase.js` | Carga el SDK de Firebase (o el simulador local con `?mock`, ver «Probar en local») |
+| `js/dev/` | Simulador de Firebase y datos de demostración inventados, solo para pruebas en local |
+| `vendor/` | Librerías fijadas dentro del repositorio: Chart.js 4.5.1, SweetAlert2 11.14.5 y SheetJS 0.20.3 |
+| `sw.js` | Service worker: app instalable, sin conexión y avisos push |
 | `firebase-config.js` | Identificadores de tu proyecto de Firebase (se rellenan una vez) |
 | `push-config.js` | Clave pública VAPID de las notificaciones push (no es secreta) |
 | `firestore.rules` | Reglas de seguridad de Firestore (se pegan en la consola de Firebase) |
 | `prices.json` | Cotizaciones de BTC, fondos y oro (lo actualiza una tarea automática) |
 | `scripts/` | Tareas automáticas: cotizaciones (`update-prices.mjs`) y avisos push (`send-notifications.mjs`) |
-| `package.json` / `package-lock.json` | Dependencias que instalan las tareas de GitHub Actions |
+| `package.json` / `package-lock.json` | Dependencias de las tareas de GitHub Actions y de las pruebas (`npm test`) |
+| `tsconfig.json` | Comprobación de tipos de `js/core/` (sin compilar nada; ver «Pruebas automáticas») |
 | `.nojekyll` | Le dice a GitHub Pages que publique los ficheros tal cual |
 
 ## 1. Crear el proyecto de Firebase
@@ -89,7 +98,9 @@ La web está pensada para usarse también desde el teléfono. Para tenerla como 
 - **Android (Chrome o Firefox)**: abre la URL, menú ⋮ → "Instalar" o "Añadir a pantalla de inicio".
 - **iPhone / iPad (Safari)**: abre la URL, botón Compartir → "Añadir a pantalla de inicio". Desde Firefox para iOS el acceso directo puede abrirse dentro del navegador en lugar de a pantalla completa.
 
-La sesión de Google queda guardada en el dispositivo: al abrir la app verás "Comprobando sesión…" un instante y entrarás sin volver a pulsar nada. Solo se cierra la sesión si la cuenta deja de estar en la lista de permitidos o si pulsas "Cerrar sesión"; un fallo de red no la cierra. El fichero `sw.js` (service worker) guarda la app, los iconos y las librerías en el dispositivo, así que abre al instante y también sin conexión (los datos ya los guarda Firestore). Si alguna vez cambias las librerías de CDN, sube la versión `CACHE` que hay al principio de `sw.js`.
+La sesión de Google queda guardada en el dispositivo: al abrir la app verás "Comprobando sesión…" un instante y entrarás sin volver a pulsar nada. Solo se cierra la sesión si la cuenta deja de estar en la lista de permitidos o si pulsas "Cerrar sesión"; un fallo de red no la cierra. El fichero `sw.js` (service worker) guarda la app, los iconos y las librerías en el dispositivo, así que también abre sin conexión (los datos ya los guarda Firestore). Los ficheros propios (`index.html`, `css/`, `js/`, `icons.svg`) se piden a la red en cada apertura y la copia guardada solo se usa sin conexión, así que los cambios llegan solos. Si cambias una librería de `vendor/` o la versión de Firebase, sube la versión `CACHE` que hay al principio de `sw.js`; si añades un módulo nuevo en `js/`, apúntalo en su lista `APP_FILES` (las pruebas avisan si falta).
+
+**Accesos directos**: manteniendo pulsado el icono de la app instalada (Android) aparecen «Añadir movimiento», «Patrimonio» y «Presupuesto». También sirven como enlaces: `…/finanzas/?action=add` abre directamente el alta rápida y `…/finanzas/?page=assets` la página indicada.
 
 En el móvil, el botón **+** de la barra inferior abre la hoja de alta rápida: importe, tipo, categoría (las más usadas primero), concepto con sugerencias y fecha. La hoja se cierra con la × o deslizándola hacia abajo. Tocar un movimiento de la lista lo abre para editar o borrar. Los gráficos horizontales se muestran como listas de barras tocables, y la evolución mensual enseña seis meses (botón "Ver 12 meses" para el año completo). Al tocar una barra aparece su valor y el botón "Ver movimientos". La página "Más" reúne la cuenta, las categorías, los recurrentes, los ajustes y el cierre de sesión.
 
@@ -102,6 +113,12 @@ Opciones sin instalar nada:
 - Extensión **Live Server** de Visual Studio Code (botón "Go Live").
 - Si tienes Python: `python -m http.server 8000`.
 - Si tienes Node: `npx serve -l 8000 .`.
+
+**Sin iniciar sesión (simulador)**: en local, añadir `?mock` a la dirección (`http://localhost:8000/?mock`) sustituye Firebase por un simulador en memoria (`js/dev/firebase-mock.js`) con datos de demostración inventados (`js/dev/demo-data.json`). Los guardados funcionan pero se pierden al recargar, y nunca tocan Firestore. Con `?mock=mis-finanzas-importacion-excel.json` (o cualquier JSON exportado desde Ajustes y guardado en la carpeta, que git ignora) se prueba con esos datos. Más opciones al principio de `js/dev/firebase-mock.js` (`&legacy=1`, `&denied=1`, `&signedout=1`). El simulador solo se activa en `localhost`: en GitHub Pages `?mock` no hace nada.
+
+## Pruebas automáticas
+
+`npm test` ejecuta las pruebas (lógica de `js/core/`, motor de guardado y sincronización, service worker y avisos push) y la comprobación de tipos de `js/core/` con TypeScript (`npm run typecheck`, sin compilar: la web sigue siendo JavaScript tal cual). GitHub las ejecuta en cada push: en `main`, el workflow «Publicar en GitHub Pages» no publica si alguna falla; en otras ramas y pull requests lo hace el workflow «Pruebas». En este PC no hace falta Node: basta con mirar el resultado en la pestaña **Actions**.
 
 ## Dashboard: tarjetas y gráficos
 
@@ -200,7 +217,7 @@ Cada objetivo es una hucha formada por activos (por ejemplo, el piso con Trade R
 ## Cuadrar con el banco (Más → Cuadrar con el banco)
 
 - **Al poner el saldo real** de una cuenta corriente con «Editar activo», la app lo compara con lo que tenía calculado y solo avisa si la diferencia llega al umbral de Ajustes → «Cuadre con el banco» (50 € por defecto); por debajo lo da por bueno.
-- **Importar extracto**: se elige la cuenta y se sube el Excel o CSV del banco (el del Santander sirve tal cual). Se lee en el dispositivo con SheetJS (cargado desde cdnjs solo al usarlo) y no se sube a ningún sitio. Compara importe y fecha (±7 días) con los movimientos de la cuenta y separa: lo que cuadra, lo **parecido** (la nómina real frente a la del recurrente; una transferencia al bróker que en la app son varias aportaciones de Inversión, hasta 12 días después), lo que está **en el banco y no en la app** por encima del importe mínimo (con «Añadir», que abre el alta rellenada) y, plegado, lo que está en la app y no en el banco (pagos con otra tarjeta, que no hay que tocar). Las huchas y redondeos se ignoran si se marca la casilla. Muestra el saldo del banco frente al de la app en la fecha del extracto y permite usarlo como saldo real.
+- **Importar extracto**: se elige la cuenta y se sube el Excel o CSV del banco (el del Santander sirve tal cual). Se lee en el dispositivo con SheetJS (`vendor/xlsx.full.min.js`, cargado solo al usarlo) y no se sube a ningún sitio. Compara importe y fecha (±7 días) con los movimientos de la cuenta y separa: lo que cuadra, lo **parecido** (la nómina real frente a la del recurrente; una transferencia al bróker que en la app son varias aportaciones de Inversión, hasta 12 días después), lo que está **en el banco y no en la app** por encima del importe mínimo (con «Añadir», que abre el alta rellenada) y, plegado, lo que está en la app y no en el banco (pagos con otra tarjeta, que no hay que tocar). Las huchas y redondeos se ignoran si se marca la casilla. Muestra el saldo del banco frente al de la app en la fecha del extracto y permite usarlo como saldo real.
 
 ## Cómo se publica la web
 
