@@ -433,10 +433,16 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 .settings-panel > hr{display:none}
 .settings-group{display:block;min-width:0;padding:16px;background:var(--panel);border:1px solid var(--border);border-radius:22px}
 .settings-group h2{font-size:17px;margin-bottom:8px}
-.settings-group p{font-size:14px;margin:0 0 12px;overflow-wrap:anywhere}
+.settings-group p{font-size:14px;margin:0 0 14px}
+.settings-group :is(p,.inline-note,.pref-row small){
+ line-height:1.55;text-align:justify;hyphens:auto;overflow-wrap:anywhere;
+}
+.settings-group :is(.form-grid + p,select + .inline-note){margin-block-start:10px}
+.settings-group .form-grid + p{padding-inline:3px;margin-block-end:0}
 .settings-group :is(button,.file-label){white-space:normal}
 .settings-group button.danger{color:var(--expense);background:var(--expense-soft);border-color:transparent}
-.settings-group .pref-row{padding-top:10px;border-top:1px solid var(--border)}
+.settings-group .pref-row{padding-block:12px 4px;border-top:1px solid var(--border)}
+.settings-group .pref-row small{margin-block-start:6px;padding-inline-end:3px}
 #assetOverviewActions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 8px}
 #assetOverviewActions h2{margin:0}
 #page-assets.active{display:flex;flex-direction:column}
