@@ -16,7 +16,7 @@ Requisitos fijados al principio y que se mantienen:
 
 - Accesible online desde cualquier dispositivo, sin pagar alojamiento → **GitHub Pages**.
 - Login con cuenta de Google y que cada usuario vea solo lo suyo → **Firebase Authentication (Google) + Cloud Firestore** con reglas de seguridad y colección `allowlist`.
-- **JavaScript puro con módulos ES, sin build.** GitHub Pages sirve los ficheros tal cual. No se usa React ni ningún framework. Desde el 12/12/2026 la app ya no va en un solo `index.html`: HTML, estilos (`css/app.css`), iconos (`icons.svg`), interfaz (`js/app.js`) y lógica con pruebas (`js/core/*.js`) van separados, sin paso de compilación. TypeScript solo se usa para comprobar tipos de `js/core/` en GitHub Actions (JSDoc + `// @ts-check`), nunca para generar código.
+- **JavaScript puro con módulos ES, sin build.** GitHub Pages sirve los ficheros tal cual. No se usa React ni ningún framework. Desde el 12/12/2026 la app ya no va en un solo `index.html`: HTML, estilos (`css/app.css`), iconos (`icons.svg`), un módulo por página (`js/pages/`), piezas de interfaz comunes (`js/ui/`), guardado y datos (`js/data/`) y lógica con pruebas (`js/core/*.js`) van separados, sin paso de compilación. TypeScript solo se usa para comprobar tipos de `js/core/` en GitHub Actions (JSDoc + `// @ts-check`), nunca para generar código.
 
 ---
 
@@ -40,12 +40,17 @@ Requisitos fijados al principio y que se mantienen:
 | `index.html` | Solo el HTML de la app (~500 líneas). |
 | `css/app.css` | Todos los estilos (tokens de `:root` claro y oscuro, móvil y escritorio). |
 | `icons.svg` | Sprite de iconos (antes dentro de `index.html`); `js/icons.js` lo inserta en `#iconSprite` al abrir. |
-| `js/app.js` | Interfaz, arranque, sesión, guardado/sincronización con Firestore, avisos push. Lee el estado con `let state` y lo enlaza a `js/core/store.js` con `bindState`. |
+| `js/app.js` | Solo arranque: llama una vez a `initAuth()`, `initNavigation()`… de cada módulo, en el orden de siempre, y registra el service worker. |
+| `js/app-state.js` | El estado en memoria: `export let state` y `setState(nuevo)` para sustituirlo entero (un `import` no se puede reasignar). Lo enlaza a `js/core/store.js` con `bindState`. |
+| `js/auth.js` | Inicio de sesión con Google (botón GIS y ventana emergente), lista de permitidos y entrada en la app. |
+| `js/data/` | `persistence.js` (Firebase, carga, guardado combinado, copia de recuperación, indicador de sincronización), `portfolio.js` (cuentas, unidades y rentabilidad de inversiones, efecto de cada movimiento), `prices.js` (lee `prices.json`) y `meta.js` (fechas de última actualización). |
+| `js/pages/` | Una por página: `dashboard`, `movements`, `categories`, `recurring`, `assets` (también traspasos y vencimientos), `budget`, `goals`, `reconcile` y `settings`. |
+| `js/ui/` | Comunes: `dom` (`el`, `toast`), `dialogs` (SweetAlert2), `navigation` (páginas y botón «atrás»), `quick-sheet` (alta y edición rápida), `period`, `charts`, `rankings`, `icon-picker`, `push` y `render` (`renderAll`). |
 | `js/core/*.js` | Lógica sin interfaz, con `// @ts-check`: `dates`, `format`, `text`, `state` (forma y normalización del estado), `accounts`, `interest`, `recurring`, `goals`, `reconcile`, `xirr`, `sync` (reparto por años y fusión a tres bandas) y `store` (acceso al estado con `appState()`). |
 | `js/firebase.js` | Carga el SDK de Firebase 12.19.0 (gstatic) o, en localhost con `?mock`, el simulador `js/dev/firebase-mock.js`. |
 | `js/dev/` | Simulador de Firebase en memoria y `demo-data.json` (datos inventados). Solo para pruebas locales; el service worker no lo guarda. |
 | `vendor/` | Chart.js 4.5.1, SweetAlert2 11.14.5 y SheetJS 0.20.3 (antes 0.18.5 desde cdnjs, con dos vulnerabilidades conocidas). |
-| `sw.js` | Service worker: los ficheros propios (`index.html`, `css/`, `js/`, `icons.svg`, lista `APP_FILES`) van red primero con revalidación y caché sin conexión; iconos, `vendor/` y Firebase, caché primero. Constante `CACHE` (hoy `finanzas-v13`): subirla al cambiar `vendor/` o Firebase. Un módulo nuevo en `js/` se apunta en `APP_FILES` (la prueba lo exige). También muestra las notificaciones push y lleva a la página indicada al tocarlas. |
+| `sw.js` | Service worker: los ficheros propios (`index.html`, `css/`, `js/`, `icons.svg`, lista `APP_FILES`) van red primero con revalidación y caché sin conexión; iconos, `vendor/` y Firebase, caché primero. Constante `CACHE` (hoy `finanzas-v14`): subirla al cambiar `vendor/` o Firebase. Un módulo nuevo en `js/` se apunta en `APP_FILES` (la prueba lo exige). También muestra las notificaciones push y lleva a la página indicada al tocarlas. |
 | `firebase-config.js` | Identificadores del proyecto Firebase (no son secretos). |
 | `push-config.js` | Clave pública VAPID de las notificaciones push (no es secreta). |
 | `badge-96.png` | Silueta monocroma del icono para la barra de estado de Android. |
@@ -55,7 +60,7 @@ Requisitos fijados al principio y que se mantienen:
 | `scripts/notify-lib.mjs` | Lógica pura de los avisos: gastos que vencen mañana e inversiones del día con participaciones estimadas. |
 | `scripts/send-notifications.mjs` | Emisor push: lee Firestore con una cuenta de servicio, envía con Web Push/VAPID y borra suscripciones caducadas. |
 | `scripts/fixtures/notifications.json` | Datos de prueba para `npm run notify:dry`. |
-| `scripts/test-*.mjs` | Pruebas (`npm test`): `test-app-features` importa `js/core/`; `test-save-status` ejecuta el motor de guardado de `js/app.js` con Firestore simulado; `test-service-worker` (avisos y caché) y `test-notifications`. `npm test` termina con `tsc` sobre `js/core/`. |
+| `scripts/test-*.mjs` | Pruebas (`npm test`): `test-app-features` importa `js/core/`; `test-save-status` ejecuta el motor de guardado (`js/data/persistence.js` y piezas de `auth`, `ui/dom` y `data/prices`) con Firestore simulado; `test-service-worker` (avisos y caché) y `test-notifications`. `npm test` termina con `tsc` sobre `js/core/`. |
 | `tsconfig.json` | Configuración de la comprobación de tipos (sin compilar). |
 | `.github/workflows/test.yml` | Pruebas en ramas y pull requests; en `main` las ejecuta el workflow de publicación antes de publicar. |
 | `.github/workflows/notify.yml` | GitHub Action diaria (08:00, 09:00 y 10:00 UTC; envía a partir de las 10:00 de Madrid). |
@@ -155,6 +160,7 @@ Conversión del HTML original a módulo ES con Firebase; instalación de Git y g
 3. **Accesos directos** del icono instalado (Añadir movimiento, Patrimonio, Presupuesto) y enlace `?action=add`.
 4. **`index.html` dividido** sin paso de compilación: `css/app.css`, `icons.svg`, `js/app.js` y lógica en `js/core/` con `// @ts-check`; las pruebas importan los módulos en lugar de extraer funciones del HTML; simulador `?mock` en el repositorio; service worker adaptado (`finanzas-v13`). Se quitaron dos funciones repetidas (`normText`, `monthlyEquivalent`).
 5. Comprobado que la app nueva produce exactamente el mismo HTML, los mismos estilos calculados (móvil y escritorio) y los mismos datos guardados que la anterior, con los datos de demostración, con el JSON de importación y con una copia de los datos reales, también al añadir, editar y borrar movimientos, traspasos, objetivos y al leer extractos .csv/.xlsx/.xls.
+6. **`js/app.js` dividido por apartados** (de 211 KB a un arranque de 40 líneas): `js/pages/` (una por página), `js/ui/`, `js/data/`, `js/auth.js` y `js/app-state.js`, 26 módulos generados automáticamente a partir del original, sin reescribir funciones. Service worker `finanzas-v14`. Comprobado contra la versión anterior en móvil y escritorio: HTML de las 10 páginas, estilos calculados, datos guardados en un recorrido de 32 pasos (altas, edición con cambio de año, borrado, traspaso, categoría, recurrente, activo, presupuesto, objetivo, «atrás»), conciliación con CSV y Excel, pantallas de acceso y enlaces directos; y sin conexión desde `/finanzas/`.
 
 ### Datos cargados por Carlos en la web el 14/10
 - Importación definitiva confirmada; activos de patrimonio, recurrentes y reclasificación del SIALP hechos por Carlos (detalle en el resumen privado, fuera del repositorio).

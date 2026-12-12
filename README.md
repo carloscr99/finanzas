@@ -9,7 +9,11 @@ Ficheros:
 | `index.html` | La página de la aplicación (solo HTML) |
 | `css/app.css` | Estilos (tokens de color claro/oscuro, móvil y escritorio) |
 | `icons.svg` | Sprite de iconos; lo carga `js/icons.js` al abrir la app |
-| `js/app.js` | Interfaz, arranque, guardado y sincronización con Firestore |
+| `js/app.js` | Arranque: llama una vez al `init…()` de cada apartado, en orden fijo |
+| `js/pages/` | Un módulo por página: Inicio (`dashboard`), Movimientos, Categorías, Recurrentes, Patrimonio (`assets`), Presupuesto, Objetivos, Conciliar (`reconcile`) y Ajustes |
+| `js/ui/` | Piezas de interfaz compartidas: navegación y botón «atrás», hoja de alta rápida, periodo, gráficos, rankings, iconos, diálogos, avisos push y repintado (`render.js`) |
+| `js/data/` | Guardado y sincronización con Firestore (`persistence.js`), cuentas e inversiones (`portfolio.js`), cotizaciones (`prices.js`) y marcas de actualización (`meta.js`) |
+| `js/auth.js` / `js/app-state.js` | Inicio de sesión con Google / el estado en memoria (`state`) y `setState()` para sustituirlo |
 | `js/core/` | Lógica sin interfaz, en módulos ES con pruebas: fechas, formato, cuentas, intereses, recurrentes, objetivos, cuadre bancario, XIRR y fusión de la sincronización |
 | `js/firebase.js` | Carga el SDK de Firebase (o el simulador local con `?mock`, ver «Probar en local») |
 | `js/dev/` | Simulador de Firebase y datos de demostración inventados, solo para pruebas en local |
@@ -115,6 +119,14 @@ Opciones sin instalar nada:
 - Si tienes Node: `npx serve -l 8000 .`.
 
 **Sin iniciar sesión (simulador)**: en local, añadir `?mock` a la dirección (`http://localhost:8000/?mock`) sustituye Firebase por un simulador en memoria (`js/dev/firebase-mock.js`) con datos de demostración inventados (`js/dev/demo-data.json`). Los guardados funcionan pero se pierden al recargar, y nunca tocan Firestore. Con `?mock=mis-finanzas-importacion-excel.json` (o cualquier JSON exportado desde Ajustes y guardado en la carpeta, que git ignora) se prueba con esos datos. Más opciones al principio de `js/dev/firebase-mock.js` (`&legacy=1`, `&denied=1`, `&signedout=1`). El simulador solo se activa en `localhost`: en GitHub Pages `?mock` no hace nada.
+
+## Organización del código
+
+- Cada apartado vive en su módulo y exporta lo que usan los demás; los `import` se resuelven en el navegador, sin compilar.
+- Los módulos solo declaran funciones y datos al cargarse. Lo que engancha botones o arranca algo va dentro de su `init…()`, y `js/app.js` las llama todas una vez, en orden fijo. Así da igual que dos módulos se importen entre sí.
+- El estado se lee con `state` (de `js/app-state.js`) y se modifica en el sitio (`state.movements.push(…)`). Para sustituirlo entero se usa `setState(nuevo)`: los `import` de JavaScript no se pueden reasignar.
+- Tras cambiar datos: `saveState()` (en `js/data/persistence.js`) y `renderAll()` (en `js/ui/render.js`).
+- Un fichero nuevo en `js/` se añade a `APP_FILES` en `sw.js`; si se olvida, `npm test` falla.
 
 ## Pruebas automáticas
 
