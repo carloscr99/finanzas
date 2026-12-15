@@ -28,6 +28,7 @@ function urlBase64ToUint8Array(base64String){
 }
 function isIOSDevice(){return /iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)}
 function isStandaloneApp(){return window.matchMedia?.("(display-mode: standalone)")?.matches||navigator.standalone===true}
+function supportsNotificationBadge(){return /\biPhone\b/i.test(navigator.userAgent)&&isStandaloneApp()&&typeof navigator.setAppBadge==="function"}
 function pushPrefsFromUI(){return{expenses:el("pushExpenses").checked,investments:el("pushInvestments").checked,maturities:el("pushMaturities").checked,monthlyCheck:el("pushMonthlyCheck").checked}}
 function renderPushUI({subscribed=false,permission="default",busy=false,error="",prefs={}}={}){
  const supported=pushSupported();
@@ -141,6 +142,7 @@ async function sendTestPush(){
      tag:"finanzas-prueba",
      data:{url:"./?page=settings"}
    });
+   if(supportsNotificationBadge())registration.active?.postMessage({type:"test-notification-shown"});
    toast("Aviso de prueba enviado");
  }catch(err){
    console.error("No se pudo mostrar el aviso de prueba",err);
@@ -151,4 +153,12 @@ async function sendTestPush(){
 // Enganche de eventos y arranque de este apartado (lo llama js/app.js una sola vez).
 export function initPush(){
  el("pushEnable").onclick=enablePush;el("pushDisable").onclick=disablePush;el("pushTest").onclick=sendTestPush;el("pushExpenses").onchange=updatePushPrefs;el("pushInvestments").onchange=updatePushPrefs;el("pushMaturities").onchange=updatePushPrefs;el("pushMonthlyCheck").onchange=updatePushPrefs;
+ if(!supportsNotificationBadge()||!("serviceWorker" in navigator))return;
+ const clearBadgeWhenVisible=async()=>{
+   if(document.visibilityState!=="visible")return;
+   const registration=await navigator.serviceWorker.ready;
+   if(document.visibilityState==="visible")registration.active?.postMessage({type:"clear-notification-badge"});
+ };
+ document.addEventListener("visibilitychange",clearBadgeWhenVisible);
+ clearBadgeWhenVisible();
 }

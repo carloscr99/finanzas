@@ -15,10 +15,16 @@ const notifications = [];
 const focused = [];
 const navigated = [];
 const opened = [];
+const badgeCounts = [];
+const badgeState = new Map();
 
 const selfStub = {
   addEventListener(type, handler) { handlers[type] = handler; },
   skipWaiting() {},
+  navigator: {
+    userAgent: "iPhone",
+    setAppBadge: async count => badgeCounts.push(count)
+  },
   clients: {
     claim() {},
     matchAll: async () => [{ url: `${scope}index.html`, focus: async () => focused.push(true), navigate: async url => navigated.push(url) }],
@@ -34,12 +40,20 @@ const selfStub = {
 const context = vm.createContext({
   self: selfStub,
   caches: {
-    open: async () => ({ add: async () => null, put: async () => null }),
+    open: async name => {
+      if (name !== "finanzas-notification-badge") return { add: async () => null, put: async () => null };
+      return {
+        match: async key => badgeState.get(key)?.clone(),
+        put: async (key, response) => badgeState.set(key, response),
+        delete: async key => badgeState.delete(key)
+      };
+    },
     keys: async () => [],
     delete: async () => null,
     match: async () => null
   },
   fetch: async () => ({ ok: true, clone() { return this; } }),
+  Response,
   URL,
   Promise,
   console,
@@ -100,6 +114,30 @@ await test("si el payload no es JSON, muestra el texto recibido", async () => {
   assert.equal(notifications.length, 1);
   assert.equal(notifications[0].title, "Mis Finanzas");
   assert.equal(notifications[0].options.body, "Aviso de prueba");
+});
+
+await test("el contador acumula avisos por etiqueta y abrir la app lo borra", async () => {
+  badgeState.clear();
+  badgeCounts.length = 0;
+  const push = tag => dispatch("push", { data: { json: () => ({ tag }) } });
+  await Promise.all([push("gastos"), push("inversiones"), push("gastos")]);
+  assert.deepEqual(badgeCounts, [1, 2, 2]);
+  const displayed = notifications.length;
+  await dispatch("message", { data: { type: "clear-notification-badge" } });
+  assert.equal(notifications.length, displayed);
+  assert.equal(badgeCounts.at(-1), 0);
+  await dispatch("message", { data: { type: "test-notification-shown" } });
+  assert.equal(badgeCounts.at(-1), 1);
+});
+
+await test("Android muestra el aviso sin actualizar el contador de iPhone", async () => {
+  selfStub.navigator.userAgent = "Android";
+  badgeCounts.length = 0;
+  const displayed = notifications.length;
+  await dispatch("push", {});
+  assert.equal(notifications.length, displayed + 1);
+  assert.deepEqual(badgeCounts, []);
+  selfStub.navigator.userAgent = "iPhone";
 });
 
 await test("al tocar la notificación enfoca la app y abre la página indicada", async () => {

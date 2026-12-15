@@ -6,6 +6,7 @@
 // así nunca se mezclan ficheros de dos versiones) y la caché solo se usa sin conexión: no hace falta subir CACHE al cambiarlos.
 // Al añadir un módulo nuevo en js/ hay que apuntarlo aquí (la prueba scripts/test-service-worker.mjs lo comprueba).
 const CACHE = "finanzas-v15";
+const BADGE_CACHE = "finanzas-notification-badge";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -83,7 +84,7 @@ self.addEventListener("install", event => {
 self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== BADGE_CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -135,6 +136,35 @@ self.addEventListener("fetch", event => {
   // "network": sin respondWith, el navegador lo pide a la red como siempre.
 });
 
+// Los avisos que comparten etiqueta se sustituyen. Cada etiqueta cuenta una vez hasta abrir la app.
+let badgeUpdate = Promise.resolve();
+function updateAppBadge(tag, displayed = true) {
+  if (!/\biPhone\b/i.test(self.navigator?.userAgent || "") || typeof self.navigator.setAppBadge !== "function") {
+    return Promise.resolve();
+  }
+  // Serializa las llegadas y la apertura de la app para que no se pierda ningún aviso ni reaparezca un contador leído.
+  badgeUpdate = badgeUpdate.then(async () => {
+    if (!await displayed) return;
+    const cache = await caches.open(BADGE_CACHE);
+    const key = new URL(".push-badge", self.registration.scope).href;
+    if (!tag) {
+      await Promise.all([cache.delete(key), self.navigator.setAppBadge(0)]);
+      return;
+    }
+    const previous = await cache.match(key);
+    const pending = new Set(previous ? await previous.json() : []);
+    pending.add(tag);
+    await cache.put(key, new Response(JSON.stringify([...pending])));
+    await self.navigator.setAppBadge(pending.size);
+  }).catch(error => console.warn("No se pudo actualizar el contador de avisos", error));
+  return badgeUpdate;
+}
+
+self.addEventListener("message", event => {
+  if (event.data?.type === "clear-notification-badge") event.waitUntil(updateAppBadge());
+  if (event.data?.type === "test-notification-shown") event.waitUntil(updateAppBadge("finanzas-prueba"));
+});
+
 // Notificaciones push (Web Push estándar + VAPID). El emisor manda un JSON pequeño:
 // { title, body, tag, url, kind }. Si el payload no es JSON, se muestra el texto tal cual.
 self.addEventListener("push", event => {
@@ -155,11 +185,14 @@ self.addEventListener("push", event => {
     tag: payload.tag || "finanzas",
     data: { url: payload.url || "./" }
   };
-  event.waitUntil(
-    self.registration.showNotification(title, options).catch(error => {
+  const displayed = self.registration.showNotification(title, options).then(
+    () => true,
+    error => {
       console.error("No se pudo mostrar la notificación", error);
-    })
+      return false;
+    }
   );
+  event.waitUntil(Promise.all([displayed, updateAppBadge(options.tag, displayed)]));
 });
 
 // Al tocar la notificación: reutiliza la pestaña/app abierta y la lleva a la página adecuada.
