@@ -1,6 +1,6 @@
 // Página Inicio: resumen del periodo, patrimonio, colchón y rankings.
 import { state } from "../app-state.js";
-import { isInvestmentAsset } from "../core/accounts.js";
+import { isCurrentAccount, isInvestmentAsset } from "../core/accounts.js";
 import { escapeHtml, euro, formatDate, intFmt } from "../core/format.js";
 import { getCat } from "../core/state.js";
 import { formatDateTime, latestMovementReference, latestPortfolioReference } from "../data/meta.js";
@@ -100,10 +100,10 @@ export function renderSummary(){
  applyDashboardPrivacy();
  layoutDashboardCards();
 }
-// Colchón de liquidez: cuántos meses de gasto medio cubre el dinero disponible (cuentas y efectivo, sin fondos ni deudas).
+// Colchón de liquidez: cuántos meses de gasto medio cubre el saldo de las cuentas corrientes (sin ahorro, depósitos, efectivo ni fondos).
 // El gasto medio sale de los últimos 12 meses completos, o de los que haya desde el primer movimiento.
 function renderCushion(){
- const cash=state.assets.filter(a=>["Cuenta","Cuenta corriente","Efectivo"].includes(String(a.type||""))).reduce((t,a)=>t+Number(a.value||0),0);
+ const cash=state.assets.filter(isCurrentAccount).reduce((t,a)=>t+Number(a.value||0),0);
  const first=state.movements.reduce((min,m)=>!min||m.date<min?m.date:min,"").slice(0,7);
  const now=new Date();let y=now.getFullYear(),m=now.getMonth()+1,spent=0,months=0;
  for(let i=0;i<12;i++){({y,m}=prevMonth(y,m));const key=`${y}-${String(m).padStart(2,"0")}`;if(!first||key<first)break;spent+=calcSummary(monthMovements(y,m)).expense;months++}
