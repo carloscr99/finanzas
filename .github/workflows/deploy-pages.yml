@@ -48,13 +48,11 @@ jobs:
       - name: Pruebas
         run: npm test
 
-  deploy:
+  package:
+    name: Empaquetar
     needs: test
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    timeout-minutes: 10
     steps:
       - name: Descargar el repositorio
         uses: actions/checkout@v4
@@ -69,6 +67,16 @@ jobs:
         with:
           path: "."
 
+  # Un reintento de la publicación reutiliza el paquete ya subido.
+  deploy:
+    name: Publicar
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Desplegar
         id: deployment
         uses: actions/deploy-pages@v4
