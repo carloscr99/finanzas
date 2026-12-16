@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16T01:59:20.729Z",
+  "updatedAt": "2026-12-16T08:16:42.769Z",
   "currency": "EUR",
   "assets": {
     "LU0996182563": {
@@ -97,7 +97,7 @@
     "IE00BFZMJT78": {
       "name": "Neuberger Berman Short Duration Euro Bond Fund EUR I Acc",
       "price": 118.36,
-      "priceDate": "2026-12-14",
+      "priceDate": "2026-12-15",
       "source": "Financial Times (markets.ft.com)",
       "history": {
         "2026-10-23": 117.45,
@@ -135,12 +135,13 @@
         "2026-12-09": 118.45,
         "2026-12-10": 118.44,
         "2026-12-11": 118.4,
-        "2026-12-14": 118.36
+        "2026-12-14": 118.36,
+        "2026-12-15": 118.36
       }
     },
     "BTC": {
       "name": "Bitcoin",
-      "price": 41436,
+      "price": 41344,
       "priceDate": "2026-12-16",
       "source": "CoinGecko",
       "history": {
@@ -197,13 +198,13 @@
         "2026-12-13": 44468,
         "2026-12-14": 44049,
         "2026-12-15": 42536,
-        "2026-12-16": 41436
+        "2026-12-16": 41344
       }
     },
     "IE00BYX5NX33": {
       "name": "Fidelity MSCI World Index Fund EUR P Acc",
-      "price": 13.96,
-      "priceDate": "2026-12-14",
+      "price": 13.78,
+      "priceDate": "2026-12-15",
       "source": "Financial Times (markets.ft.com)",
       "history": {
         "2026-10-23": 14.44,
@@ -242,7 +243,8 @@
         "2026-12-09": 14.3,
         "2026-12-10": 14.05,
         "2026-12-11": 14.03,
-        "2026-12-14": 13.96
+        "2026-12-14": 13.96,
+        "2026-12-15": 13.78
       }
     },
     "IE0031786696": {
