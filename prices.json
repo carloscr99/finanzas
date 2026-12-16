@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T13:34:46.903Z",
+  "updatedAt": "2026-12-16T01:59:20.729Z",
   "currency": "EUR",
   "assets": {
     "LU0996182563": {
@@ -140,8 +140,8 @@
     },
     "BTC": {
       "name": "Bitcoin",
-      "price": 42536,
-      "priceDate": "2026-12-15",
+      "price": 41436,
+      "priceDate": "2026-12-16",
       "source": "CoinGecko",
       "history": {
         "2026-10-24": 71794,
@@ -196,7 +196,8 @@
         "2026-12-12": 44500,
         "2026-12-13": 44468,
         "2026-12-14": 44049,
-        "2026-12-15": 42536
+        "2026-12-15": 42536,
+        "2026-12-16": 41436
       }
     },
     "IE00BYX5NX33": {
@@ -246,8 +247,8 @@
     },
     "IE0031786696": {
       "name": "Vanguard Emerging Markets Stock Index Fund EUR Acc",
-      "price": 284.91,
-      "priceDate": "2026-12-14",
+      "price": 279.98,
+      "priceDate": "2026-12-15",
       "source": "Financial Times (markets.ft.com)",
       "history": {
         "2026-10-23": 297.31,
@@ -285,13 +286,14 @@
         "2026-12-09": 287.68,
         "2026-12-10": 289.94,
         "2026-12-11": 282.2,
-        "2026-12-14": 284.91
+        "2026-12-14": 284.91,
+        "2026-12-15": 279.98
       }
     },
     "IE00B4ND3602": {
       "name": "iShares Physical Gold ETC",
       "symbol": "PPFB:GER:EUR",
-      "price": 67.05,
+      "price": 66.66,
       "priceDate": "2026-12-15",
       "source": "Financial Times (markets.ft.com)",
       "history": {
@@ -332,13 +334,13 @@
         "2026-12-10": 67.12,
         "2026-12-11": 66.73,
         "2026-12-14": 66.15,
-        "2026-12-15": 67.05
+        "2026-12-15": 66.66
       }
     },
     "IE00BH65QP47": {
       "name": "Vanguard Global Short-Term Bond Index Fund EUR Hedged Acc",
-      "price": 105.74,
-      "priceDate": "2026-12-14",
+      "price": 105.8,
+      "priceDate": "2026-12-15",
       "source": "Financial Times (markets.ft.com)",
       "history": {
         "2026-10-23": 104.88,
@@ -376,7 +378,8 @@
         "2026-12-09": 105.51,
         "2026-12-10": 105.56,
         "2026-12-11": 105.65,
-        "2026-12-14": 105.74
+        "2026-12-14": 105.74,
+        "2026-12-15": 105.8
       }
     }
   }
