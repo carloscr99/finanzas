@@ -11,7 +11,7 @@ import { saveState } from "../data/persistence.js";
 import { assetAnnualizedReturn, assetDisplayUnits, assetHoldingDays, assetInvestmentMovements, assetTotalReturn, assetUnitLabel, defaultAccount, portfolioTotals, resetAccountSelect, setAccountReference } from "../data/portfolio.js";
 import { updateMarketPrices } from "../data/prices.js";
 import { renderReconcile, reportBalanceDifference } from "./reconcile.js";
-import { swalBase, uiAlert, uiConfirm, uiError, uiSelect } from "../ui/dialogs.js";
+import { fitDialogToViewport, swalBase, uiAlert, uiConfirm, uiError, uiSelect } from "../ui/dialogs.js";
 import { el, toast } from "../ui/dom.js";
 import { applyIconChoice, assetIconId, assetIconSvg, chooseAssetIcon, pickIcon } from "../ui/icon-picker.js";
 import { currentPage, showPage } from "../ui/navigation.js";
@@ -107,7 +107,10 @@ async function editAsset(id){
  const S=swalBase();
  let values;
  if(S){
+   const editorEvents=new AbortController();
+   const {signal}=editorEvents;
    const result=await S.fire({title:"Editar activo",showCancelButton:true,confirmButtonText:"Guardar",cancelButtonText:"Cancelar",
+     customClass:{htmlContainer:"asset-edit-scroll"},
      html:`<div class="asset-edit-fields">
        <div><label for="editAssetName">Nombre</label><input id="editAssetName" value="${escapeHtml(initialName)}"></div>
        <div><label for="editAssetAmount">${label}</label><input id="editAssetAmount" inputmode="decimal" value="${escapeHtml(initialAmount)}"></div>
@@ -117,6 +120,22 @@ async function editAsset(id){
        ${withMaturity?`<div><label for="editAssetMaturity">Vence el</label><input id="editAssetMaturity" type="date" value="${escapeHtml(initialMaturity)}"></div>`:""}
        ${withAuto?`<label class="asset-edit-check"><input type="checkbox" id="editAssetAuto"${initialAuto?" checked":""}> Sumar los intereses al saldo cada mes (estimados, ya con el ${SAVINGS_TAX} % de IRPF descontado)</label>`:""}
      </div>`,
+     didOpen:popup=>{
+       const scrollArea=popup.querySelector(".asset-edit-scroll");
+       const keepFieldVisible=()=>{
+         const field=document.activeElement;
+         if(!popup.parentElement?.classList.contains("dialog-keyboard-open")||!field?.matches("input")||!scrollArea.contains(field))return;
+         const gap=6,bounds=scrollArea.getBoundingClientRect();
+         const group=field.closest(".asset-edit-fields > *").getBoundingClientRect();
+         const visible=group.height<=scrollArea.clientHeight-2*gap?group:field.getBoundingClientRect();
+         if(visible.bottom>bounds.bottom-gap)scrollArea.scrollTop+=visible.bottom-bounds.bottom+gap;
+         else if(visible.top<bounds.top+gap)scrollArea.scrollTop+=visible.top-bounds.top-gap;
+       };
+       scrollArea.addEventListener("focusin",keepFieldVisible,{signal});
+       scrollArea.addEventListener("input",keepFieldVisible,{signal});
+       fitDialogToViewport(popup,signal,keepFieldVisible);
+     },
+     didDestroy:()=>editorEvents.abort(),
      preConfirm:()=>{
        const result=readValues(el("editAssetName").value,el("editAssetAmount").value,el("editAssetUnits")?.value,el("editAssetInvested")?.value,el("editAssetRate")?.value,el("editAssetAuto")?.checked,el("editAssetMaturity")?.value);
        if(typeof result==="string"){Swal.showValidationMessage(result);return false}

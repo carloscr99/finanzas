@@ -1,10 +1,26 @@
 // Diálogos: SweetAlert2 con los colores del tema; sin la librería, los nativos del navegador.
-import { tok } from "./dom.js";
+import { isMobile, tok } from "./dom.js";
 
 // ---------- Diálogos: SweetAlert2 con los colores del tema; si la librería no carga (sin conexión), diálogos nativos ----------
 export function swalBase(){
  if(!window.Swal)return null;
  return Swal.mixin({background:tok("--panel"),color:tok("--text"),confirmButtonColor:tok("--action-blue"),cancelButtonColor:tok("--muted"),reverseButtons:true,heightAuto:false,scrollbarPadding:false});
+}
+export function fitDialogToViewport(popup,signal,afterResize){
+ const viewport=window.visualViewport;
+ if(!viewport)return;
+ const container=popup.parentElement;
+ const resize=()=>{
+  const keyboard=isMobile()&&viewport.scale===1&&viewport.height<window.innerHeight-1;
+  container.classList.toggle("dialog-keyboard-open",keyboard);
+  if(!keyboard)return;
+  container.style.setProperty("--dialog-viewport-top",`${viewport.offsetTop}px`);
+  container.style.setProperty("--dialog-viewport-height",`${viewport.height}px`);
+  afterResize?.();
+ };
+ resize();
+ viewport.addEventListener("resize",resize,{signal});
+ viewport.addEventListener("scroll",resize,{signal});
 }
 export async function uiAlert(msg,opts={}){const S=swalBase();if(!S){alert(msg);return}await S.fire({title:opts.title||"",text:msg,icon:opts.icon||"info",confirmButtonText:opts.confirmText||"Entendido"})}
 export function uiError(msg,title="Revisa los datos"){return uiAlert(msg,{icon:"error",title})}

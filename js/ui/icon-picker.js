@@ -5,8 +5,8 @@ import { getCat } from "../core/state.js";
 import { assetMatchScore, normText } from "../core/text.js";
 import { markDataUpdate } from "../data/meta.js";
 import { saveState } from "../data/persistence.js";
-import { swalBase } from "./dialogs.js";
-import { el, isMobile, isTouch, tok } from "./dom.js";
+import { fitDialogToViewport, swalBase } from "./dialogs.js";
+import { el, isTouch, tok } from "./dom.js";
 import { renderAll } from "./render.js";
 
 // ---------- Iconos de categoría ----------
@@ -90,24 +90,12 @@ export async function pickIcon(title,cur,canAuto){
  const opt=(attr,val,label,inner,active)=>`<button type="button" class="icon-opt${active?" active":""}" ${attr}="${escapeHtml(val)}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${inner}</button>`;
  // En táctil no se enfoca el buscador al abrir: sacaría el teclado y, con iOS, un zoom que se queda al cerrar (scroll lateral).
  // returnFocus:false: el botón que abrió el selector se vuelve a pintar al guardar y devolverle el foco movía la página.
- const r=await S.fire({title,html,customClass:{container:"icon-pick-container",popup:"icon-pick-popup",htmlContainer:"icon-pick-html"},focusCancel:isTouch(),returnFocus:false,showConfirmButton:false,showCancelButton:true,cancelButtonText:"Cancelar",showDenyButton:canAuto,denyButtonText:"Automático",denyButtonColor:tok("--muted"),
+ const r=await S.fire({title,html,customClass:{htmlContainer:"icon-pick-html"},focusCancel:isTouch(),returnFocus:false,showConfirmButton:false,showCancelButton:true,cancelButtonText:"Cancelar",showDenyButton:canAuto,denyButtonText:"Automático",denyButtonColor:tok("--muted"),
   didOpen:p=>{
    const q=p.querySelector("#icoQ"),local=p.querySelector("#icoLocal"),localHead=p.querySelector("#icoLocalHead");
    const more=p.querySelector("#icoMore"),head=p.querySelector("#icoMoreHead"),note=p.querySelector("#icoNote");
-   const results=p.querySelector(".icon-pick-html"),viewport=window.visualViewport;
-   if(viewport){
-    const container=p.parentElement;
-    const resizeIconPicker=()=>{
-     const keyboard=isMobile()&&viewport.scale===1&&viewport.height<window.innerHeight-1;
-     container.classList.toggle("icon-pick-keyboard",keyboard);
-     if(!keyboard)return;
-     container.style.setProperty("--icon-pick-viewport-top",`${viewport.offsetTop}px`);
-     container.style.setProperty("--icon-pick-viewport-height",`${viewport.height}px`);
-    };
-    resizeIconPicker();
-    viewport.addEventListener("resize",resizeIconPicker,{signal:viewportEvents.signal});
-    viewport.addEventListener("scroll",resizeIconPicker,{signal:viewportEvents.signal});
-   }
+   const results=p.querySelector(".icon-pick-html");
+   fitDialogToViewport(p,viewportEvents.signal);
    const renderLocal=t=>{
     const list=CAT_ICONS.filter(([ic,label])=>!t||normText(label).includes(t)||CAT_ICON_RULES.some(([re,id])=>id===ic&&re.test(t)));
     localHead.hidden=local.hidden=!list.length;
