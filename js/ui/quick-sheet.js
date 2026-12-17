@@ -16,22 +16,26 @@ export function quickMovementType(){return el("qsType").querySelector("input:che
 function categoryUsage(type){const c=new Map();state.movements.forEach(m=>{if(m.type===type)c.set(m.categoryId,(c.get(m.categoryId)||0)+1)});return c}
 function qsCategories(){const type=quickMovementType(),usage=categoryUsage(type);return state.categories.filter(c=>c.type===type).sort((a,b)=>(usage.get(b.id)||0)-(usage.get(a.id)||0)||a.name.localeCompare(b.name,"es"))}
 function setQsCategoryOptionsOpen(open){
+ const dropdown=el("qsCategoryOptions");
  el("qsCategoryToggle").setAttribute("aria-expanded",String(open));
- el("qsCategoryOptions").hidden=!open;
+ dropdown.hidden=!open;
  if(open){
    el("qsCategorySearch").value="";
    filterQsCategoryOptions();
-   el("qsCategoryResults").scrollTop=0;
+ }else{
+   dropdown.style.removeProperty("--category-options-height");
  }
 }
 function filterQsCategoryOptions(){
  const query=normText(el("qsCategorySearch").value.trim());
+ const results=el("qsCategoryResults");
  let visible=0;
- for(const option of el("qsCategoryResults").querySelectorAll("button")){
+ for(const option of results.querySelectorAll("button")){
    option.hidden=!option.dataset.search.includes(query);
    if(!option.hidden)visible++;
  }
  el("qsCategoryEmpty").hidden=visible>0;
+ results.scrollTop=0;
 }
 function selectQsCategory(category){
  el("qsCategory").value=category?.id||"";
@@ -135,10 +139,17 @@ function keepMovementFieldVisible(){
  cancelAnimationFrame(editorScrollFrame);
  editorScrollFrame=requestAnimationFrame(()=>{
    const field=document.activeElement,fields=el("quickSheet").querySelector(".movement-editor-fields");
-   if(!sheetIsOpen()||!field?.matches("input:not([type=hidden]),select")||!fields.contains(field))return;
-   const bounds=fields.getBoundingClientRect(),input=field.getBoundingClientRect(),gap=8;
-   if(input.bottom>bounds.bottom-gap)fields.scrollTop+=input.bottom-bounds.bottom+gap;
-   else if(input.top<bounds.top+gap)fields.scrollTop+=input.top-bounds.top-gap;
+   if(!sheetIsOpen()||!field?.matches("input:not([type=hidden]),select,#qsCategoryToggle")||!fields.contains(field))return;
+   const gap=8,dropdown=el("qsCategoryOptions");
+   const searching=field===el("qsCategorySearch")&&!dropdown.hidden;
+   if(searching){
+     // El buscador y su lista comparten el espacio que queda por encima del teclado.
+     dropdown.style.setProperty("--category-options-height",`${Math.max(0,fields.clientHeight-2*gap)}px`);
+   }
+   const bounds=fields.getBoundingClientRect();
+   const target=(searching?dropdown:field).getBoundingClientRect();
+   if(target.top<bounds.top+gap)fields.scrollTop+=target.top-bounds.top-gap;
+   else if(target.bottom>bounds.bottom-gap)fields.scrollTop+=target.bottom-bounds.bottom+gap;
  });
 }
 function resizeMovementEditor(){
@@ -225,7 +236,10 @@ export function initQuickSheet(){
   setQsCategoryOptionsOpen(open);
   if(open)el("qsCategorySearch").focus({preventScroll:true});
  };
- el("qsCategorySearch").addEventListener("input",filterQsCategoryOptions);
+ el("qsCategorySearch").addEventListener("input",()=>{
+  filterQsCategoryOptions();
+  keepMovementFieldVisible();
+ });
  el("qsCategoryPicker").addEventListener("keydown",event=>{
   if(el("qsCategoryOptions").hidden||event.isComposing)return;
   if(event.key==="Escape"){
