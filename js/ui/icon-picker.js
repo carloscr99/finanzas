@@ -6,7 +6,7 @@ import { assetMatchScore, normText } from "../core/text.js";
 import { markDataUpdate } from "../data/meta.js";
 import { saveState } from "../data/persistence.js";
 import { swalBase } from "./dialogs.js";
-import { el, isTouch, tok } from "./dom.js";
+import { el, isMobile, isTouch, tok } from "./dom.js";
 import { renderAll } from "./render.js";
 
 // ---------- Iconos de categoría ----------
@@ -83,22 +83,42 @@ export function applyIconChoice(c,choice){
 export async function pickIcon(title,cur,canAuto){
  const S=swalBase();if(!S)return null;
  const html=`<input id="icoQ" type="search" placeholder="Buscar: pizza, gym, amazon, trade republic…" autocomplete="off" aria-label="Buscar icono" style="width:100%">
-  <div class="icon-scroll"><div class="icon-sec">Iconos de la app</div><div class="icon-grid" id="icoLocal"></div>
+  <div class="icon-scroll"><div class="icon-sec" id="icoLocalHead">Iconos de la app</div><div class="icon-grid" id="icoLocal"></div>
   <div class="icon-sec" id="icoMoreHead" hidden>Más iconos</div><div class="icon-grid" id="icoMore"></div><p class="icon-note" id="icoNote">Escribe para buscar entre miles de iconos (mejor en inglés: dog, music, baby…).</p></div>`;
  let picked=null,found={},timer=null,seq=0;
+ const viewportEvents=new AbortController();
  const opt=(attr,val,label,inner,active)=>`<button type="button" class="icon-opt${active?" active":""}" ${attr}="${escapeHtml(val)}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${inner}</button>`;
  // En táctil no se enfoca el buscador al abrir: sacaría el teclado y, con iOS, un zoom que se queda al cerrar (scroll lateral).
  // returnFocus:false: el botón que abrió el selector se vuelve a pintar al guardar y devolverle el foco movía la página.
- const r=await S.fire({title,html,customClass:{htmlContainer:"icon-pick-html"},focusCancel:isTouch(),returnFocus:false,showConfirmButton:false,showCancelButton:true,cancelButtonText:"Cancelar",showDenyButton:canAuto,denyButtonText:"Automático",denyButtonColor:tok("--muted"),
+ const r=await S.fire({title,html,customClass:{container:"icon-pick-container",popup:"icon-pick-popup",htmlContainer:"icon-pick-html"},focusCancel:isTouch(),returnFocus:false,showConfirmButton:false,showCancelButton:true,cancelButtonText:"Cancelar",showDenyButton:canAuto,denyButtonText:"Automático",denyButtonColor:tok("--muted"),
   didOpen:p=>{
-   const q=p.querySelector("#icoQ"),local=p.querySelector("#icoLocal"),more=p.querySelector("#icoMore"),head=p.querySelector("#icoMoreHead"),note=p.querySelector("#icoNote");
+   const q=p.querySelector("#icoQ"),local=p.querySelector("#icoLocal"),localHead=p.querySelector("#icoLocalHead");
+   const more=p.querySelector("#icoMore"),head=p.querySelector("#icoMoreHead"),note=p.querySelector("#icoNote");
+   const results=p.querySelector(".icon-pick-html"),viewport=window.visualViewport;
+   if(viewport){
+    const container=p.parentElement;
+    const resizeIconPicker=()=>{
+     const keyboard=isMobile()&&viewport.scale===1&&viewport.height<window.innerHeight-1;
+     container.classList.toggle("icon-pick-keyboard",keyboard);
+     if(!keyboard)return;
+     container.style.setProperty("--icon-pick-viewport-top",`${viewport.offsetTop}px`);
+     container.style.setProperty("--icon-pick-viewport-height",`${viewport.height}px`);
+    };
+    resizeIconPicker();
+    viewport.addEventListener("resize",resizeIconPicker,{signal:viewportEvents.signal});
+    viewport.addEventListener("scroll",resizeIconPicker,{signal:viewportEvents.signal});
+   }
    const renderLocal=t=>{
     const list=CAT_ICONS.filter(([ic,label])=>!t||normText(label).includes(t)||CAT_ICON_RULES.some(([re,id])=>id===ic&&re.test(t)));
-    local.innerHTML=list.length?list.map(([ic,label])=>opt("data-ic",ic,label,`<svg class="ico" aria-hidden="true"><use href="#${ic}"/></svg>`,ic===cur)).join(""):`<p class="icon-note" style="grid-column:1/-1;margin:0">Ninguno coincide.</p>`;
+    localHead.hidden=local.hidden=!list.length;
+    local.innerHTML=list.map(([ic,label])=>opt("data-ic",ic,label,`<svg class="ico" aria-hidden="true"><use href="#${ic}"/></svg>`,ic===cur)).join("");
    };
    const searchMore=async t=>{
     const my=++seq;more.innerHTML="";head.hidden=true;
-    if(t.length<2){note.textContent="Escribe para buscar entre miles de iconos (mejor en inglés: dog, music, baby…).";return}
+    if(t.length<2){
+     note.textContent=local.hidden?"No hay coincidencias. Escribe al menos dos letras para buscar más.":"Escribe para buscar entre miles de iconos (mejor en inglés: dog, music, baby…).";
+     return;
+    }
     note.textContent="Buscando…";
     try{
      const res=await fetch(`${ICONIFY_API}/search?query=${encodeURIComponent(t)}&limit=48&prefixes=${ICONIFY_SETS}`).then(x=>x.json());
@@ -114,12 +134,16 @@ export async function pickIcon(title,cur,canAuto){
     }catch{if(my===seq)note.textContent="No se pudo buscar: revisa la conexión."}
    };
    renderLocal("");
-   q.oninput=()=>{const t=normText(q.value.trim());renderLocal(t);clearTimeout(timer);timer=setTimeout(()=>searchMore(t),350)};
+   q.oninput=()=>{
+    const t=normText(q.value.trim());
+    renderLocal(t);results.scrollTop=0;
+    clearTimeout(timer);timer=setTimeout(()=>searchMore(t),350);
+   };
    p.querySelector(".icon-scroll").onclick=e=>{
     const b=e.target.closest("[data-ic],[data-ext]");if(!b)return;
     picked=b.dataset.ic?{icon:b.dataset.ic}:{icon:b.dataset.ext,iconSvg:found[b.dataset.ext]};Swal.close();
    };
-  },willClose:()=>{clearTimeout(timer);seq++}});
+  },willClose:()=>{clearTimeout(timer);seq++},didDestroy:()=>viewportEvents.abort()});
  return r.isDenied?"auto":picked;
 }
 export async function chooseCategoryIcon(id){
