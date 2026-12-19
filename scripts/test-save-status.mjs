@@ -11,7 +11,8 @@ const stripModule=text=>text.replace(/^import [^\n]*\n/gm,'').replace(/^export /
 const source=['data/persistence.js','auth.js','ui/dom.js','data/prices.js']
  .map(f=>stripModule(readFileSync(new URL('../js/'+f,import.meta.url),'utf8'))+'\n'+FILE_END+'\n').join('');
 const syncSource=stripModule(readFileSync(new URL('../js/core/sync.js',import.meta.url),'utf8'))+'\nfunction setState(next){state=next;return next}';
-const applePaySource=stripModule(readFileSync(new URL('../js/data/apple-pay.js',import.meta.url),'utf8'));
+// apple-pay.js usa la sugerencia de categoría por nombre de js/core/categorize.js (y esta, normText de text.js).
+const applePaySource=['core/text.js','core/categorize.js','data/apple-pay.js'].map(f=>stripModule(readFileSync(new URL('../js/'+f,import.meta.url),'utf8'))).join('\n');
 function section(start,end){const from=source.indexOf(start),to=source.indexOf(end,from);assert.ok(from>=0&&to>from,start);return source.slice(from,to)}
 const clone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
 const empty=()=>({categories:[],movements:[],recurring:[],assets:[],transfers:[],budgets:{},meta:{netWorthHistory:[]}});

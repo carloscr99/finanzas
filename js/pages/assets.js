@@ -1,9 +1,9 @@
 // Página Patrimonio: cuentas, fondos, depósitos, traspasos y vencimientos.
 import { state } from "../app-state.js";
 import { assetMarketConfig, currentAccountValue, isCurrentAccount, isDebt, isInvestmentAsset, isValidIsin, movementAccounts } from "../core/accounts.js";
-import { inTimeText, monthStartISO, todayISO } from "../core/dates.js";
+import { addMonthsISO, inTimeText, monthStartISO, todayISO } from "../core/dates.js";
 import { escapeHtml, euro, fmtRate, formatDate, intFmt } from "../core/format.js";
-import { SAVINGS_TAX, assetInterestRate, netRate, parseRate, supportsInterest, supportsMaturity } from "../core/interest.js";
+import { SAVINGS_TAX, assetInterestRate, averageRate, netRate, parseRate, rateChanges, supportsInterest, supportsMaturity } from "../core/interest.js";
 import { upcomingEvents } from "../core/recurring.js";
 import { uuid } from "../core/state.js";
 import { formatDateTime, latestPortfolioReference, markDataUpdate, nowISO } from "../data/meta.js";
@@ -74,6 +74,7 @@ async function editAsset(id){
  const asset=state.assets.find(a=>a.id===id);if(!asset)return;
  const initialName=asset.name,isAccount=isCurrentAccount(asset),hasUnits=Number(asset.units)>0,invest=isInvestmentAsset(asset),withRate=supportsInterest(asset);
  const initialRate=assetInterestRate(asset)?String(assetInterestRate(asset)).replace(".",","):"";
+ const pending=withRate?rateChanges(asset):[];
  const withAuto=withRate&&!isAccount,initialAuto=!!asset.interestAuto,withMaturity=supportsMaturity(asset),initialMaturity=asset.maturityDate||"";
  const label=isAccount?"Saldo real de hoy":hasUnits?"Precio por participación o título":"Valor actual";
  const initialAmount=isAccount?currentAccountValue(asset).toFixed(2):String((hasUnits?asset.unitPrice:asset.value)??"");
@@ -81,7 +82,7 @@ async function editAsset(id){
  const num=t=>{const x=String(t).trim();const n=Number(x.replace(",","."));return x!==""&&Number.isFinite(n)&&n>=0?n:null};
  const unitName=assetUnitLabel(asset,true),UnitName=unitName[0].toUpperCase()+unitName.slice(1);
  // Fondos y cripto: además del nombre y el precio se cuadran las participaciones y lo aportado con los del bróker.
- const readValues=(nameInput,amountInput,unitsInput,investedInput,rateInput,autoInput,maturityInput)=>{
+ const readValues=(nameInput,amountInput,unitsInput,investedInput,rateInput,autoInput,maturityInput,newRateInput,newRateFromInput,dropInput)=>{
    const name=nameInput.trim(),text=amountInput.trim();
    if(!name)return "Escribe un nombre para el activo.";
    const out={name};
@@ -89,6 +90,14 @@ async function editAsset(id){
      const r=parseRate(rateInput);if(r===null)return "El interés anual debe ser un porcentaje entre 0 y 100 (p. ej. 2,5).";
      out.rate=r;
    }
+   // Cambio de interés con fecha: «a partir del día X el interés será Y» (X puede ser pasado o futuro).
+   const newRateText=String(newRateInput??"").trim(),newRateFrom=String(newRateFromInput??"").trim();
+   if(withRate&&(newRateText||newRateFrom)){
+     if(!newRateText||!newRateFrom)return "Para un cambio de interés indica el nuevo interés y la fecha desde la que se aplica.";
+     const r=parseRate(newRateText);if(r===null)return "El nuevo interés debe ser un porcentaje entre 0 y 100 (p. ej. 2,5).";
+     out.change={from:newRateFrom,rate:r};
+   }
+   if(withRate&&dropInput?.length)out.drop=dropInput;
    if(withAuto&&autoInput!==undefined&&!!autoInput!==initialAuto)out.auto=!!autoInput;
    if(withMaturity&&maturityInput!==undefined&&maturityInput!==initialMaturity)out.maturity=maturityInput;
    if(text!==initialAmount){
@@ -117,6 +126,10 @@ async function editAsset(id){
        ${invest?`<div><label for="editAssetUnits">${UnitName}</label><input id="editAssetUnits" inputmode="decimal" value="${fmt(asset.units,8)}"></div>
        <div><label for="editAssetInvested">Aportado (€)</label><input id="editAssetInvested" inputmode="decimal" value="${fmt(asset.invested,2)}"></div>`:""}
        ${withRate?`<div><label for="editAssetRate">Interés anual (%)</label><input id="editAssetRate" inputmode="decimal" placeholder="Sin interés" value="${escapeHtml(initialRate)}"></div>`:""}
+       ${withRate?`<div class="asset-edit-pair"><div><label for="editAssetNewRate">Nuevo interés (%)</label><input id="editAssetNewRate" inputmode="decimal" placeholder="Ej. 2,1"></div>
+       <div><label for="editAssetNewRateFrom">A partir del</label><input id="editAssetNewRateFrom" type="date"></div>
+       <small class="muted">Solo si el interés cambia en una fecha concreta: los intereses de ese mes se calculan con cada tipo por sus días.</small></div>
+       ${pending.map(c=>`<label class="asset-edit-check"><input type="checkbox" data-rate-drop="${escapeHtml(c.from)}"> Quitar el cambio al ${fmtRate(c.rate)} desde el ${formatDate(c.from)}</label>`).join("")}`:""}
        ${withMaturity?`<div><label for="editAssetMaturity">Vence el</label><input id="editAssetMaturity" type="date" value="${escapeHtml(initialMaturity)}"></div>`:""}
        ${withAuto?`<label class="asset-edit-check"><input type="checkbox" id="editAssetAuto"${initialAuto?" checked":""}> Sumar los intereses al saldo cada mes (estimados, ya con el ${SAVINGS_TAX} % de IRPF descontado)</label>`:""}
      </div>`,
@@ -137,7 +150,8 @@ async function editAsset(id){
      },
      didDestroy:()=>editorEvents.abort(),
      preConfirm:()=>{
-       const result=readValues(el("editAssetName").value,el("editAssetAmount").value,el("editAssetUnits")?.value,el("editAssetInvested")?.value,el("editAssetRate")?.value,el("editAssetAuto")?.checked,el("editAssetMaturity")?.value);
+       const result=readValues(el("editAssetName").value,el("editAssetAmount").value,el("editAssetUnits")?.value,el("editAssetInvested")?.value,el("editAssetRate")?.value,el("editAssetAuto")?.checked,el("editAssetMaturity")?.value,
+         el("editAssetNewRate")?.value,el("editAssetNewRateFrom")?.value,[...document.querySelectorAll("[data-rate-drop]:checked")].map(i=>i.dataset.rateDrop));
        if(typeof result==="string"){Swal.showValidationMessage(result);return false}
        return result;
      }});
@@ -150,10 +164,17 @@ async function editAsset(id){
    if(typeof values==="string")return uiError(values);
  }
  const current=state.assets.find(a=>a.id===id);if(!current)return;
- const {name,amount,units,invested,rate,auto,maturity}=values,nameChanged=name!==initialName&&name!==current.name;
- if(!nameChanged&&amount===undefined&&units===undefined&&invested===undefined&&rate===undefined&&auto===undefined&&maturity===undefined)return;
+ const {name,amount,units,invested,rate,auto,maturity,change,drop}=values,nameChanged=name!==initialName&&name!==current.name;
+ if(!nameChanged&&amount===undefined&&units===undefined&&invested===undefined&&rate===undefined&&auto===undefined&&maturity===undefined&&!change&&!drop)return;
  if(maturity!==undefined){if(maturity)current.maturityDate=maturity;else delete current.maturityDate}
- if(rate!==undefined){if(rate>0)current.interestRate=rate;else delete current.interestRate}
+ if(rate!==undefined||change||drop){
+   let list=rateChanges(current);
+   // Corregir el interés a mano lo deja como el de siempre: solo se conservan los cambios futuros.
+   if(rate!==undefined){if(rate>0)current.interestRate=rate;else delete current.interestRate;list=list.filter(c=>c.from>todayISO())}
+   if(drop)list=list.filter(c=>!drop.includes(c.from));
+   if(change)list=[...list.filter(c=>c.from!==change.from),change];
+   if(list.length)current.rateChanges=list.map(c=>({from:c.from,rate:Number(c.rate)})).sort((x,y)=>x.from<y.from?-1:1);else delete current.rateChanges;
+ }
  if(auto!==undefined){
    if(auto){current.interestAuto=true;current.interestAccruedTo=monthStartISO(todayISO())}
    else{delete current.interestAuto;delete current.interestAccruedTo;delete current.interestEstimated}
@@ -244,10 +265,13 @@ function showAssetDetail(id){
      ${irr!==null&&assetHoldingDays(asset)>=365?metric("Anualizada",`${(irr*100).toFixed(2).replace(".",",")} %`,changeClass(irr)):""}
    </div>`}
    ${source.length?`<p class="asset-detail-source">${source.join("<br>")}</p>`:""}
-   ${assetInterestRate(asset)?(()=>{const r=assetInterestRate(asset),v=Math.max(0,Number(asset.value||0));
+   ${assetInterestRate(asset)||(supportsInterest(asset)&&rateChanges(asset).length)?(()=>{const r=assetInterestRate(asset),v=Math.max(0,Number(asset.value||0));
+     const today=todayISO(),m0=monthStartISO(today),avg=averageRate(asset,m0,addMonthsISO(m0,1,1));
+     const extra=[Math.abs(avg-r)>1e-9?`Este mes el interés cambia: se calcula con cada tipo por sus días (media del mes ${fmtRate(avg)}, ≈ ${euro.format(v*netRate(avg)/1200)} netos).`:"",
+       ...rateChanges(asset).filter(c=>c.from>today).map(c=>`Desde el ${formatDate(c.from)}: ${fmtRate(c.rate)} anual (≈ ${euro.format(v*netRate(Number(c.rate))/1200)} netos al mes).`)].filter(Boolean).map(t=>`<br>${t}`).join("");
      return `<p class="asset-detail-source">Interés: ${fmtRate(r)} anual · ≈ ${euro.format(v*netRate(r)/1200)} netos al mes (${euro.format(v*r/1200)} brutos, menos el ${SAVINGS_TAX} % de IRPF) con el saldo actual.<br>${
        asset.interestAuto?`Se suman solos al saldo cada día 1 (estimados)${Number(asset.interestEstimated)>0?` · +${euro.format(asset.interestEstimated)} desde la última actualización manual`:""}.`
-       :isCurrentAccount(asset)?"":"No se suman solos: actívalo en «Editar activo» si la cuenta los abona cada mes."}</p>`})():""}
+       :isCurrentAccount(asset)?"":"No se suman solos: actívalo en «Editar activo» si la cuenta los abona cada mes."}${extra}</p>`})():""}
    ${asset.maturityDate&&supportsMaturity(asset)?`<p class="asset-detail-source">${asset.maturityDate<todayISO()?"Venció":"Vence"} el ${formatDate(asset.maturityDate)} (${inTimeText(asset.maturityDate)}). Te aviso por push 7 días antes y ese mismo día.</p>`:""}
    ${isDefault?'<p class="asset-detail-source">Cuenta por defecto de los nuevos movimientos</p>':""}
    <div class="asset-detail-actions">

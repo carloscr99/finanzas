@@ -1,5 +1,6 @@
 // Hoja de alta y edición rápida de movimientos.
 import { state } from "../app-state.js";
+import { suggestCategory } from "../core/categorize.js";
 import { NO_ACCOUNT, isInvestmentAsset, movementAccountId } from "../core/accounts.js";
 import { addDaysISO, todayISO } from "../core/dates.js";
 import { escapeHtml, euro } from "../core/format.js";
@@ -11,7 +12,8 @@ import { el, isMobile, parseAmount, toast } from "./dom.js";
 import { catIconSvg } from "./icon-picker.js";
 import { sheetIsOpen, syncBackTrap } from "./navigation.js";
 
-const qs={editId:null,initialValues:""};
+// categoryTouched: el usuario ha elegido la categoría a mano; categorySuggested: la ha puesto la app por el concepto.
+const qs={editId:null,initialValues:"",categoryTouched:false,categorySuggested:false};
 export function quickMovementType(){return el("qsType").querySelector("input:checked").value}
 function categoryUsage(type){const c=new Map();state.movements.forEach(m=>{if(m.type===type)c.set(m.categoryId,(c.get(m.categoryId)||0)+1)});return c}
 function qsCategories(){const type=quickMovementType(),usage=categoryUsage(type);return state.categories.filter(c=>c.type===type).sort((a,b)=>(usage.get(b.id)||0)-(usage.get(a.id)||0)||a.name.localeCompare(b.name,"es"))}
@@ -40,7 +42,7 @@ function filterQsCategoryOptions(){
 function selectQsCategory(category){
  el("qsCategory").value=category?.id||"";
  el("qsCategoryValue").innerHTML=category
-   ?`${catIconSvg(category)}<span>${escapeHtml(category.name)}</span>`
+   ?`${catIconSvg(category)}<span>${escapeHtml(category.name)}${qs.categorySuggested?' <small class="category-suggested">Sugerida</small>':""}</span>`
    :"<span>Crea una categoría de este tipo</span>";
 }
 function renderQsCategories(selectedId){
@@ -59,7 +61,9 @@ function renderQsCategories(selectedId){
    option.setAttribute("aria-pressed",String(category===selected));
    option.innerHTML=`${catIconSvg(category)}<span>${escapeHtml(category.name)}</span>`;
    option.onclick=()=>{
-     if(el("qsCategory").value!==category.id)renderQsCategories(category.id);
+     const wasSuggested=qs.categorySuggested;
+     qs.categoryTouched=true;qs.categorySuggested=false;
+     if(el("qsCategory").value!==category.id||wasSuggested)renderQsCategories(category.id);
      else setQsCategoryOptionsOpen(false);
      el("qsCategoryToggle").focus({preventScroll:true});
    };
@@ -67,6 +71,13 @@ function renderQsCategories(selectedId){
  }
  filterQsCategoryOptions();
  updateQsInvest(true);
+}
+// Al escribir el concepto de un movimiento nuevo se propone la categoría, salvo que el usuario ya haya elegido una.
+function applyCategorySuggestion(){
+ if(qs.editId||qs.categoryTouched)return;
+ const id=suggestCategory(el("qsDesc").value,quickMovementType(),state);
+ if(id){if(!qs.categorySuggested||el("qsCategory").value!==id){qs.categorySuggested=true;renderQsCategories(id)}}
+ else if(qs.categorySuggested){qs.categorySuggested=false;renderQsCategories()}
 }
 function updateQsInvest(reset){
  const categoryId=el("qsCategory").value,compatible=state.assets.filter(isInvestmentAsset);
@@ -100,7 +111,7 @@ function quickMovementFormValues(){
  });
 }
 function fillQuickMovementForm(movement){
- qs.editId=movement?.id||null;
+ qs.editId=movement?.id||null;qs.categoryTouched=false;qs.categorySuggested=false;
  el("qsTitle").textContent=movement?"Editar movimiento":"Nuevo movimiento";
  el("qsDelete").hidden=!movement;el("qsSaveMore").hidden=!!movement;el("qsSave").textContent=movement?"Guardar cambios":"Guardar movimiento";
  el("qsAmount").value=movement?String(movement.amount).replace(".",","):"";
@@ -230,7 +241,8 @@ export function initQuickSheet(){
  [el("navAdd"),el("fabAdd")].forEach(b=>b.onclick=()=>openQuickSheet(null));
  el("qsClose").onclick=requestCloseQuickSheet;el("sheetBackdrop").onclick=requestCloseQuickSheet;
  el("qsSave").onclick=()=>quickSave(false);el("qsSaveMore").onclick=()=>quickSave(true);el("qsDelete").onclick=quickDelete;
- el("qsType").onchange=()=>{renderQsCategories();updateQuickAccountHint()};
+ el("qsType").onchange=()=>{qs.categoryTouched=false;qs.categorySuggested=false;renderQsCategories();applyCategorySuggestion();updateQuickAccountHint()};
+ el("qsDesc").addEventListener("input",applyCategorySuggestion);
  el("qsCategoryToggle").onclick=()=>{
   const open=el("qsCategoryOptions").hidden;
   setQsCategoryOptionsOpen(open);

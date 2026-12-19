@@ -10,6 +10,7 @@ import { rc } from "../js/core/reconcile.js";
 import * as dates from "../js/core/dates.js";
 import * as accounts from "../js/core/accounts.js";
 import * as interest from "../js/core/interest.js";
+import * as categorize from "../js/core/categorize.js";
 import * as recurring from "../js/core/recurring.js";
 import * as goals from "../js/core/goals.js";
 import * as reconcile from "../js/core/reconcile.js";
@@ -20,7 +21,7 @@ import * as state from "../js/core/state.js";
 let current;
 bindState(() => current);
 const app = {
-  ...dates, ...accounts, ...interest, ...recurring, ...goals, ...reconcile, ...state,
+  ...dates, ...accounts, ...interest, ...categorize, ...recurring, ...goals, ...reconcile, ...state,
   setState(s) { current = s; },
   setToday(t) { setTodayForTests(t); },
   rc,
@@ -124,6 +125,92 @@ test("los intereses automáticos se suman una vez por mes vencido", () => {
   assert.equal(tr.interestAccruedTo, "2027-03-01");
   assert.equal(app.accrueInterest(), false, "en el mismo mes no vuelve a sumar");
   near(tr.value, 1204.06, 0.02, "saldo sin cambios");
+});
+
+test("un cambio de interés a mitad de mes se prorratea por días", () => {
+  const s = reset("2027-01-20");
+  const tr = s.assets.find(a => a.id === "tr");
+  Object.assign(tr, { value: 12000, interestRate: 3, interestAuto: true, interestAccruedTo: "2027-01-01", rateChanges: [{ from: "2027-01-16", rate: 2 }, { from: "2027-03-01", rate: 1 }] });
+  assert.equal(app.assetRateOn(tr, "2027-01-15"), 3);
+  assert.equal(app.assetRateOn(tr, "2027-01-16"), 2);
+  assert.equal(app.assetInterestRate(tr), 2, "el tipo vigente hoy ya es el nuevo");
+  // Enero: 15 días al 3 % y 16 al 2 %.
+  near(app.averageRate(tr, "2027-01-01", "2027-02-01"), (15 * 3 + 16 * 2) / 31, 1e-9, "tipo medio de enero");
+  assert.equal(app.accrueInterest(), false, "el mes en curso aún no se suma ni se vuelca el cambio");
+  assert.equal(tr.rateChanges.length, 2);
+  app.setToday("2027-02-01");
+  assert.equal(app.accrueInterest(), true);
+  near(tr.value, 12000 + 12000 * ((15 * 3 + 16 * 2) / 31) * 0.81 / 1200, 0.011, "interés de enero prorrateado");
+  assert.equal(tr.interestRate, 2, "el cambio ya contado pasa a ser el interés base");
+  assert.deepEqual(tr.rateChanges, [{ from: "2027-03-01", rate: 1 }], "el cambio futuro sigue pendiente");
+  // Sin sumar solos: el cambio se vuelca en cuanto llega su fecha.
+  const dep = s.assets.find(a => a.id === "dep");
+  dep.rateChanges = [{ from: "2027-02-10", rate: 0 }];
+  assert.equal(app.accrueInterest(), false);
+  app.setToday("2027-02-10");
+  assert.equal(app.assetInterestRate(dep), 0);
+  assert.equal(app.accrueInterest(), true);
+  assert.equal(dep.interestRate, undefined);
+  assert.equal(dep.rateChanges, undefined);
+});
+
+// ---------- Sugerencia de categoría ----------
+test("la categoría se sugiere por el historial, por el nombre de la categoría o por el tipo de comercio", () => {
+  const s = reset();
+  s.categories.push({ id: "c-super", type: "Gasto", name: "Supermercado" }, { id: "c-rest", type: "Gasto", name: "Restaurantes" },
+    { id: "c-ocio", type: "Gasto", name: "Ocio" }, { id: "c-gym", type: "Gasto", name: "Gimnasio" }, { id: "c-nom", type: "Ingreso", name: "Nómina" });
+  const mov = (description, categoryId, date, extra = {}) => ({ id: description + date, type: "Gasto", description, categoryId, date, amount: 10, ...extra });
+  s.movements.push(mov("Mercadona", "c-super", "2026-11-01"), mov("MERCADONA  compra", "c-super", "2026-11-08"),
+    mov("Amazon", "c-ocio", "2026-10-01"), mov("Amazon", "c-coche", "2026-10-02"),
+    mov("Bar Paco", "c-ocio", "2026-11-02", { categoryInferred: true }),
+    { ...mov("Empresa", "c-nom", "2026-11-28"), type: "Ingreso" });
+  assert.equal(app.suggestCategory("mercadona", "Gasto"), "c-super", "mismo concepto");
+  assert.equal(app.suggestCategory("Merca", "Gasto"), "c-super", "mientras se escribe");
+  assert.equal(app.suggestCategory("Mercadona Alzira", "Gasto"), "c-super", "concepto más largo");
+  assert.equal(app.suggestCategory("Amazon", "Gasto"), "", "sin mayoría clara no se sugiere");
+  assert.equal(app.suggestCategory("Bar Paco", "Gasto"), "c-rest", "lo que eligió la app no cuenta; decide el nombre");
+  assert.equal(app.suggestCategory("Cena en el restaurante Kyoto", "Gasto"), "c-rest", "palabra clave en medio del concepto");
+  assert.equal(app.suggestCategory("Cuota gimnasio", "Gasto"), "c-gym", "nombre de la categoría en el concepto");
+  s.categories.push({ id: "c-transp", type: "Gasto", name: "Transporte" });
+  s.movements.push(mov("Metro", "c-ocio", "2026-09-01"), mov("Metro", "c-rest", "2026-09-02"), mov("Metro", "c-transp", "2026-09-03"));
+  assert.equal(app.suggestCategory("Metro", "Gasto"), "c-transp", "con el historial repartido decide la palabra clave");
+  assert.equal(app.suggestCategory("bus", "Gasto"), "c-transp");
+  assert.equal(app.suggestCategory("Billete de tren", "Gasto"), "c-transp");
+  assert.equal(app.suggestCategory("Empresa", "Gasto"), "", "solo cuenta el historial del mismo tipo");
+  assert.equal(app.suggestCategory("Empresa", "Ingreso"), "c-nom");
+  assert.equal(app.suggestCategory("me", "Gasto"), "", "con menos de 3 letras no sugiere");
+  assert.equal(app.suggestCategory("Algo nuevo", "Gasto"), "");
+});
+
+test("las palabras clave encajan con categorías de nombre compuesto y gana la pista más larga", () => {
+  const s = reset();
+  const cat = (id, name, type = "Gasto") => ({ id, type, name });
+  s.categories = [cat("rest", "Restaurantes y bares"), cat("salud", "Salud y farmacia"), cat("super", "Supermercado"), cat("online", "Compras online"),
+    cat("subs", "Suscripciones"), cat("gas", "Gasolina"), cat("transp", "Transporte"), cat("coche", "Coche"), cat("ropa", "Ropa y calzado"),
+    cat("tel", "Teléfono"), cat("otros", "Otros gastos"), cat("compartido", "Coche compartido", "Ingreso"), cat("bizum", "Bizum recibido", "Ingreso")];
+  const sug = (text, type = "Gasto") => app.suggestCategory(text, type);
+  assert.equal(sug("Sopar amb els amics"), "rest");
+  assert.equal(sug("McDonald's"), "rest");
+  assert.equal(sug("Farmacia"), "salud");
+  assert.equal(sug("Compra comida"), "super", "«compra» no arrastra a Compras online");
+  assert.equal(sug("Mercadona, compra"), "super", "los signos no estorban");
+  assert.equal(sug("Amazon"), "online");
+  assert.equal(sug("Amazon Prime"), "subs", "la pista más larga manda");
+  assert.equal(sug("Uber Eats"), "rest");
+  assert.equal(sug("Uber aeropuerto"), "transp");
+  assert.equal(sug("Repsol"), "gas", "con Gasolina, Coche y Transporte gana la más específica");
+  assert.equal(sug("Zapatillas calzado"), "ropa", "palabra propia del nombre de una categoría");
+  assert.equal(sug("Yoigo"), "tel");
+  assert.equal(sug("Bar del cine"), "", "dos pistas distintas: no se sugiere");
+  assert.equal(sug("Otros"), "", "las palabras genéricas del nombre no cuentan");
+  assert.equal(sug("Noa cotxe", "Ingreso"), "compartido");
+  assert.equal(sug("Bizum Pablo", "Ingreso"), "bizum");
+  // Las compras que entran solas siguen siendo conservadoras: ni marcas ni varias categorías compatibles.
+  const gastos = s.categories.filter(c => c.type === "Gasto");
+  assert.equal(app.categoryFromName("Amazon Marketplace", gastos), "");
+  assert.equal(app.categoryFromName("Gasolinera Repsol", gastos), "", "Gasolina, Coche y Transporte son compatibles");
+  assert.equal(app.categoryFromName("Farmacia Mayor", gastos), "salud");
+  assert.equal(app.categoryFromName("Bar La Plaza", gastos), "rest");
 });
 
 // ---------- Vencimientos ----------

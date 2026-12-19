@@ -1,6 +1,7 @@
 import { firebaseConfig } from "../../firebase-config.js";
 import { state } from "../app-state.js";
 import { isCurrentAccount } from "../core/accounts.js";
+import { categoryFromName } from "../core/categorize.js";
 import { uuid } from "../core/state.js";
 import { assembleState, groupMovementsByYear, movementYear } from "../core/sync.js";
 import { collection, deleteDoc, doc, getDocFromServer, limit, onSnapshot, query, runTransaction, usingMock, where } from "../firebase.js";
@@ -21,25 +22,6 @@ function applePayMovement(id,purchase,createdAt){
 function purchaseMerchantKey(description){
  return String(description||"").normalize("NFC").trim().replace(/\s+/g," ").toLocaleLowerCase("es-ES");
 }
-const PURCHASE_CATEGORY_HINTS=[
- {merchants:["restaurante","bar","cafeteria"],categories:["restaurante","restaurantes"]},
- {merchants:["supermercado","hipermercado"],categories:["supermercado","supermercados"]},
- {merchants:["aparcamiento","parking","taxi","taxis","peaje"],categories:["transporte"]},
- {merchants:["gasolinera","estacion de servicio"],categories:["combustible","gasolina","transporte"]},
- {merchants:["farmacia"],categories:["farmacia","farmacias","salud"]},
- {merchants:["cine","teatro"],categories:["ocio","cultura"]},
- {merchants:["veterinaria","clinica veterinaria"],categories:["mascotas","veterinaria"]},
- {merchants:["peluqueria","barberia"],categories:["peluqueria","cuidado personal"]}
-];
-function purchaseHintKey(value){return purchaseMerchantKey(value).normalize("NFD").replace(/\p{M}/gu,"")}
-function categoryFromPurchaseName(merchant,expenses){
- const name=purchaseHintKey(merchant).replace(/[\s:–-]+/g," ").trim().replace(/^(?:el|la) /,"");
- const words=` ${name} `;
- const hints=PURCHASE_CATEGORY_HINTS.filter(hint=>hint.merchants.some(term=>words.includes(` ${term} `)));
- if(hints.length!==1||!hints[0].merchants.some(term=>name.startsWith(term+" ")))return "";
- const candidates=expenses.filter(c=>hints[0].categories.includes(purchaseHintKey(c.name)));
- return candidates.length===1?candidates[0].id:"";
-}
 function categorizeImportedPurchases(main,years,movements){
  const history=assembleState(main,years).state;
  const expenses=history.categories.filter(c=>c.type==="Gasto");
@@ -57,7 +39,7 @@ function categorizeImportedPurchases(main,years,movements){
    if(matches.length>=2&&matches.every(past=>past.categoryId===matches[0].categoryId)){
      categoryId=matches[0].categoryId;
    }else if(!matches.length){
-     categoryId=categoryFromPurchaseName(merchant,expenses);
+     categoryId=categoryFromName(merchant,expenses);
    }
    return categoryId?{...m,categoryId,categoryInferred:true}:m;
  });
