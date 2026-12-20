@@ -6,7 +6,7 @@ import { renderBudgetTable, renderBudgets } from "../pages/budget.js";
 import { renderCategoryList } from "../pages/categories.js";
 import { renderCategorySummary, renderFreshness, renderPatrimonyRank, renderReturnRank, renderSummary } from "../pages/dashboard.js";
 import { renderGoals } from "../pages/goals.js";
-import { renderMovements, renderSearchCategories } from "../pages/movements.js";
+import { renderMovementFilters, renderMovements } from "../pages/movements.js";
 import { renderReconcile, renderReconcileAccounts } from "../pages/reconcile.js";
 import { renderRecurring, updateRecurringCategories } from "../pages/recurring.js";
 import { renderDataSize } from "../pages/settings.js";
@@ -17,7 +17,7 @@ import { syncDashboardPeriod } from "./period.js";
 
 export function renderAll(){
  refreshDerivedAssets();renderTransferForm();
- renderCategoryList();updateRecurringCategories();renderSearchCategories();renderAccountSelect("rAccount","rAccountWrap");
+ renderCategoryList();updateRecurringCategories();renderMovementFilters();renderAccountSelect("rAccount","rAccountWrap");
  renderSummary();renderMovements();renderRecurring();renderAssets();renderCategorySummary();renderPatrimonyRank();renderReturnRank();renderBudgets();renderBudgetTable();renderFreshness();renderDataSize();syncDashboardPeriod();
  renderMaturities();renderGoals();renderReconcileAccounts();if(currentPage==="reconcile")renderReconcile();el("reconcileThreshold").value=String(reconcileThreshold()).replace(".",",");
  if(el("page-dashboard").classList.contains("active"))renderCharts();

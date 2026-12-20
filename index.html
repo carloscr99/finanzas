@@ -158,7 +158,20 @@
           <div class="searchbar collapsed" id="searchbar">
             <div><label for="searchText">Buscar</label><input id="searchText" type="search" placeholder="Concepto o categoría"></div>
             <div><label for="searchType">Tipo</label><select id="searchType"><option value="">Todos</option><option>Ingreso</option><option>Gasto</option><option>Inversión</option></select></div>
-            <div><label for="searchCategory">Categoría</label><select id="searchCategory"><option value="">Todas</option></select></div>
+            <div>
+              <span class="movement-category-filter-label" id="searchCategoryLabel">Categoría</span>
+              <details class="movement-category-filter" id="searchCategory">
+                <summary aria-labelledby="searchCategoryLabel searchCategorySummary"><span id="searchCategorySummary">Todas</span><svg class="ico sm" aria-hidden="true"><use href="#i-caret-right"/></svg></summary>
+                <div class="movement-category-filter-panel">
+                  <div class="movement-category-filter-options" id="searchCategoryOptions" role="group" aria-labelledby="searchCategoryLabel"></div>
+                  <div class="movement-category-filter-actions">
+                    <button class="secondary small" type="button" id="clearSearchCategories">Quitar selección</button>
+                    <button class="primary small" type="button" id="closeSearchCategories">Listo</button>
+                  </div>
+                </div>
+              </details>
+            </div>
+            <div><label for="searchAccount">Cuenta</label><select id="searchAccount"><option value="">Todas</option></select></div>
             <div><label for="searchFrom">Desde</label><input id="searchFrom" type="date"></div>
             <div><label for="searchTo">Hasta</label><input id="searchTo" type="date"></div>
           </div>

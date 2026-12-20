@@ -1,5 +1,6 @@
 // Página Movimientos: alta, edición, búsqueda y cambios en bloque.
 import { state } from "../app-state.js";
+import { NO_ACCOUNT, legacyCurrentAccount, movementAccountId, movementAccounts } from "../core/accounts.js";
 import { escapeHtml, euro, formatDate, intFmt } from "../core/format.js";
 import { getCat, uuid } from "../core/state.js";
 import { markDataUpdate, nowISO } from "../data/meta.js";
@@ -14,8 +15,31 @@ import { updateYearOptions } from "../ui/period.js";
 import { openQuickSheet } from "../ui/quick-sheet.js";
 import { renderAll } from "../ui/render.js";
 
-export function renderSearchCategories(){
- el("searchCategory").innerHTML=`<option value="">Todas</option>`+state.categories.slice().sort((a,b)=>a.name.localeCompare(b.name,"es")).map(c=>`<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
+const movementFilterIds=["searchText","searchType","searchAccount","searchFrom","searchTo"];
+function renderFilterOptions(select,options,selected=select.value){
+ select.replaceChildren(new Option("Todas",""),...options);
+ if([...select.options].some(option=>option.value===selected))select.value=selected;
+}
+function selectedSearchCategories(){
+ return new Set([...el("searchCategoryOptions").querySelectorAll("input:checked")].map(input=>input.value));
+}
+function updateSearchCategorySummary(){
+ const categories=selectedSearchCategories();
+ const name=categories.size===1?getCat([...categories][0])?.name:null;
+ el("searchCategorySummary").textContent=name||(categories.size?`${categories.size} categorías`:"Todas");
+}
+function renderSearchCategories(selected=selectedSearchCategories()){
+ const type=el("searchType").value;
+ const categories=state.categories.filter(c=>!type||c.type===type).sort((a,b)=>a.name.localeCompare(b.name,"es"));
+ el("searchCategoryOptions").innerHTML=categories.map(c=>`<label><input type="checkbox" value="${escapeHtml(c.id)}"${selected.has(c.id)?" checked":""}><span>${escapeHtml(c.name)}</span></label>`).join("")||'<p class="empty">No hay categorías de este tipo.</p>';
+ updateSearchCategorySummary();
+}
+export function renderMovementFilters(){
+ renderSearchCategories();
+ const accounts=movementAccounts().sort((a,b)=>a.name.localeCompare(b.name,"es"));
+ const options=accounts.map(a=>new Option(a.name,a.id));
+ options.push(new Option("Fuera del patrimonio",NO_ACCOUNT));
+ renderFilterOptions(el("searchAccount"),options);
 }
 // Guardado único de movimientos (formulario de escritorio y hoja rápida). Devuelve un mensaje de error o null.
 // Participaciones a partir del importe y la última cotización del activo (6 decimales). null si el activo no tiene cotización.
@@ -71,10 +95,13 @@ function movementComparator(){
  return(a,b)=>b.date.localeCompare(a.date)||String(b.createdAt||"").localeCompare(String(a.createdAt||""))||(idx.get(b.id)??0)-(idx.get(a.id)??0);
 }
 function movementSearchResults(){
- const q=el("searchText").value.trim().toLowerCase(),type=el("searchType").value,cat=el("searchCategory").value,from=el("searchFrom").value,to=el("searchTo").value;
+ const q=el("searchText").value.trim().toLowerCase(),type=el("searchType").value,categories=selectedSearchCategories(),from=el("searchFrom").value,to=el("searchTo").value;
+ const account=el("searchAccount").value,accountId=account===NO_ACCOUNT?"":account;
+ const legacyId=account?(legacyCurrentAccount()?.id||""):"";
  return state.movements.filter(m=>{
    const c=getCat(m.categoryId)?.name||"";
-   return(!q||(m.description+" "+c).toLowerCase().includes(q))&&(!type||m.type===type)&&(!cat||m.categoryId===cat)&&(!from||m.date>=from)&&(!to||m.date<=to);
+   return (!q||(m.description+" "+c).toLowerCase().includes(q))&&(!type||m.type===type)&&(!categories.size||categories.has(m.categoryId))
+    &&(!account||movementAccountId(m,legacyId)===accountId)&&(!from||m.date>=from)&&(!to||m.date<=to);
  }).sort(movementComparator());
 }
 // ---------- Cambio de tipo y categoría en bloque (sobre el resultado del filtro) ----------
@@ -128,13 +155,15 @@ export function renderMovements(){
  list.innerHTML=historyCount+html;
  list.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>editMovement(b.dataset.id));
  const emptyAdd=list.querySelector("[data-empty-add]");if(emptyAdd)emptyAdd.onclick=()=>openQuickSheet(null);
- const nFilters=["searchText","searchType","searchCategory","searchFrom","searchTo"].filter(id=>el(id).value).length;
+ const nFilters=movementFilterIds.filter(id=>el(id).value).length+(selectedSearchCategories().size?1:0);
  el("toggleFilters").textContent=nFilters?`Filtros (${nFilters})`:"Filtros";
 }
 
 // ---------- Ir a Movimientos con un filtro ya aplicado (desde gráficos y tabla) ----------
 export function goToMovements(filter){
- el("searchText").value="";el("searchType").value=filter.type||"";el("searchCategory").value=filter.categoryId||"";
+ el("searchText").value="";el("searchType").value=filter.type||"";el("searchAccount").value="";
+ el("searchCategory").open=false;
+ renderSearchCategories(new Set(filter.categoryId?[filter.categoryId]:[]));
  el("searchFrom").value=filter.from||"";el("searchTo").value=filter.to||"";
  const parts=[filter.type?{Gasto:"Gastos",Ingreso:"Ingresos","Inversión":"Inversiones"}[filter.type]:"Todos los tipos",filter.categoryId?(getCat(filter.categoryId)?.name||""):"todas las categorías",filter.label||""].filter(Boolean);
  el("filterNoticeText").textContent="Filtro aplicado desde el Dashboard: "+parts.join(" · ");
@@ -143,17 +172,36 @@ export function goToMovements(filter){
  setTimeout(()=>el("movementTable").scrollIntoView({behavior:"smooth",block:"start"}),80);
 }
 function clearMovementFilters(){
- ["searchText","searchType","searchCategory","searchFrom","searchTo"].forEach(id=>el(id).value="");
+ movementFilterIds.forEach(id=>el(id).value="");
+ el("searchCategory").open=false;
+ renderSearchCategories(new Set());
  el("filterNotice").hidden=true;renderMovements();
 }
 
 // Enganche de eventos y arranque de este apartado (lo llama js/app.js una sola vez).
 export function initMovements(){
- ["searchText","searchType","searchCategory","searchFrom","searchTo"].forEach(id=>el(id).addEventListener(id==="searchText"?"input":"change",()=>{el("filterNotice").hidden=true;renderMovements()}));
+ const categoryPicker=el("searchCategory"),categorySummary=categoryPicker.querySelector("summary");
+ const refreshFilteredMovements=()=>{el("filterNotice").hidden=true;renderMovements()};
+ const closeCategoryPicker=()=>{categoryPicker.open=false;categorySummary.focus({preventScroll:true})};
+ movementFilterIds.forEach(id=>el(id).addEventListener(id==="searchText"?"input":"change",()=>{
+  if(id==="searchType")renderSearchCategories();
+  refreshFilteredMovements();
+ }));
+ el("searchCategoryOptions").addEventListener("change",()=>{updateSearchCategorySummary();refreshFilteredMovements()});
+ el("clearSearchCategories").onclick=()=>{
+  el("searchCategoryOptions").querySelectorAll("input:checked").forEach(input=>input.checked=false);
+  updateSearchCategorySummary();refreshFilteredMovements();
+ };
+ el("closeSearchCategories").onclick=closeCategoryPicker;
+ categoryPicker.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&categoryPicker.open){event.preventDefault();closeCategoryPicker()}
+ });
+ document.addEventListener("click",event=>{if(categoryPicker.open&&!categoryPicker.contains(event.target))categoryPicker.open=false});
  el("clearFilters").onclick=clearMovementFilters;
  el("bulkToggle").onclick=()=>toggleBulkPanel(el("bulkPanel").hidden);el("bulkCancel").onclick=()=>toggleBulkPanel(false);el("bulkType").onchange=updateBulkCategories;el("bulkApply").onclick=bulkRecategorize;
  el("toggleFilters").onclick=()=>{
   const collapsed=el("searchbar").classList.toggle("collapsed");
+  if(collapsed)categoryPicker.open=false;
   el("toggleFilters").setAttribute("aria-expanded",String(!collapsed));
  };
 }
