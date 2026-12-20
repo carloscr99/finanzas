@@ -13,7 +13,8 @@ import { catIconSvg } from "./icon-picker.js";
 import { sheetIsOpen, syncBackTrap } from "./navigation.js";
 
 // categoryTouched: el usuario ha elegido la categoría a mano; categorySuggested: la ha puesto la app por el concepto.
-const qs={editId:null,initialValues:"",categoryTouched:false,categorySuggested:false};
+const qs={editId:null,initialValues:"",lastAmountInput:"",categoryTouched:false,categorySuggested:false};
+const amountInputPattern=/^\d*(?:[.,]\d*)?$/;
 export function quickMovementType(){return el("qsType").querySelector("input:checked").value}
 function categoryUsage(type){const c=new Map();state.movements.forEach(m=>{if(m.type===type)c.set(m.categoryId,(c.get(m.categoryId)||0)+1)});return c}
 function qsCategories(){const type=quickMovementType(),usage=categoryUsage(type);return state.categories.filter(c=>c.type===type).sort((a,b)=>(usage.get(b.id)||0)-(usage.get(a.id)||0)||a.name.localeCompare(b.name,"es"))}
@@ -114,7 +115,8 @@ function fillQuickMovementForm(movement){
  qs.editId=movement?.id||null;qs.categoryTouched=false;qs.categorySuggested=false;
  el("qsTitle").textContent=movement?"Editar movimiento":"Nuevo movimiento";
  el("qsDelete").hidden=!movement;el("qsSaveMore").hidden=!!movement;el("qsSave").textContent=movement?"Guardar cambios":"Guardar movimiento";
- el("qsAmount").value=movement?String(movement.amount).replace(".",","):"";
+ qs.lastAmountInput=movement?String(movement.amount).replace(".",","):"";
+ el("qsAmount").value=qs.lastAmountInput;
  el("qsDesc").value=movement?movement.description:"";
  el("qsDate").value=movement?movement.date:todayISO();
  syncQuickDateButtons();
@@ -282,7 +284,25 @@ export function initQuickSheet(){
   syncQuickDateButtons();
  });
  el("qsDesc").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();quickSave(false)}});
- el("qsAmount").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();el("qsDesc").focus()}});
+ const amountInput=el("qsAmount");
+ amountInput.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();el("qsDesc").focus()}});
+ amountInput.addEventListener("beforeinput",event=>{
+  if(!event.cancelable||typeof event.data!=="string")return;
+  const {value,selectionStart,selectionEnd}=amountInput;
+  const nextValue=value.slice(0,selectionStart)+event.data+value.slice(selectionEnd);
+  if(!amountInputPattern.test(nextValue))event.preventDefault();
+ });
+ amountInput.addEventListener("input",()=>{
+  const {value,selectionStart}=amountInput;
+  if(amountInputPattern.test(value)){
+   qs.lastAmountInput=value;
+   return;
+  }
+  // Algunos teclados y pegados no permiten cancelar beforeinput.
+  const caret=Math.max(0,selectionStart-(value.length-qs.lastAmountInput.length));
+  amountInput.value=qs.lastAmountInput;
+  amountInput.setSelectionRange(caret,caret);
+ });
  ["qsAmount","qsUnits"].forEach(id=>el(id).addEventListener("input",()=>updateUnitsHint("qsAmount","qsAsset","qsUnits","qsUnitsHint")));el("qsAsset").addEventListener("change",()=>updateUnitsHint("qsAmount","qsAsset","qsUnits","qsUnitsHint"));
  document.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&sheetIsOpen()&&!el("movementDiscardDialog").open&&!window.Swal?.isVisible()){
