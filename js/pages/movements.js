@@ -126,17 +126,34 @@ export function iconBtn(cls,attrs,icon,label){return `<button type="button" clas
 export function movementAccountTag(m){if(!m.accountId)return "";const def=defaultAccount()?.id||"";return m.accountId===def?"":accountLabel(m)}
 // En Movimientos la cuenta sale siempre, también en apuntes antiguos sin cuenta guardada (pertenecen a la cuenta corriente original).
 function movementAccountLabel(m){return accountLabel(m)}
+function movementTotalLabel(movements){
+ const totals=new Map();
+ for(const {type,amount} of movements){
+   const value=Number(amount);
+   totals.set(type,(totals.get(type)||0)+(Number.isFinite(value)?value:0));
+ }
+ const selectedType=el("searchType").value;
+ if(!totals.size&&selectedType)totals.set(selectedType,0);
+ return [["Gasto","gastos"],["Ingreso","ingresos"],["Inversión","inversiones"]]
+  .filter(([type])=>totals.has(type))
+  .map(([type,label])=>`${euro.format(totals.get(type))} en ${label}`)
+  .join(" · ")||euro.format(0);
+}
 export function renderMovements(){
  const movs=movementSearchResults(),count=intFmt.format(movs.length);
  const countLabel=movs.length===1?"movimiento visible":"movimientos visibles";
+ const nFilters=movementFilterIds.filter(id=>el(id).value.trim()).length+(selectedSearchCategories().size?1:0);
+ const total=nFilters?` · ${movementTotalLabel(movs)}`:"";
  el("visibleCount").textContent=count;
  el("visibleCountLabel").textContent=countLabel;
+ el("visibleTotal").textContent=total;
+ el("visibleTotal").hidden=!total;
  el("movementTable").innerHTML=movs.length?movs.map(m=>{const u=movementUnitsInfo(m);return `<tr><td>${formatDate(m.date)}</td><td><span class="pill ${m.type}">${m.type}</span></td><td><span class="cat-cell">${catIconSvg(getCat(m.categoryId))}${escapeHtml(getCat(m.categoryId)?.name||"Sin categoría")}</span></td><td>${escapeHtml(m.description)}</td><td class="muted mv-account">${escapeHtml(movementAccountLabel(m)||"—")}</td><td class="amount">${euro.format(m.amount)}${u?` <span class="badge"${u.estimated?` title="Aproximadas: importe ÷ última cotización de prices.json"`:""}>${u.text}</span>`:""}</td><td class="actions">${iconBtn("secondary",`data-edit="${m.id}"`,"i-pencil","Editar")}${iconBtn("danger",`data-del="${m.id}"`,"i-trash","Borrar")}</td></tr>`}).join(""):`<tr><td colspan="7" class="empty">No hay movimientos.</td></tr>`;
  el("movementTable").querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editMovement(b.dataset.edit));
  el("movementTable").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>deleteMovement(b.dataset.del));
  // Lista táctil para móvil (agrupada por día; tocar abre la hoja de edición). El círculo lleva el icono de la categoría con el color del tipo; signo + texto: el tipo nunca se indica solo por color.
  const list=el("movementList"),LIMIT=300,shown=movs.slice(0,LIMIT);let html="",lastDate="";
- const historyCount=`<div class="movement-history-count"><b>${count}</b> ${countLabel}</div>`;
+ const historyCount=`<div class="movement-history-count"><b>${count}</b> ${countLabel}${total?`<span class="movement-filter-total">${escapeHtml(total)}</span>`:""}</div>`;
  const TYPE_UI={Gasto:{cls:"negative",k:"g",sign:"−"},Ingreso:{cls:"positive",k:"i",sign:"+"},"Inversión":{cls:"inv",k:"v",sign:""}};
  shown.forEach(m=>{
    if(m.date!==lastDate){
@@ -155,7 +172,6 @@ export function renderMovements(){
  list.innerHTML=historyCount+html;
  list.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>editMovement(b.dataset.id));
  const emptyAdd=list.querySelector("[data-empty-add]");if(emptyAdd)emptyAdd.onclick=()=>openQuickSheet(null);
- const nFilters=movementFilterIds.filter(id=>el(id).value).length+(selectedSearchCategories().size?1:0);
  el("toggleFilters").textContent=nFilters?`Filtros (${nFilters})`:"Filtros";
 }
 

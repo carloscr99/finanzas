@@ -29,7 +29,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .ico{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .ico.sm{width:20px;height:20px}
-.metric-value,#qsAmount,.mitem .amt,td.amount,.movement-count b{font-variant-numeric:tabular-nums}
+.metric-value,#qsAmount,.mitem .amt,td.amount,.movement-count b,.movement-filter-total{font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important;animation-duration:0s!important;scroll-behavior:auto!important}}
 .app{display:grid;grid-template-columns:216px minmax(0,1fr);gap:24px;max-width:1680px;min-height:100dvh;margin:auto;padding:20px}
 .sidebar{
