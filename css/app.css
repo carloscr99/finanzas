@@ -7,7 +7,7 @@
   --border-strong:#cbd5e1;--btn2-bg:#eef2f7;--btn2-fg:#1f2937;--input-bg:#fff;--toast-bg:#111827;--toast-fg:#fff;
   --nav-bg:rgba(255,255,255,.92);--nav-pill:rgba(37,99,235,.14);--chart-neutral:#0f172a;
   --income-soft:#e8f7ed;--expense-soft:#fdecec;--investment-soft:#eaf1ff;
-  --movement-origin-manual:#424b5a;--movement-origin-apple-pay:#0055b5;--movement-origin-recurring:#702ac2;
+  --movement-origin-manual:#914e00;--movement-origin-apple-pay:#0055b5;--movement-origin-recurring:#702ac2;
   --nav-h:56px;--radius:16px;--ease-out:cubic-bezier(.2,.8,.2,1);
 }
 /* Modo oscuro automático (preferencia del sistema). Variantes más claras de los colores semánticos para mantener
@@ -20,7 +20,7 @@
     --border-strong:#3b4961;--btn2-bg:#243047;--btn2-fg:#e2e8f0;--input-bg:#0f172a;--toast-bg:#e2e8f0;--toast-fg:#0f172a;
     --nav-bg:rgba(21,29,46,.92);--nav-pill:rgba(96,165,250,.22);--chart-neutral:#cbd5e1;
     --income-soft:rgba(74,222,128,.16);--expense-soft:rgba(248,113,113,.16);--investment-soft:rgba(56,182,255,.16);
-    --movement-origin-manual:#c0cbda;--movement-origin-apple-pay:#66b9ff;--movement-origin-recurring:#c89aff;
+    --movement-origin-manual:#f0ae6d;--movement-origin-apple-pay:#66b9ff;--movement-origin-recurring:#c89aff;
   }
 }
 *{box-sizing:border-box}
