@@ -126,6 +126,11 @@ export function iconBtn(cls,attrs,icon,label){return `<button type="button" clas
 export function movementAccountTag(m){if(!m.accountId)return "";const def=defaultAccount()?.id||"";return m.accountId===def?"":accountLabel(m)}
 // En Movimientos la cuenta sale siempre, también en apuntes antiguos sin cuenta guardada (pertenecen a la cuenta corriente original).
 function movementAccountLabel(m){return accountLabel(m)}
+function movementOrigin(m){
+ if(String(m.id).startsWith("applepay-"))return '<span class="movement-origin movement-origin-apple-pay">Apple Pay</span>';
+ if(m.recurringId)return '<span class="movement-origin movement-origin-recurring">Recurrente</span>';
+ return '<span class="movement-origin">Manual</span>';
+}
 function movementTotalLabel(movements){
  const totals=new Map();
  for(const {type,amount} of movements){
@@ -148,7 +153,7 @@ export function renderMovements(){
  el("visibleCountLabel").textContent=countLabel;
  el("visibleTotal").textContent=total;
  el("visibleTotal").hidden=!total;
- el("movementTable").innerHTML=movs.length?movs.map(m=>{const u=movementUnitsInfo(m);return `<tr><td>${formatDate(m.date)}</td><td><span class="pill ${m.type}">${m.type}</span></td><td><span class="cat-cell">${catIconSvg(getCat(m.categoryId))}${escapeHtml(getCat(m.categoryId)?.name||"Sin categoría")}</span></td><td>${escapeHtml(m.description)}</td><td class="muted mv-account">${escapeHtml(movementAccountLabel(m)||"—")}</td><td class="amount">${euro.format(m.amount)}${u?` <span class="badge"${u.estimated?` title="Aproximadas: importe ÷ última cotización de prices.json"`:""}>${u.text}</span>`:""}</td><td class="actions">${iconBtn("secondary",`data-edit="${m.id}"`,"i-pencil","Editar")}${iconBtn("danger",`data-del="${m.id}"`,"i-trash","Borrar")}</td></tr>`}).join(""):`<tr><td colspan="7" class="empty">No hay movimientos.</td></tr>`;
+ el("movementTable").innerHTML=movs.length?movs.map(m=>{const u=movementUnitsInfo(m);return `<tr><td>${formatDate(m.date)}</td><td><span class="pill ${m.type}">${m.type}</span></td><td><span class="cat-cell">${catIconSvg(getCat(m.categoryId))}${escapeHtml(getCat(m.categoryId)?.name||"Sin categoría")}</span></td><td>${escapeHtml(m.description)}${movementOrigin(m)}</td><td class="muted mv-account">${escapeHtml(movementAccountLabel(m)||"—")}</td><td class="amount">${euro.format(m.amount)}${u?` <span class="badge"${u.estimated?` title="Aproximadas: importe ÷ última cotización de prices.json"`:""}>${u.text}</span>`:""}</td><td class="actions">${iconBtn("secondary",`data-edit="${m.id}"`,"i-pencil","Editar")}${iconBtn("danger",`data-del="${m.id}"`,"i-trash","Borrar")}</td></tr>`}).join(""):`<tr><td colspan="7" class="empty">No hay movimientos.</td></tr>`;
  el("movementTable").querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editMovement(b.dataset.edit));
  el("movementTable").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>deleteMovement(b.dataset.del));
  // Lista táctil para móvil (agrupada por día; tocar abre la hoja de edición). El círculo lleva el icono de la categoría con el color del tipo; signo + texto: el tipo nunca se indica solo por color.
@@ -162,8 +167,8 @@ export function renderMovements(){
      html+=`<div class="mday">${formatDate(m.date)}</div><div class="movement-day-items">`;
    }
    const t=TYPE_UI[m.type]||TYPE_UI.Gasto,u=movementUnitsInfo(m),account=movementAccountLabel(m);
-   const separator='<span class="movement-meta-separator"> · </span>';
-   const details=`<small class="movement-meta"><span class="movement-type">${escapeHtml(m.type)}</span>${separator}${escapeHtml(getCat(m.categoryId)?.name||"Sin categoría")}${account?`${separator}<span class="movement-account">${escapeHtml(account)}</span>`:""}</small>`;
+   const origin=`<span class="movement-origin-group">${account?'<span aria-hidden="true">· </span>':""}${movementOrigin(m)}</span>`;
+   const details=`<small class="movement-meta"><span class="movement-type">${escapeHtml(m.type)}</span> · ${escapeHtml(getCat(m.categoryId)?.name||"Sin categoría")}<span class="movement-account">${account?`${escapeHtml(account)} `:""}${origin}</span></small>`;
    html+=`<button type="button" class="mitem" data-id="${m.id}"><span class="mico ${t.k}">${catIconSvg(getCat(m.categoryId))}</span><span class="mtext"><b>${escapeHtml(m.description)}</b>${details}</span><span class="mamt"><span class="amt ${t.cls}">${t.sign}${euro.format(m.amount)}</span>${u?`<small class="munits"${u.estimated?' title="Aproximadas: importe ÷ última cotización de prices.json"':""}>${u.text}</small>`:""}</span></button>`;
  });
  if(html)html+="</div>";
