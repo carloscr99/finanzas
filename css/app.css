@@ -235,6 +235,7 @@ tr.clickable{cursor:pointer}tr.clickable:hover td{background:var(--soft)}
 .movement-origin{color:var(--movement-origin-manual);font-size:12px;font-weight:650}
 .movement-origin-apple-pay{color:var(--movement-origin-apple-pay)}
 .movement-origin-recurring{color:var(--movement-origin-recurring)}
+.movement-origin-split{color:var(--muted)}
 #movementTable .movement-origin{display:block;margin-top:2px;white-space:nowrap}
 .mitem b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mitem small{display:block;color:var(--muted);font-size:13px;line-height:1.3;overflow-wrap:anywhere}
 .mitem .amt{font-weight:700;font-size:15px;white-space:nowrap}.mitem .amt.inv{color:var(--investment)}
@@ -329,6 +330,46 @@ input:focus,select:focus{outline:2px solid var(--ring);outline-offset:1px;border
 button.primary:focus-visible,button.secondary:focus-visible,button.danger:focus-visible,.file-label:focus-within{outline:2px solid rgba(37,99,235,.28);outline-offset:2px}
 .mobile-nav{display:none}
 .section-gap{margin-top:16px}
+/* Gastos compartidos */
+#page-split h2{margin:0 0 6px;font-size:17px}
+.split-back{margin-bottom:12px;gap:4px}
+.split-head .footer-tools{flex:none}
+#splitCards .metric-value{font-size:24px}
+#page-split .mitem.static{gap:10px}
+#page-split .mitem.static:last-child,#splitGroupList .mitem:last-child,#splitExpenses .mitem:last-child{border-bottom:0}
+#page-split .mitem.static .secondary.small{flex:none}
+.split-choices-head{display:flex;align-items:center;gap:8px}.split-choices-head .field-label{margin:0 auto 0 0}
+.split-people-editor{display:grid;gap:8px;margin-bottom:10px;max-width:420px}
+.split-people-editor .split-person-row{display:flex;gap:8px;align-items:center}.split-people-editor input{flex:1;min-width:0}
+.split-person{border-bottom:1px solid var(--border)}.split-person:last-child{border-bottom:0}
+.split-person summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 4px;cursor:pointer;list-style:none}
+.split-person summary::-webkit-details-marker{display:none}
+.split-person summary b{font-size:15px;font-weight:600}.split-person summary small{display:block;color:var(--muted);font-size:13px}
+.split-person summary .amt{margin-left:auto;font-weight:700;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.split-person ul{margin:0 0 12px;padding:0 4px 0 52px;list-style:none;font-size:13px;color:var(--muted)}
+.split-person li{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.split-person li span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.split-inline-form{margin-top:8px;border-top:1px solid var(--border);padding-top:12px}
+.split-inline-form>summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--ring)}
+#page-split .split-help-btn{flex:none;border-radius:50%;font-size:17px;font-weight:700}
+.page-head.split-home-head{display:flex;align-items:flex-start;gap:12px}
+#splitHelp{
+ width:min(560px,calc(100% - 24px));max-height:calc(100dvh - 32px);padding:22px;
+ border:1px solid var(--border);border-radius:22px;background:var(--panel);color:var(--text);
+ box-shadow:var(--shadow);overflow:auto;overscroll-behavior:contain;font-size:14px;line-height:1.5;
+}
+#splitHelp::backdrop{background:rgba(15,23,42,.55)}
+#page-split #splitHelp h2{margin:0 0 10px;font-size:19px}
+#splitHelp h3{margin:16px 0 4px;font-size:15px}
+#splitHelp p{margin:0 0 8px}
+#splitHelp ul{margin:0 0 8px;padding-left:20px}#splitHelp li{margin-bottom:4px}
+#splitHelp form{position:sticky;bottom:-22px;margin:14px -22px -22px;padding:12px 22px 18px;background:var(--panel);border-top:1px solid var(--border);display:flex;justify-content:flex-end}
+#splitHelp form button{min-height:44px}
+@media(max-width:1200px), (max-width:1366px) and (any-hover:none){
+ .split-head{flex-direction:column}.split-head .footer-tools{width:100%}.split-head .footer-tools button{flex:1}.split-head .footer-tools .split-help-btn{flex:none}
+ #splitCards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #page-split .form-grid{grid-template-columns:1fr 1fr}#page-split .form-grid>div:first-child{grid-column:1/-1}
+ .split-person ul{padding-left:4px}
+}
 hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 [hidden]{display:none!important}
 .user-box{margin-top:auto;padding:12px 4px 0;border-top:1px solid var(--border);font-size:12px;color:var(--muted);overflow-wrap:anywhere}

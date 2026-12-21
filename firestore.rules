@@ -49,6 +49,11 @@ service cloud.firestore {
         allow read, write: if allowed() && request.auth.uid == uid;
       }
 
+      // Gastos compartidos: un documento por grupo (personas, gastos y pagos). Solo los lee y escribe su dueño.
+      match /splits/{groupId} {
+        allow read, write: if allowed() && request.auth.uid == uid;
+      }
+
       match /applePay/connection {
         allow get, delete: if owns(uid);
         allow create, update: if owns(uid)

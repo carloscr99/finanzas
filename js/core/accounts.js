@@ -36,6 +36,9 @@ export const NO_ACCOUNT="none";
 export function movementAccounts(){return appState().assets.filter(a=>!assetMarketConfig(a)&&!isDebt(a))}
 export function legacyCurrentAccount(){return appState().assets.filter(isCurrentAccount).sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||"")))[0]||null}
 export function movementAccountId(m,legacyId){if(m.accountId===NO_ACCOUNT)return "";return m.accountId||(legacyId!==undefined?legacyId:(legacyCurrentAccount()?.id||""))}
+// Importe que cuenta en las estadísticas (Dashboard, presupuesto, gráficos). En un gasto compartido es solo la parte propia
+// (ownAmount); el saldo de la cuenta y el cuadre con el banco siguen usando el importe completo (amount).
+export function statAmount(m){const own=m?.ownAmount;return own!=null&&Number.isFinite(Number(own))?Number(own):Number(m?.amount)||0}
 export function movementNet(m){const v=Number(m.amount)||0;return m.type==="Ingreso"?v:-v}
 export function netOnDate(date,accountId){const legacy=legacyCurrentAccount()?.id||"";return appState().movements.filter(m=>m.date===date&&movementAccountId(m,legacy)===accountId).reduce((s,m)=>s+movementNet(m),0)}
 export function netSince(date,accountId){const legacy=legacyCurrentAccount()?.id||"";return appState().movements.filter(m=>m.date>=date&&movementAccountId(m,legacy)===accountId).reduce((s,m)=>s+movementNet(m),0)}

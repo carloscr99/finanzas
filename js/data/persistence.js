@@ -9,6 +9,7 @@ import { deferSyncDuringDeviceSettings, retryApplePay, stopApplePay, subscribeAp
 import { ensureInitialPortfolioUpdateReference } from "./meta.js";
 import { portfolioTotals, refreshDerivedAssets } from "./portfolio.js";
 import { updateMarketPrices } from "./prices.js";
+import { stopSplits, subscribeSplits } from "./splits.js";
 import { collection, doc, getAuth, getDocFromCache, getDocFromServer, getDocsFromCache, getDocsFromServer, initializeApp, initializeFirestore, onSnapshot, persistentLocalCache, persistentMultipleTabManager, runTransaction } from "../firebase.js";
 import { checkPendingRecurring, generateRecurring } from "../pages/recurring.js";
 import { uiAlert, uiConfirm } from "../ui/dialogs.js";
@@ -453,6 +454,7 @@ export async function startApp(user){
    // La edición descartada de la vista queda disponible entre las copias exportables.
  }
  subscribeRemoteState();
+ subscribeSplits();
  setAuthStatus("");
  showAuthScreen(false);
  updateYearOptions();renderAll();
@@ -471,7 +473,7 @@ export async function startApp(user){
 }
 export function stopApp(){
  appReady=false;
- stopApplePay();
+ stopApplePay();stopSplits();
  syncInfo.checkedAt=null;syncInfo.awaiting=true;syncInfo.checking=false;syncInfo.readError="";syncRefreshPromise=null;refreshAfterSave=false;startupUpdatesPending=false;startupUpdatesRunning=false;startupUpdatesToken=null;
  document.querySelectorAll(".sync-control").forEach(control=>{control.open=false});
  if(remoteSaveTimer)flushRemoteSave();

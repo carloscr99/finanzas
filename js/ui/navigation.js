@@ -32,7 +32,7 @@ export function showPage(name,scrollBehavior="smooth"){
 // extra {finanzasBack:1}; al pulsar "atrás" el navegador la consume y la app decide a dónde vuelve. En Inicio y sin nada
 // abierto no hay entrada extra, así que "atrás" sale de la app como siempre.
 export let currentPage="dashboard",ignoreNextPop=false;
-const SUBPAGES=["categories","recurring","settings","budget","goals","reconcile"];
+const SUBPAGES=["categories","recurring","settings","budget","goals","reconcile","split"];
 export function sheetIsOpen(){return el("quickSheet").classList.contains("open")}
 function needsBackTrap(){return !document.querySelector(".app").hidden&&(currentPage!=="dashboard"||sheetIsOpen())}
 export function syncBackTrap(){
@@ -46,6 +46,7 @@ export function initNavigation(){
  window.addEventListener("popstate",()=>{
   if(ignoreNextPop){ignoreNextPop=false;return}
   if(el("movementDiscardDialog").open){el("movementDiscardDialog").close("cancel");syncBackTrap()}
+  else if(el("splitHelp")?.open){el("splitHelp").close();syncBackTrap()}
   else if(window.Swal?.isVisible()){Swal.close();syncBackTrap()}
   else if(document.querySelector(".chart-pop")){document.querySelectorAll(".chart-pop").forEach(p=>p.remove());syncBackTrap()}
   else if(sheetIsOpen())requestCloseQuickSheet();

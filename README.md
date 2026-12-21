@@ -10,7 +10,7 @@ Ficheros:
 | `css/app.css` | Estilos (tokens de color claro/oscuro, móvil y escritorio) |
 | `icons.svg` | Sprite de iconos; lo carga `js/icons.js` al abrir la app |
 | `js/app.js` | Arranque: llama una vez al `init…()` de cada apartado, en orden fijo |
-| `js/pages/` | Un módulo por página: Inicio (`dashboard`), Movimientos, Categorías, Recurrentes, Patrimonio (`assets`), Presupuesto, Objetivos, Conciliar (`reconcile`) y Ajustes |
+| `js/pages/` | Un módulo por página: Inicio (`dashboard`), Movimientos, Categorías, Recurrentes, Patrimonio (`assets`), Presupuesto, Objetivos, Conciliar (`reconcile`), Gastos compartidos (`split`) y Ajustes |
 | `js/ui/` | Piezas de interfaz compartidas: navegación y botón «atrás», hoja de alta rápida, periodo, gráficos, rankings, iconos, diálogos, avisos push y repintado (`render.js`) |
 | `js/data/` | Guardado y sincronización con Firestore (`persistence.js`), cuentas e inversiones (`portfolio.js`), cotizaciones (`prices.js`) y marcas de actualización (`meta.js`) |
 | `js/auth.js` / `js/app-state.js` | Inicio de sesión con Google / el estado en memoria (`state`) y `setState()` para sustituirlo |
@@ -267,6 +267,22 @@ Los depósitos y seguros de ahorro (no las cuentas corrientes ni los fondos) adm
 ## Objetivos de ahorro (Más → Objetivos)
 
 Cada objetivo es una hucha formada por activos (por ejemplo, el piso con Trade Republic, el fondo de renta fija y el SIALP; la jubilación con los indexados). La app muestra lo que llevas (suma del valor de esos activos), la barra de progreso, lo que aportas al mes (los recurrentes de Inversión que van a esos activos, hasta su último pago) y una previsión mes a mes con interés compuesto: cuándo llegas al importe, cuánto tendrías en la fecha objetivo y cuánto más habría que apartar al mes para llegar a tiempo. Sin importe ni fecha, enseña la proyección a 10, 20 y 30 años. La rentabilidad es la que pongas (para fondos, una supuesta, p. ej. 5 %) o, si la dejas vacía, la media del interés neto de sus cuentas ponderada por saldo (los fondos cuentan como 0 %).
+
+## Gastos compartidos (Más → Gastos compartidos)
+
+Para regalos, viajes o cenas a medias, sin que los demás tengan que registrarse: las personas son solo nombres.
+
+- **Grupo**: nombre (p. ej. «Navidad 2026») y personas; la primera eres tú.
+- **Gastos**: concepto, importe, quién lo pagó y quién entra (a partes iguales; el céntimo que sobre se reparte solo). Si el regalo es para alguien del grupo, se desmarca.
+- **Para quedar en paz**: la lista mínima de pagos pendientes, con «Marcar pagado». «Por persona» enseña en qué gastos entra cada uno y cuánto le toca.
+- **Compartir resumen**: texto con gastos, partes y pagos pendientes para enviarlo por WhatsApp (menú de compartir del móvil; en escritorio se copia al portapapeles).
+- **Reflejar en mis movimientos** (opción del grupo, activada por defecto):
+  - lo que pagas tú sale entero de la cuenta, pero en Dashboard y Presupuesto solo cuenta tu parte (campo `ownAmount` del movimiento);
+  - tu parte de lo que pagan otros se apunta «fuera del patrimonio»;
+  - los pagos para liquidar mueven el saldo de la cuenta y no cuentan como ingreso ni gasto.
+  Si el gasto o el pago ya estaba apuntado (a mano o por Apple Pay), la app ofrece usar ese movimiento en vez de crear otro. Estos movimientos se cambian desde el grupo, no desde Movimientos.
+
+Los grupos se guardan en `users/{uid}/splits/{grupo}`, aparte del documento principal. **Hay que publicar `firestore.rules`** (incluye la regla de `splits`) en Firebase Console → Firestore → Reglas; hasta entonces la página avisa y no deja crear grupos. La copia de seguridad de Ajustes los incluye (`splitGroups`).
 
 ## Cuadrar con el banco (Más → Cuadrar con el banco)
 

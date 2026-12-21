@@ -1,5 +1,6 @@
 // Periodo seleccionado (mes, año o todo) y sus selectores.
 import { state } from "../app-state.js";
+import { statAmount } from "../core/accounts.js";
 import { months } from "../core/format.js";
 import { el } from "./dom.js";
 import { renderAll } from "./render.js";
@@ -37,7 +38,7 @@ export function periodMovements(){
 }
 export function calcSummary(movs){
  const s={Ingreso:0,Gasto:0,"Inversión":0};
- movs.forEach(m=>s[m.type]=(s[m.type]||0)+(Number(m.amount)||0));
+ movs.forEach(m=>s[m.type]=(s[m.type]||0)+statAmount(m));
  return{income:s.Ingreso||0,expense:s.Gasto||0,investment:s["Inversión"]||0,balance:(s.Ingreso||0)-(s.Gasto||0)-(s["Inversión"]||0)}
 }
 export function monthMovements(y,m){return state.movements.filter(x=>Number(x.date.slice(0,4))===y&&Number(x.date.slice(5,7))===m)}

@@ -47,7 +47,7 @@ function app(initial=empty(),shared){
  async function start(restore=true,missing=false,cache=false){
   context.initial=missing?{snap:{exists:()=>false},years:null,serverChecked:false}: {snap:{exists:()=>true,data:()=>clone(server.get('account'))},years:{forEach:fn=>[...server].filter(([key])=>key!=='account').forEach(([id,data])=>fn({id,data:()=>clone(data)}))},serverChecked:!cache};
   context.restore=restore;context.startupCalls=[];context.startupPriceTask??=null;
-  run(`loadInitialState=async()=>initial;uiConfirm=async()=>restore;setAuthStatus=()=>{};showAuthScreen=()=>{};ensureInitialPortfolioUpdateReference=()=>startupCalls.push("reference");generateRecurring=()=>startupCalls.push("recurring");updateMarketPrices=()=>{startupCalls.push("prices");return startupPriceTask};showPage=()=>{};refreshPushUI=()=>{};onSnapshot=()=>()=>{};`);
+  run(`subscribeSplits=()=>{};stopSplits=()=>{};loadInitialState=async()=>initial;uiConfirm=async()=>restore;setAuthStatus=()=>{};showAuthScreen=()=>{};ensureInitialPortfolioUpdateReference=()=>startupCalls.push("reference");generateRecurring=()=>startupCalls.push("recurring");updateMarketPrices=()=>{startupCalls.push("prices");return startupPriceTask};showPage=()=>{};refreshPushUI=()=>{};onSnapshot=()=>()=>{};`);
   run(section('async function startApp(user)','function stopApp()'));
   await run('startApp({uid:"u",email:"test@example.invalid"})');await settle();
  }

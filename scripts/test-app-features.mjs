@@ -15,13 +15,14 @@ import * as recurring from "../js/core/recurring.js";
 import * as goals from "../js/core/goals.js";
 import * as reconcile from "../js/core/reconcile.js";
 import * as state from "../js/core/state.js";
+import * as split from "../js/core/split.js";
 
 // La lógica vive en módulos ES (js/core/) que se importan tal cual; el estado de prueba se enlaza con bindState
 // y la fecha de «hoy» se fija con setTodayForTests.
 let current;
 bindState(() => current);
 const app = {
-  ...dates, ...accounts, ...interest, ...categorize, ...recurring, ...goals, ...reconcile, ...state,
+  ...dates, ...accounts, ...interest, ...categorize, ...recurring, ...goals, ...reconcile, ...state, ...split,
   setState(s) { current = s; },
   setToday(t) { setTodayForTests(t); },
   rc,
@@ -442,6 +443,71 @@ test("el umbral de cuadre por defecto es 50 € y se puede cambiar", () => {
   assert.equal(app.reconcileThreshold(), 10);
   s.meta.reconcileThreshold = -1;
   assert.equal(app.reconcileThreshold(), 50);
+});
+
+// ---------- Gastos compartidos ----------
+function navidad() {
+  return {
+    id: "g1", name: "Navidad", people: [{ id: "yo", name: "Carlos", me: true }, { id: "ana", name: "Ana" }, { id: "luis", name: "Luis" }, { id: "marta", name: "Marta" }],
+    expenses: [
+      { id: "e1", date: "2026-12-20", description: "Regalo abuela", amountCents: 12000, paidBy: "yo", shares: { yo: 1, ana: 1, luis: 1, marta: 1 } },
+      { id: "e2", date: "2026-12-21", description: "Regalo Marta", amountCents: 10000, paidBy: "ana", shares: { yo: 1, ana: 1, luis: 1 } }
+    ],
+    payments: [], link: { enabled: true, accountId: "cc", categoryId: "c-coche" }
+  };
+}
+test("un gasto compartido se reparte al céntimo y el resto va a los primeros", () => {
+  const g = navidad();
+  assert.deepEqual(app.expenseShares(g.expenses[0], ["yo", "ana", "luis", "marta"]), { yo: 3000, ana: 3000, luis: 3000, marta: 3000 });
+  assert.deepEqual(app.expenseShares(g.expenses[1], ["yo", "ana", "luis", "marta"]), { yo: 3334, ana: 3333, luis: 3333 });
+  assert.deepEqual(app.expenseShares({ amountCents: 1000, shares: { a: 2, b: 1 } }), { a: 667, b: 333 });
+  assert.deepEqual(app.expenseShares({ amountCents: 1000, shares: {} }), {});
+  assert.equal(app.groupTotalCents(g), 22000);
+});
+test("los saldos suman cero y la liquidación los deja a cero con los pagos mínimos", () => {
+  const g = navidad(), bal = app.groupBalances(g);
+  assert.deepEqual(bal, { yo: 5666, ana: 3667, luis: -6333, marta: -3000 });
+  assert.equal(Object.values(bal).reduce((a, b) => a + b, 0), 0);
+  const pays = app.groupSettlement(g);
+  assert.deepEqual(pays, [{ from: "luis", to: "yo", amountCents: 5666 }, { from: "marta", to: "ana", amountCents: 3000 }, { from: "luis", to: "ana", amountCents: 667 }]);
+  g.payments = pays.map((p, i) => ({ id: "p" + i, date: "2027-01-07", ...p }));
+  assert.deepEqual(app.groupSettlement(g), []);
+  assert.ok(Object.values(app.groupBalances(g)).every(c => c === 0));
+});
+test("el desglose por persona dice en qué regalos entra y cuánto le toca", () => {
+  const g = navidad(), marta = app.personBreakdown(g, "marta"), yo = app.personBreakdown(g, "yo");
+  assert.deepEqual(marta.items.map(i => i.description), ["Regalo abuela"]);
+  assert.equal(marta.shareCents, 3000);
+  assert.equal(yo.paidCents, 12000);
+  assert.equal(yo.shareCents, 6334);
+  assert.equal(yo.balanceCents, 5666);
+});
+test("mis movimientos de un grupo: gasto entero con mi parte, parte de lo que pagan otros y liquidaciones neutras", () => {
+  const g = navidad();
+  g.payments = [{ id: "p1", date: "2027-01-07", from: "luis", to: "yo", amountCents: 5666 }, { id: "p2", date: "2027-01-07", from: "marta", to: "ana", amountCents: 3000 }];
+  const specs = app.groupMovementSpecs(g);
+  assert.deepEqual(specs.map(s => [s.ref, s.kind, s.type, s.amount, s.ownAmount, s.accountId]), [
+    ["e1", "expense", "Gasto", 120, 30, "cc"],
+    ["e2", "share", "Gasto", 33.34, 33.34, app.NO_ACCOUNT],
+    ["p1", "payment", "Ingreso", 56.66, 0, "cc"]
+  ]);
+  // Lo que cuenta como gasto es exactamente lo que me toca, y la cuenta se mueve por lo pagado menos lo cobrado.
+  near(specs.reduce((a, s) => a + (s.type === "Gasto" ? app.statAmount(s) : -app.statAmount(s)), 0), 63.34, 0.001, "gasto propio");
+  near(specs.filter(s => s.accountId === "cc").reduce((a, s) => a + app.movementNet(s), 0), -63.34, 0.001, "efecto en la cuenta");
+  g.link.enabled = false;
+  assert.deepEqual(app.groupMovementSpecs(g), []);
+});
+test("statAmount usa la parte propia solo cuando existe", () => {
+  assert.equal(app.statAmount({ amount: 120 }), 120);
+  assert.equal(app.statAmount({ amount: 120, ownAmount: 30 }), 30);
+  assert.equal(app.statAmount({ amount: 56.66, ownAmount: 0 }), 0);
+});
+test("el resumen para compartir lista gastos, partes y pagos pendientes", () => {
+  const text = app.groupSummaryText(navidad()).replace(/\u00a0/g, " ");
+  assert.match(text, /^\*Navidad\* · gastos compartidos\nTotal: 220,00 € en 2 gastos/);
+  assert.match(text, /• Regalo abuela: 120,00 €, pagó Carlos\. Entran: Carlos, Ana, Luis, Marta \(30,00 € cada uno\)/);
+  assert.match(text, /• Marta: le toca 30,00 €, ha pagado 0,00 €/);
+  assert.match(text, /• Luis paga a Carlos: 56,66 €/);
 });
 
 console.log(`\n${checks} comprobaciones correctas.`);

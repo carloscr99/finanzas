@@ -13,6 +13,7 @@ import { catIconSvg } from "../ui/icon-picker.js";
 import { showPage } from "../ui/navigation.js";
 import { updateYearOptions } from "../ui/period.js";
 import { openQuickSheet } from "../ui/quick-sheet.js";
+import { goToSplitGroup } from "./split.js";
 import { renderAll } from "../ui/render.js";
 
 const movementFilterIds=["searchText","searchType","searchAccount","searchFrom","searchTo"];
@@ -82,12 +83,22 @@ export function persistMovement(d,id){
  saveState({notify:true});updateYearOptions();renderAll();if(usesUnits)updateMarketPrices(false);
  return null;
 }
+// Un movimiento de un gasto compartido se cambia desde su grupo, que es quien lo calcula.
+function openSplitOwner(movement){
+ if(!movement?.split||!goToSplitGroup(movement.split.groupId))return false;
+ toast("Este movimiento sale de un gasto compartido: cámbialo desde su grupo");return true;
+}
+// Nota junto al importe de un movimiento compartido: qué parte cuenta en las estadísticas.
+export function ownAmountNote(m){
+ if(m.ownAmount==null||Number(m.ownAmount)===Number(m.amount))return "";
+ return Number(m.ownAmount)>0?`tu parte ${euro.format(m.ownAmount)}`:m.split?.kind==="payment"?"liquidación, no cuenta":"no cuenta como gasto";
+}
 function editMovement(id){
  const movement=state.movements.find(m=>m.id===id);
- if(movement)openQuickSheet(movement);
+ if(movement&&!openSplitOwner(movement))openQuickSheet(movement);
 }
 export function deleteMovementById(id){const m=state.movements.find(x=>x.id===id);if(m)applyMovementEffects(m,-1);state.movements=state.movements.filter(x=>x.id!==id);markDataUpdate(m?.type==="Inversión"||accountAffectsPortfolio(m?.accountId)?"movement+portfolio":"movement");saveState();renderAll()}
-async function deleteMovement(id){if(!(await uiConfirm("Esta acción no se puede deshacer.",{title:"¿Eliminar este movimiento?",danger:true,confirmText:"Eliminar"})))return;deleteMovementById(id);toast("Movimiento eliminado")}
+async function deleteMovement(id){if(openSplitOwner(state.movements.find(m=>m.id===id)))return;if(!(await uiConfirm("Esta acción no se puede deshacer.",{title:"¿Eliminar este movimiento?",danger:true,confirmText:"Eliminar"})))return;deleteMovementById(id);toast("Movimiento eliminado")}
 // Orden: fecha descendente y, dentro del mismo día, hora de creación descendente.
 // Los movimientos antiguos sin createdAt cuentan como anteriores y se desempatan por su posición (orden de alta).
 function movementComparator(){
@@ -129,6 +140,7 @@ function movementAccountLabel(m){return accountLabel(m)}
 function movementOrigin(m){
  if(String(m.id).startsWith("applepay-"))return '<span class="movement-origin movement-origin-apple-pay">Apple Pay</span>';
  if(m.recurringId)return '<span class="movement-origin movement-origin-recurring">Recurrente</span>';
+ if(m.split&&!m.split.adopted)return '<span class="movement-origin movement-origin-split">Compartido</span>';
  return '<span class="movement-origin">Manual</span>';
 }
 function movementTotalLabel(movements){
@@ -153,7 +165,7 @@ export function renderMovements(){
  el("visibleCountLabel").textContent=countLabel;
  el("visibleTotal").textContent=total;
  el("visibleTotal").hidden=!total;
- el("movementTable").innerHTML=movs.length?movs.map(m=>{const u=movementUnitsInfo(m);return `<tr><td>${formatDate(m.date)}</td><td><span class="pill ${m.type}">${m.type}</span></td><td><span class="cat-cell">${catIconSvg(getCat(m.categoryId))}${escapeHtml(getCat(m.categoryId)?.name||"Sin categoría")}</span></td><td>${escapeHtml(m.description)}${movementOrigin(m)}</td><td class="muted mv-account">${escapeHtml(movementAccountLabel(m)||"—")}</td><td class="amount">${euro.format(m.amount)}${u?` <span class="badge"${u.estimated?` title="Aproximadas: importe ÷ última cotización de prices.json"`:""}>${u.text}</span>`:""}</td><td class="actions">${iconBtn("secondary",`data-edit="${m.id}"`,"i-pencil","Editar")}${iconBtn("danger",`data-del="${m.id}"`,"i-trash","Borrar")}</td></tr>`}).join(""):`<tr><td colspan="7" class="empty">No hay movimientos.</td></tr>`;
+ el("movementTable").innerHTML=movs.length?movs.map(m=>{const u=movementUnitsInfo(m);return `<tr><td>${formatDate(m.date)}</td><td><span class="pill ${m.type}">${m.type}</span></td><td><span class="cat-cell">${catIconSvg(getCat(m.categoryId))}${escapeHtml(getCat(m.categoryId)?.name||"Sin categoría")}</span></td><td>${escapeHtml(m.description)}${movementOrigin(m)}</td><td class="muted mv-account">${escapeHtml(movementAccountLabel(m)||"—")}</td><td class="amount">${euro.format(m.amount)}${u?` <span class="badge"${u.estimated?` title="Aproximadas: importe ÷ última cotización de prices.json"`:""}>${u.text}</span>`:""}${ownAmountNote(m)?` <span class="badge">${ownAmountNote(m)}</span>`:""}</td><td class="actions">${iconBtn("secondary",`data-edit="${m.id}"`,"i-pencil","Editar")}${iconBtn("danger",`data-del="${m.id}"`,"i-trash","Borrar")}</td></tr>`}).join(""):`<tr><td colspan="7" class="empty">No hay movimientos.</td></tr>`;
  el("movementTable").querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editMovement(b.dataset.edit));
  el("movementTable").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>deleteMovement(b.dataset.del));
  // Lista táctil para móvil (agrupada por día; tocar abre la hoja de edición). El círculo lleva el icono de la categoría con el color del tipo; signo + texto: el tipo nunca se indica solo por color.
@@ -169,7 +181,7 @@ export function renderMovements(){
    const t=TYPE_UI[m.type]||TYPE_UI.Gasto,u=movementUnitsInfo(m),account=movementAccountLabel(m);
    const origin=`<span class="movement-origin-group">${account?'<span aria-hidden="true">· </span>':""}${movementOrigin(m)}</span>`;
    const details=`<small class="movement-meta"><span class="movement-type">${escapeHtml(m.type)}</span> · ${escapeHtml(getCat(m.categoryId)?.name||"Sin categoría")}<span class="movement-account">${account?`${escapeHtml(account)} `:""}${origin}</span></small>`;
-   html+=`<button type="button" class="mitem" data-id="${m.id}"><span class="mico ${t.k}">${catIconSvg(getCat(m.categoryId))}</span><span class="mtext"><b>${escapeHtml(m.description)}</b>${details}</span><span class="mamt"><span class="amt ${t.cls}">${t.sign}${euro.format(m.amount)}</span>${u?`<small class="munits"${u.estimated?' title="Aproximadas: importe ÷ última cotización de prices.json"':""}>${u.text}</small>`:""}</span></button>`;
+   html+=`<button type="button" class="mitem" data-id="${m.id}"><span class="mico ${t.k}">${catIconSvg(getCat(m.categoryId))}</span><span class="mtext"><b>${escapeHtml(m.description)}</b>${details}</span><span class="mamt"><span class="amt ${t.cls}">${t.sign}${euro.format(m.amount)}</span>${u?`<small class="munits"${u.estimated?' title="Aproximadas: importe ÷ última cotización de prices.json"':""}>${u.text}</small>`:""}${ownAmountNote(m)?`<small class="munits">${ownAmountNote(m)}</small>`:""}</span></button>`;
  });
  if(html)html+="</div>";
  if(!html)html=`<div class="empty-state"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><p>${state.movements.length?"Ningún movimiento coincide con los filtros.":"Todavía no hay movimientos."}</p><button type="button" class="primary" data-empty-add>Añadir movimiento</button></div>`;

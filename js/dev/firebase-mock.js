@@ -5,6 +5,7 @@
 //                           que está ignorado por git y no se publica)
 //   &legacy=1             → lo sirve todo en el documento principal (formato antiguo) para probar la migración
 //   &denied=1             → simula además las reglas antiguas (no se pueden leer los documentos de año)
+//   &nosplits=1           → simula que falta publicar la regla de los gastos compartidos (users/{uid}/splits)
 //   &signedout=1          → arranca sin sesión (pantalla de acceso)
 // Los datos viven en memoria: los guardados funcionan (y se ven en la consola) pero se pierden al recargar.
 const params = new URLSearchParams(location.search);
@@ -70,6 +71,7 @@ function querySnap(ref) {
   return { docs, size: docs.length, empty: !docs.length, forEach: fn => docs.forEach(fn), metadata: META };
 }
 function denied(path) {
+  if (params.has("nosplits") && /\/splits(\/|$)/.test(path)) throw Object.assign(new Error("Simulador: permiso denegado"), { code: "permission-denied" });
   if (DENIED && /\/years(\/|$)/.test(path)) throw Object.assign(new Error("Simulador: permiso denegado"), { code: "permission-denied" });
 }
 

@@ -50,6 +50,7 @@
       <button data-page="recurring"><svg class="ico" aria-hidden="true"><use href="#i-repeat"/></svg>Recurrentes</button>
       <button data-page="budget"><svg class="ico" aria-hidden="true"><use href="#i-gauge"/></svg>Presupuesto</button>
       <button data-page="goals"><svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg>Objetivos</button>
+      <button data-page="split"><svg class="ico" aria-hidden="true"><use href="#c-users"/></svg>Gastos compartidos</button>
       <button data-page="reconcile"><svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg>Cuadre bancario</button>
       <button data-page="settings"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg>Ajustes</button>
     </nav>
@@ -409,6 +410,102 @@
         <div class="footer-tools section-gap"><button class="primary" id="saveGoal">Crear objetivo</button><button class="secondary" id="cancelGoal" hidden>Cancelar</button></div>
       </details>
     </section>
+    <section id="page-split" class="page">
+      <button type="button" class="more-back" data-page="more"><svg class="ico sm" aria-hidden="true"><use href="#i-caret-left"/></svg>Más</button>
+      <div id="splitHome">
+        <div class="page-head split-home-head"><div><h1>Gastos compartidos</h1><p>Regalos y compras a medias: quién entra en qué y quién debe a quién. Los demás no necesitan cuenta.</p></div><button type="button" class="secondary icon-btn split-help-btn" data-split-help aria-label="Cómo funciona" title="Cómo funciona">?</button></div>
+        <div id="splitNotice" class="inline-note" role="status" hidden></div>
+        <div id="splitGroupList"></div>
+      </div>
+      <div id="splitDetail" hidden>
+        <button type="button" class="secondary small split-back" id="splitBack"><svg class="ico sm" aria-hidden="true"><use href="#i-caret-left"/></svg>Todos los grupos</button>
+        <div class="page-head split-head"><div><h1 id="splitTitle"></h1><p id="splitSubtitle"></p></div>
+          <div class="footer-tools"><button type="button" class="primary" id="splitShare">Compartir resumen</button><button type="button" class="secondary" id="splitEdit">Editar grupo</button><button type="button" class="secondary icon-btn split-help-btn" data-split-help aria-label="Cómo funciona" title="Cómo funciona">?</button></div></div>
+        <div class="summary-grid" id="splitCards"></div>
+        <div class="panel"><h2>Para quedar en paz</h2><div id="splitSettle"></div></div>
+        <details class="panel section-gap" id="splitExpenseDetails">
+          <summary id="splitExpenseTitle">Añadir gasto</summary>
+          <div class="form-grid section-gap">
+            <div><label for="sxDesc">Concepto</label><input id="sxDesc" placeholder="Ej. Regalo de la abuela" autocomplete="off"></div>
+            <div><label for="sxAmount">Importe (€)</label><input id="sxAmount" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+            <div><label for="sxDate">Fecha</label><input id="sxDate" type="date"></div>
+            <div><label for="sxPaidBy">Lo pagó</label><select id="sxPaidBy"></select></div>
+          </div>
+          <div class="split-choices-head section-gap"><span class="field-label">Quién entra</span><button type="button" class="secondary small" id="sxAll">Todos</button><button type="button" class="secondary small" id="sxNone">Ninguno</button></div>
+          <div id="sxPeople" class="goal-asset-choices"></div>
+          <div class="inline-note section-gap" id="sxHint"></div>
+          <div class="footer-tools section-gap"><button type="button" class="primary" id="saveSplitExpense">Añadir gasto</button><button type="button" class="secondary" id="cancelSplitExpense">Cancelar</button><button type="button" class="danger" id="deleteSplitExpense" hidden>Borrar gasto</button></div>
+        </details>
+        <div class="panel section-gap"><h2>Gastos</h2><div id="splitExpenses"></div></div>
+        <div class="panel section-gap"><h2>Por persona</h2><div id="splitPeople"></div></div>
+        <div class="panel section-gap"><h2>Pagos hechos</h2><div id="splitPayments"></div>
+          <details class="split-inline-form" id="splitPaymentDetails">
+            <summary>Apuntar otro pago</summary>
+            <div class="form-grid section-gap">
+              <div><label for="spFrom">Paga</label><select id="spFrom"></select></div>
+              <div><label for="spTo">Recibe</label><select id="spTo"></select></div>
+              <div><label for="spAmount">Importe (€)</label><input id="spAmount" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+              <div><label for="spDate">Fecha</label><input id="spDate" type="date"></div>
+            </div>
+            <div class="footer-tools section-gap"><button type="button" class="primary" id="saveSplitPayment">Apuntar pago</button></div>
+          </details>
+        </div>
+      </div>
+      <details class="panel section-gap" id="splitGroupDetails">
+        <summary id="splitGroupFormTitle">Nuevo grupo</summary>
+        <div class="form-grid section-gap">
+          <div><label for="sgName">Nombre del grupo</label><input id="sgName" placeholder="Ej. Navidad 2026" autocomplete="off"></div>
+        </div>
+        <span class="field-label section-gap">Personas <small class="muted">(la primera eres tú)</small></span>
+        <div id="sgPeople" class="split-people-editor"></div>
+        <button type="button" class="secondary small" id="sgAddPerson">Añadir persona</button>
+        <label class="pref-row"><input type="checkbox" id="sgLink" checked><span>Reflejar en mis movimientos<small>Lo que pagues sale de tu cuenta, pero en el Dashboard y el Presupuesto solo cuenta tu parte. Los pagos para liquidar no cuentan como ingreso ni gasto.</small></span></label>
+        <div class="form-grid section-gap" id="sgLinkFields">
+          <div id="sgAccountWrap"><label for="sgAccount">Cuenta con la que pagas y cobras</label><select id="sgAccount"></select></div>
+          <div><label for="sgCategory">Categoría de los gastos</label><select id="sgCategory"></select></div>
+        </div>
+        <div class="footer-tools section-gap"><button type="button" class="primary" id="saveSplitGroup">Crear grupo</button><button type="button" class="secondary" id="cancelSplitGroup" hidden>Cancelar</button><button type="button" class="danger" id="deleteSplitGroup" hidden>Borrar grupo</button></div>
+      </details>
+      <dialog id="splitHelp" aria-labelledby="splitHelpTitle">
+        <h2 id="splitHelpTitle">Cómo funcionan los gastos compartidos</h2>
+        <p>Sirve para apuntar compras que se pagan entre varios (regalos, cenas, viajes) y saber al final quién debe cuánto a quién. Solo apuntas tú: los demás no necesitan la app ni registrarse.</p>
+        <h3>1. Crea un grupo</h3>
+        <p>Uno por ocasión, por ejemplo «Navidad 2026». Abre «Nuevo grupo», ponle nombre y añade a las personas; la primera eres tú. Toca un grupo de la lista para entrar. Dentro, con «Editar grupo» puedes cambiarlo o borrarlo; a quien ya tenga gastos o pagos no se le puede quitar.</p>
+        <h3>2. Apunta cada gasto</h3>
+        <p>En «Añadir gasto» indica el concepto, el importe, la fecha, quién lo pagó y quién entra. Cada gasto puede tener participantes distintos.</p>
+        <p>Se reparte a partes iguales entre los marcados. Si no sale exacto, los céntimos que sobran les tocan a los primeros de la lista: 100 € entre 3 son 33,34 + 33,33 + 33,33. Toca un gasto de la lista para cambiarlo o borrarlo.</p>
+        <h3>3. Mira cómo va</h3>
+        <ul>
+          <li><b>Total:</b> la suma de todos los gastos del grupo.</li>
+          <li><b>Te toca:</b> tu parte de esos gastos.</li>
+          <li><b>Has pagado:</b> lo que has adelantado tú.</li>
+          <li><b>Tu saldo:</b> lo que te deben o lo que debes, descontando los pagos ya hechos.</li>
+          <li><b>Para quedar en paz:</b> los pagos justos para que nadie deba nada.</li>
+          <li><b>Por persona:</b> en qué gastos entra cada uno y con cuánto.</li>
+        </ul>
+        <h3>4. Liquida</h3>
+        <p>Cuando alguien haga su pago (Bizum, efectivo…), pulsa «Marcar pagado» en «Para quedar en paz». Si pagó otra cantidad o a otra persona, usa «Apuntar otro pago». Todo queda en «Pagos hechos», donde puedes borrar un pago apuntado por error.</p>
+        <h3>5. Compártelo</h3>
+        <p>«Compartir resumen» prepara un texto con los gastos, quién entra en cada uno y quién paga a quién, listo para WhatsApp. Si el dispositivo no tiene menú de compartir, lo copia para que lo pegues donde quieras.</p>
+        <h3>Qué pasa con tus movimientos</h3>
+        <p>Depende de la casilla «Reflejar en mis movimientos» del grupo. Activada, la app apunta sola los movimientos, con la cuenta y la categoría que elijas:</p>
+        <ul>
+          <li><b>Si lo pagas tú:</b> un gasto por el importe entero en tu cuenta, porque es lo que salió de ella. En tus estadísticas (Inicio y Presupuesto) solo cuenta tu parte.</li>
+          <li><b>Si lo paga otro:</b> un gasto por tu parte que no sale de ninguna cuenta: tu saldo no cambia hasta que le pagues.</li>
+          <li><b>Pagos para liquidar en los que estás tú:</b> suben o bajan el saldo de tu cuenta, pero no cuentan como ingreso ni como gasto.</li>
+        </ul>
+        <p>Si el gasto ya lo tenías en Movimientos (mismo importe y fecha cercana), te pregunta si es ese para no apuntarlo dos veces.</p>
+        <p>Estos movimientos se cambian desde el grupo: si los tocas en Movimientos, te trae aquí. Al borrar el grupo, o al desactivar la casilla, se borran los que creó la app; los que ya tenías se quedan como movimientos normales.</p>
+        <p>Desactivada, el grupo no toca tus movimientos: solo lleva las cuentas entre vosotros.</p>
+        <h3>A tener en cuenta</h3>
+        <ul>
+          <li>Los grupos se guardan en tu cuenta, se ven en todos tus dispositivos y entran en la copia de seguridad (Ajustes › Exportar datos).</li>
+          <li>Los demás no pueden ver el grupo: envíales el resumen.</li>
+          <li>Siempre se reparte a partes iguales. Si alguien pone más, divide la compra en dos gastos: uno entre todos y otro solo con quien pone la diferencia.</li>
+        </ul>
+        <form method="dialog"><button class="primary">Entendido</button></form>
+      </dialog>
+    </section>
     <section id="page-reconcile" class="page">
       <button type="button" class="more-back" data-page="more"><svg class="ico sm" aria-hidden="true"><use href="#i-caret-left"/></svg>Más</button>
       <div class="page-head"><div><h1>Cuadrar con el banco</h1><p>Sube el extracto y te digo qué movimientos importantes faltan.</p></div></div>
@@ -434,6 +531,7 @@
         <button class="more-item" data-page="recurring"><svg class="ico" aria-hidden="true"><use href="#i-repeat"/></svg><span>Movimientos recurrentes</span><svg class="ico sm caret" aria-hidden="true"><use href="#i-caret-right"/></svg></button>
         <button class="more-item" data-page="budget"><svg class="ico" aria-hidden="true"><use href="#i-gauge"/></svg><span>Presupuesto mensual</span><svg class="ico sm caret" aria-hidden="true"><use href="#i-caret-right"/></svg></button>
         <button class="more-item" data-page="goals"><svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg><span>Objetivos de ahorro</span><svg class="ico sm caret" aria-hidden="true"><use href="#i-caret-right"/></svg></button>
+        <button class="more-item" data-page="split"><svg class="ico" aria-hidden="true"><use href="#c-users"/></svg><span>Gastos compartidos</span><svg class="ico sm caret" aria-hidden="true"><use href="#i-caret-right"/></svg></button>
         <button class="more-item" data-page="reconcile"><svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg><span>Cuadrar con el banco</span><svg class="ico sm caret" aria-hidden="true"><use href="#i-caret-right"/></svg></button>
         <button class="more-item" data-page="settings"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg><span>Ajustes y copias de seguridad</span><svg class="ico sm caret" aria-hidden="true"><use href="#i-caret-right"/></svg></button>
       </div>

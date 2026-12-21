@@ -1,6 +1,6 @@
 // Página Inicio: resumen del periodo, patrimonio, colchón y rankings.
 import { state } from "../app-state.js";
-import { isCurrentAccount, isInvestmentAsset } from "../core/accounts.js";
+import { isCurrentAccount, isInvestmentAsset, statAmount } from "../core/accounts.js";
 import { escapeHtml, euro, formatDate, intFmt } from "../core/format.js";
 import { getCat } from "../core/state.js";
 import { formatDateTime, latestMovementReference, latestPortfolioReference } from "../data/meta.js";
@@ -128,7 +128,7 @@ let sumType="Gasto";
 const SUM_TYPE_UI={Gasto:{k:"g",cls:"negative",sign:"−",color:"var(--expense)",plural:"gastos"},Ingreso:{k:"i",cls:"positive",sign:"+",color:"var(--income)",plural:"ingresos"},"Inversión":{k:"v",cls:"inv",sign:"",color:"var(--investment)",plural:"inversiones"}};
 export function renderCategorySummary(){
  const movs=periodMovements(),totals=new Map(),counts=new Map(),typeTotals={Ingreso:0,Gasto:0,"Inversión":0};
- movs.forEach(m=>{totals.set(m.categoryId,(totals.get(m.categoryId)||0)+Number(m.amount));counts.set(m.categoryId,(counts.get(m.categoryId)||0)+1);typeTotals[m.type]+=Number(m.amount)});
+ movs.forEach(m=>{const amount=statAmount(m);if(!amount&&m.split)return;totals.set(m.categoryId,(totals.get(m.categoryId)||0)+amount);counts.set(m.categoryId,(counts.get(m.categoryId)||0)+1);typeTotals[m.type]+=amount});
  const t=SUM_TYPE_UI[sumType];
  const list=[...totals.entries()].map(([id,total])=>{const c=getCat(id);return{id,c,type:c?.type||"Gasto",total,count:counts.get(id)||0}}).filter(r=>r.type===sumType).sort((a,b)=>b.total-a.total);
  const n=list.reduce((s,r)=>s+r.count,0);

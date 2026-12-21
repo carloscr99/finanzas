@@ -10,6 +10,7 @@ import { renderMovementFilters, renderMovements } from "../pages/movements.js";
 import { renderReconcile, renderReconcileAccounts } from "../pages/reconcile.js";
 import { renderRecurring, updateRecurringCategories } from "../pages/recurring.js";
 import { renderDataSize } from "../pages/settings.js";
+import { renderSplit } from "../pages/split.js";
 import { drawNetWorthChart, renderCharts } from "./charts.js";
 import { el } from "./dom.js";
 import { currentPage } from "./navigation.js";
@@ -19,7 +20,7 @@ export function renderAll(){
  refreshDerivedAssets();renderTransferForm();
  renderCategoryList();updateRecurringCategories();renderMovementFilters();renderAccountSelect("rAccount","rAccountWrap");
  renderSummary();renderMovements();renderRecurring();renderAssets();renderCategorySummary();renderPatrimonyRank();renderReturnRank();renderBudgets();renderBudgetTable();renderFreshness();renderDataSize();syncDashboardPeriod();
- renderMaturities();renderGoals();renderReconcileAccounts();if(currentPage==="reconcile")renderReconcile();el("reconcileThreshold").value=String(reconcileThreshold()).replace(".",",");
+ renderMaturities();renderGoals();renderSplit();renderReconcileAccounts();if(currentPage==="reconcile")renderReconcile();el("reconcileThreshold").value=String(reconcileThreshold()).replace(".",",");
  if(el("page-dashboard").classList.contains("active"))renderCharts();
  if(el("page-assets").classList.contains("active"))drawNetWorthChart();
 }

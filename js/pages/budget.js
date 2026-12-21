@@ -1,5 +1,6 @@
 // Página Presupuesto.
 import { state } from "../app-state.js";
+import { statAmount } from "../core/accounts.js";
 import { todayISO } from "../core/dates.js";
 import { escapeHtml, euro, months } from "../core/format.js";
 import { monthlyEquivalent } from "../core/recurring.js";
@@ -23,7 +24,7 @@ function budgetStats(){
  const keys=[];for(let i=11;i>=0;i--){let yy=y,mm=m-i;while(mm<=0){mm+=12;yy--}keys.push(`${yy}-${String(mm).padStart(2,"0")}`)}
  const f=firstMovementMonth(),firstKey=f?`${f.y}-${String(f.m).padStart(2,"0")}`:keys[0];
  const avail=keys.filter(k=>k>=firstKey),byCat=new Map();
- state.movements.forEach(mv=>{if(mv.type!=="Gasto")return;const k=mv.date.slice(0,7);if(!avail.includes(k))return;if(!byCat.has(mv.categoryId))byCat.set(mv.categoryId,new Map());const mm=byCat.get(mv.categoryId);mm.set(k,(mm.get(k)||0)+Number(mv.amount||0))});
+ state.movements.forEach(mv=>{if(mv.type!=="Gasto")return;const k=mv.date.slice(0,7);if(!avail.includes(k))return;if(!byCat.has(mv.categoryId))byCat.set(mv.categoryId,new Map());const mm=byCat.get(mv.categoryId);mm.set(k,(mm.get(k)||0)+statAmount(mv))});
  const fixed=new Map();state.recurring.filter(r=>r.type==="Gasto"&&r.active!==false).forEach(r=>fixed.set(r.categoryId,(fixed.get(r.categoryId)||0)+monthlyEquivalent(r)));
  const out=new Map();
  state.categories.filter(c=>c.type==="Gasto").forEach(c=>{
@@ -57,7 +58,7 @@ export function renderBudgets(){
  const budgets=state.budgets||{},ids=Object.keys(budgets).filter(id=>getCat(id)&&budgets[id]>0);
  const label=`${months[bp.m-1]} ${bp.y}`,r=monthRange(bp.y,bp.m);el("bpLabel").textContent=label;
  const today=todayISO(),isCurrent=today.slice(0,7)===r.from.slice(0,7),isPast=r.to<today,daysInMonth=new Date(bp.y,bp.m,0).getDate(),dayOfMonth=isCurrent?Number(today.slice(8,10)):daysInMonth;
- const movs=monthMovements(bp.y,bp.m).filter(m=>m.type==="Gasto"),spent=new Map();movs.forEach(m=>spent.set(m.categoryId,(spent.get(m.categoryId)||0)+Number(m.amount||0)));
+ const movs=monthMovements(bp.y,bp.m).filter(m=>m.type==="Gasto"),spent=new Map();movs.forEach(m=>spent.set(m.categoryId,(spent.get(m.categoryId)||0)+statAmount(m)));
  const list=el("budgetRank"),hint=el("budgetHint"),sub=el("subBudget");
  if(!ids.length){
    el("bpCards").hidden=true;sub.textContent="Sin presupuestos todavía";
@@ -67,7 +68,7 @@ export function renderBudgets(){
  }
  el("bpCards").hidden=false;
  const rows=ids.map(id=>{const budget=budgets[id],sp=spent.get(id)||0;return{id,name:getCat(id).name,budget,spent:sp,pct:budget?sp/budget*100:0}}).sort((a,b)=>b.pct-a.pct);
- const totalB=rows.reduce((a,x)=>a+x.budget,0),totalS=rows.reduce((a,x)=>a+x.spent,0),other=movs.filter(m=>!budgets[m.categoryId]).reduce((a,m)=>a+Number(m.amount||0),0),allSpent=totalS+other,left=totalB-totalS;
+ const totalB=rows.reduce((a,x)=>a+x.budget,0),totalS=rows.reduce((a,x)=>a+x.spent,0),other=movs.filter(m=>!budgets[m.categoryId]).reduce((a,m)=>a+statAmount(m),0),allSpent=totalS+other,left=totalB-totalS;
  el("bpBudget").textContent=euro.format(totalB);el("bpBudgetSub").textContent=`${rows.length} categoría${rows.length===1?"":"s"} con presupuesto`;
  el("bpSpent").textContent=euro.format(totalS);el("bpSpentSub").textContent=other>0?`+ ${euro.format(other)} en categorías sin presupuesto`:"Solo categorías con presupuesto";
  el("bpLeftLabel").textContent=left>=0?"Disponible":"Excedido";el("bpLeft").textContent=euro.format(Math.abs(left));el("bpLeft").className="metric-value "+(left>=0?"positive":"negative");

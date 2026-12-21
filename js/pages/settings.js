@@ -8,6 +8,7 @@ import { initApplePaySettings } from "../data/apple-pay.js";
 import { markDataUpdate } from "../data/meta.js";
 import { currentUser, recoveryEntry, saveState } from "../data/persistence.js";
 import { updateMarketPrices } from "../data/prices.js";
+import { replaceAllGroups, splitGroups } from "../data/splits.js";
 import { generateRecurring } from "./recurring.js";
 import { uiAlert, uiConfirm, uiError } from "../ui/dialogs.js";
 import { el } from "../ui/dom.js";
@@ -26,7 +27,7 @@ export function renderDataSize(){
   (level==="ok"?`Cada año va en su propio documento: a unos 45 movimientos al mes, un año ocupa en torno a 100 KB.`:level==="aviso"?`Un documento pasa del 70 %: revisa si hay movimientos duplicados o descripciones muy largas en ese año.`:`Un documento pasa del 90 %: el guardado fallará al llegar al límite. Reduce ese año o pide ayuda para partirlo por meses.`);
 }
 function exportData(){
- const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`mis-finanzas-${todayISO()}.json`;a.click();URL.revokeObjectURL(url);
+ const blob=new Blob([JSON.stringify({...state,splitGroups},null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`mis-finanzas-${todayISO()}.json`;a.click();URL.revokeObjectURL(url);
 }
 async function exportRecovery(){
  try{
@@ -36,9 +37,9 @@ async function exportRecovery(){
  }catch{uiError("No se han podido leer las copias locales.")}
 }
 function importData(file){
- if(!file)return;const r=new FileReader();r.onload=()=>{try{const data=JSON.parse(r.result);if(!Array.isArray(data?.assets)||!Array.isArray(data?.movements)||!Array.isArray(data?.categories))throw new Error("Formato no válido");setState(normalizeState(data));markDataUpdate("movement+portfolio");saveState();updateYearOptions();generateRecurring(false);renderAll();updateMarketPrices(false);uiAlert("Datos importados correctamente.",{icon:"success",title:"Importación"})}catch{uiError("Archivo no válido.","Importación")}};r.readAsText(file);
+ if(!file)return;const r=new FileReader();r.onload=()=>{try{const data=JSON.parse(r.result);if(!Array.isArray(data?.assets)||!Array.isArray(data?.movements)||!Array.isArray(data?.categories))throw new Error("Formato no válido");setState(normalizeState(data));if(Array.isArray(data.splitGroups))replaceAllGroups(data.splitGroups);markDataUpdate("movement+portfolio");saveState();updateYearOptions();generateRecurring(false);renderAll();updateMarketPrices(false);uiAlert("Datos importados correctamente.",{icon:"success",title:"Importación"})}catch{uiError("Archivo no válido.","Importación")}};r.readAsText(file);
 }
-async function clearAll(){if(!(await uiConfirm("Se borrarán movimientos, categorías, recurrentes y patrimonio de tu cuenta. Exporta antes una copia.",{title:"¿Borrar todos los datos?",danger:true,confirmText:"Borrar todo"})))return;setState(defaultState());saveState();setupPeriodSelectors();renderAll()}
+async function clearAll(){if(!(await uiConfirm("Se borrarán movimientos, categorías, recurrentes, patrimonio y gastos compartidos de tu cuenta. Exporta antes una copia.",{title:"¿Borrar todos los datos?",danger:true,confirmText:"Borrar todo"})))return;setState(defaultState());replaceAllGroups([]);saveState();setupPeriodSelectors();renderAll()}
 
 // Enganche de eventos y arranque de este apartado (lo llama js/app.js una sola vez).
 export function initSettings(){
