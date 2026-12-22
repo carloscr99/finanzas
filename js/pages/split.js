@@ -108,7 +108,7 @@ function renderExpensePeople(group,expense){
  const box=el("sxPeople"),ids=(group.people||[]).map(p=>p.id);
  const known=new Set([...box.querySelectorAll("input")].map(i=>i.value));
  const checked=expense?new Set(Object.keys(expense.shares||{}).filter(id=>Number(expense.shares[id])>0)):new Set([...box.querySelectorAll("input:checked")].map(i=>i.value));
- box.innerHTML=(group.people||[]).map(p=>`<label class="pref-row"><input type="checkbox" value="${escapeHtml(p.id)}"${checked.has(p.id)||(!expense&&!known.has(p.id))?" checked":""}><span>${escapeHtml(p.name)}${p.me?" (tú)":""}</span></label>`).join("");
+ box.innerHTML=(group.people||[]).map(p=>`<label class="split-switch"><span>${escapeHtml(p.name)}${p.me?" (tú)":""}</span><input type="checkbox" role="switch" value="${escapeHtml(p.id)}"${checked.has(p.id)||(!expense&&!known.has(p.id))?" checked":""}></label>`).join("");
  box.querySelectorAll("input").forEach(i=>i.onchange=updateExpenseHint);
  const keep=(id,fallback)=>{const sel=el(id),want=ids.includes(sel.value)?sel.value:fallback;sel.innerHTML=personOptions(group,want)};
  const mine=splitMe(group)?.id||ids[0]||"";
