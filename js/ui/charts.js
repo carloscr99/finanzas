@@ -1,6 +1,8 @@
 // Gráficos (Chart.js).
 import { state } from "../app-state.js";
+import { todayISO } from "../core/dates.js";
 import { esNumberFormat, escapeHtml, euro, formatDate, intFmt, months } from "../core/format.js";
+import { monthlySavings, savingsBetween } from "../core/savings.js";
 import { goToMovements } from "../pages/movements.js";
 import { colors, el, isMobile, isTouch, tok } from "./dom.js";
 import { currentPage } from "./navigation.js";
@@ -93,6 +95,29 @@ function drawSavingsChart(){
     chartTap("savingsChart",`${lbl} · acumulado ${euro.format(x.cum)} (${x.net>=0?"+":""}${euro.format(x.net)} este mes)`,()=>goToMovements({from:r.from,to:r.to,label:lbl}),()=>highlight(chart,null))},
    onHover:pointerCursor}});
 }
+// Tasa de ahorro mes a mes: los 12 últimos meses completos y el mes en curso (atenuado, porque aún puede cambiar).
+function drawSavingsRateChart(){
+ if(!el("savingsRateChart"))return;
+ const endYm=todayISO().slice(0,7),rows=monthlySavings(state.movements,endYm,13),done=rows.slice(0,12);
+ const year=Number(endYm.slice(0,4)),avg=savingsBetween(state.movements,done[0].ym,done[11].ym).rate;
+ const thisYear=savingsBetween(state.movements,`${year}-01`,endYm).rate,lastYear=savingsBetween(state.movements,`${year-1}-01`,`${year-1}-12`).rate;
+ const pct=r=>`${pct1(r*100)} %`;
+ el("subSavingsRate").textContent=avg===null?"Sin ingresos registrados en los últimos 12 meses"
+  :`Media de los últimos 12 meses completos: ${pct(avg)}${thisYear===null?"":` · ${year}: ${pct(thisYear)}`}${lastYear===null?"":` · ${year-1}: ${pct(lastYear)}`}`;
+ const labels=rows.map(r=>{const [y,m]=r.ym.split("-").map(Number);return `${months[m-1].slice(0,3)} ${String(y).slice(2)}`});
+ // Un mes desastroso (mucho gasto con poco ingreso) no debe aplastar el resto: el eje se corta en −100 %.
+ const shown=rows.map(r=>r.rate===null?null:Math.max(-1,r.rate)*100);
+ const fill=rows.map((r,i)=>{const c=r.rate!==null&&r.rate<0?colors.Gasto:colors.Ingreso;return i===12?withAlpha(c,0.4):c});
+ mountChart("savingsRateChart",{data:{labels,datasets:[
+   {type:"bar",label:"Tasa de ahorro",data:shown,backgroundColor:fill,borderRadius:6,order:2},
+   {type:"line",label:"Media de 12 meses",data:rows.map(()=>avg===null?null:avg*100),borderColor:tok("--chart-neutral"),borderDash:[5,4],borderWidth:2,pointRadius:0,pointHoverRadius:0,order:1}]},
+  options:{responsive:true,maintainAspectRatio:false,animation:{duration:250},interaction:{mode:"index",intersect:false},
+   plugins:{legend:{display:false},tooltip:{filter:item=>item.datasetIndex===0,callbacks:{
+     title:items=>{const [y,m]=rows[items[0].dataIndex].ym.split("-").map(Number);return `${months[m-1]} ${y}${items[0].dataIndex===12?" (en curso)":""}`},
+     label:c=>{const r=rows[c.dataIndex];return r.rate===null?[" Sin ingresos este mes",` Gastos: ${euro.format(r.expense)}`]
+      :[` Tasa de ahorro: ${pct(r.rate)}`,` Ingresos: ${euro.format(r.income)}`,` Gastos: ${euro.format(r.expense)}`,` Ahorrado: ${euro.format(r.saved)}`,` De ello, invertido: ${euro.format(r.investment)}`]}}}},
+   scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true}},y:{suggestedMin:0,suggestedMax:50,ticks:{callback:v=>`${v} %`}}}}});
+}
 export function drawNetWorthChart(){
  if(typeof Chart==="undefined")return;
  const all=state.meta?.netWorthHistory||[],series=all;
@@ -124,7 +149,7 @@ export function renderCharts(){
  // Colores de los gráficos según el tema activo (claro u oscuro)
  colors.Ingreso=tok("--income");colors.Gasto=tok("--expense");colors["Inversión"]=tok("--investment");
  Chart.defaults.color=tok("--muted");Chart.defaults.borderColor=tok("--border");Chart.defaults.font.family=FONT;
- drawMonthlyChart();drawSavingsChart();
+ drawMonthlyChart();drawSavingsChart();drawSavingsRateChart();
 }
 
 // Popover táctil de los gráficos.

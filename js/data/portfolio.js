@@ -59,6 +59,20 @@ export function assetAnnualizedReturn(asset){
  flows.push({date:asOf,amount:Number(asset.value)});
  return xirr(flows);
 }
+// Rentabilidad anualizada de toda la cartera con cotización: junta las aportaciones y el valor de los activos cuyo XIRR
+// individual es fiable (los que no cuadran con lo aportado se dejan fuera y se cuentan en `excluded`).
+export function portfolioAnnualizedReturn(){
+ const all=state.assets.filter(isInvestmentAsset),assets=all.filter(a=>assetAnnualizedReturn(a)!==null);
+ if(!assets.length)return null;
+ const flows=[];let value=0,since="";
+ for(const a of assets){
+   for(const m of assetInvestmentMovements(a)){flows.push({date:m.date,amount:-Math.abs(Number(m.amount))});if(!since||m.date<since)since=m.date}
+   value+=Number(a.value)||0;
+ }
+ flows.push({date:todayISO(),amount:value});
+ const rate=xirr(flows);
+ return rate===null?null:{rate,since,days:(dateToMs(todayISO())-dateToMs(since))/86400000,excluded:all.length-assets.length};
+}
 // Rentabilidad total acumulada (como la muestra MyInvestor): (valor − aportado) ÷ aportado. No se anualiza.
 export function assetTotalReturn(asset){const inv=Number(asset?.invested||0);return inv>0?(Number(asset.value||0)-inv)/inv:null}
 // Días desde la primera aportación hasta la última cotización; el anualizado solo tiene sentido pasado un año.

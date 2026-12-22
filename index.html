@@ -127,6 +127,21 @@
         </div>
       </div>
 
+      <div class="grid-2 section-gap">
+        <div class="panel">
+          <div class="chart-head"><div><h2>Tasa de ahorro</h2><p class="chart-sub" id="subSavingsRate"></p></div></div>
+          <div class="chart-box"><canvas id="savingsRateChart"></canvas></div>
+          <div class="chart-hint">Qué parte de lo que ingresas cada mes no te gastas. Lo que inviertes cuenta como ahorro. La línea discontinua es la media; el último mes, más claro, está en curso.</div>
+        </div>
+        <div class="panel">
+          <div class="chart-head"><div><h2>Rentabilidad de tus inversiones</h2><p class="chart-sub" id="subGrowth"></p></div></div>
+          <div id="portfolioInsight"></div>
+          <h3 class="insight-title">De dónde crece tu patrimonio</h3>
+          <div id="growthTable"></div>
+          <div class="chart-hint">«Por el mercado» es lo que han ganado o perdido los fondos sin contar tus aportaciones. «Por tu ahorro» es el resto: lo que has metido tú, más los intereses de las cuentas.</div>
+        </div>
+      </div>
+
       <div class="panel section-gap">
         <div class="chart-head"><div><h2>Resumen por categoría</h2><p class="chart-sub" id="subSummary"></p></div><div class="seg" id="sumTypeToggle"><button data-sumtype="Gasto" class="active">Gastos</button><button data-sumtype="Ingreso">Ingresos</button><button data-sumtype="Inversión">Inversiones</button></div></div>
         <div id="summaryRank"></div>

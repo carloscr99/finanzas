@@ -16,13 +16,14 @@ import * as goals from "../js/core/goals.js";
 import * as reconcile from "../js/core/reconcile.js";
 import * as state from "../js/core/state.js";
 import * as split from "../js/core/split.js";
+import * as savings from "../js/core/savings.js";
 
 // La lógica vive en módulos ES (js/core/) que se importan tal cual; el estado de prueba se enlaza con bindState
 // y la fecha de «hoy» se fija con setTodayForTests.
 let current;
 bindState(() => current);
 const app = {
-  ...dates, ...accounts, ...interest, ...categorize, ...recurring, ...goals, ...reconcile, ...state, ...split,
+  ...dates, ...accounts, ...interest, ...categorize, ...recurring, ...goals, ...reconcile, ...state, ...split, ...savings,
   setState(s) { current = s; },
   setToday(t) { setTodayForTests(t); },
   rc,
@@ -508,6 +509,49 @@ test("el resumen para compartir lista gastos, partes y pagos pendientes", () => 
   assert.match(text, /• Regalo abuela: 120,00 €, pagó Carlos\. Entran: Carlos, Ana, Luis, Marta \(30,00 € cada uno\)/);
   assert.match(text, /• Marta: le toca 30,00 €, ha pagado 0,00 €/);
   assert.match(text, /• Luis paga a Carlos: 56,66 €/);
+});
+test("la tasa de ahorro cuenta las inversiones como ahorro y solo la parte propia de lo compartido", () => {
+  const movs = [
+    { date: "2026-10-28", type: "Ingreso", amount: 2000 },
+    { date: "2026-10-05", type: "Gasto", amount: 900 },
+    { date: "2026-10-10", type: "Inversión", amount: 500 },
+    { date: "2026-11-28", type: "Ingreso", amount: 2000 },
+    { date: "2026-11-03", type: "Gasto", amount: 120, ownAmount: 30 },
+    { date: "2026-11-04", type: "Gasto", amount: 2470 },
+    { date: "2026-12-02", type: "Gasto", amount: 50 }
+  ];
+  const rows = app.monthlySavings(movs, "2026-12", 4);
+  assert.deepEqual(rows.map(r => r.ym), ["2026-09", "2026-10", "2026-11", "2026-12"]);
+  assert.equal(rows[0].rate, null, "sin ingresos no hay tasa");
+  near(rows[1].rate, 0.55, 1e-9, "octubre");
+  assert.equal(rows[1].investment, 500);
+  near(rows[2].rate, -0.25, 1e-9, "noviembre gasta más de lo que ingresa");
+  assert.equal(rows[3].rate, null);
+  const both = app.savingsBetween(movs, "2026-10", "2026-11");
+  near(both.rate, (4000 - 3400) / 4000, 1e-9, "dos meses");
+  assert.equal(app.savingsRate(0, 100), null);
+  // El cambio de año se cuenta bien hacia atrás.
+  assert.deepEqual(app.monthlySavings([], "2027-02", 3).map(r => r.ym), ["2026-12", "2027-01", "2027-02"]);
+});
+test("el crecimiento del patrimonio se reparte entre ahorro propio y mercado", () => {
+  const h = [
+    { date: "2026-10-14", value: 30000, invested: 10000, funds: 10500 },
+    { date: "2026-12-31", value: 32000, invested: 10600, funds: 11400 },
+    { date: "2027-03-01", value: 33500, invested: 11200, funds: 11700 }
+  ];
+  // Este año: parte del último punto de 2026. El mercado pasa de +800 a +500.
+  assert.deepEqual(app.growthBreakdown(h, "2026-12-31"), { from: "2026-12-31", to: "2027-03-01", partial: false, total: 1500, market: -300, saving: 1800 });
+  // Si se pide desde antes de que haya histórico, usa el primer punto y lo avisa.
+  const all = app.growthBreakdown(h, "2026-01-01");
+  assert.equal(all.partial, true);
+  assert.deepEqual([all.from, all.total, all.market, all.saving], ["2026-10-14", 3500, 0, 3500]);
+  // Con huecos en el histórico no se da por bueno un punto de hace meses: se parte del siguiente y se avisa.
+  const gap = app.growthBreakdown(h, "2026-12-01");
+  assert.deepEqual([gap.from, gap.partial, gap.total], ["2026-12-31", true, 1500]);
+  assert.equal(app.growthBreakdown(h, "2027-01-03").from, "2026-12-31", "un punto de hace tres días sirve");
+  assert.equal(app.growthBreakdown(h, "2027-01-03").partial, false);
+  assert.equal(app.growthBreakdown(h.slice(0, 1), "2026-01-01"), null);
+  assert.equal(app.growthBreakdown(h, "2027-03-01"), null, "sin intervalo no hay reparto");
 });
 
 console.log(`\n${checks} comprobaciones correctas.`);

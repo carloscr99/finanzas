@@ -142,6 +142,18 @@ td.actions{white-space:nowrap;width:1%}
 .seg button.active{background:var(--primary);color:var(--on-primary)}
 tr.clickable{cursor:pointer}tr.clickable:hover td{background:var(--soft)}
 .chart-hint{font-size:12px;color:var(--muted);margin-top:8px}
+.insight-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.insight-stat{display:flex;flex-direction:column;gap:2px;padding:12px;border:1px solid var(--border);border-radius:14px;min-width:0}
+.insight-stat span{font-size:12px;color:var(--muted)}.insight-stat b{font-size:18px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.insight-stat small{font-size:12px;color:var(--muted);line-height:1.35}
+.insight-bar{display:flex;height:10px;margin-top:14px;border-radius:999px;overflow:hidden;background:var(--border)}
+.insight-bar span{background:var(--chart-neutral)}.insight-bar .gain{background:var(--income)}
+.insight-text{margin:8px 0 0;font-size:13px;line-height:1.45}
+.insight-title{margin:18px 0 6px;font-size:15px}
+.insight-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.insight-table th{padding:6px 4px;text-align:right;font-weight:600;font-size:12px;color:var(--muted);border-bottom:1px solid var(--border)}
+.insight-table td{padding:8px 4px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--border)}
+.insight-table tr:last-child td{border-bottom:0}
+.insight-table :is(th,td):first-child{text-align:left;white-space:normal}
 .mobile-only{display:none!important}
 .fab{position:fixed;right:24px;bottom:24px;z-index:60;width:56px;height:56px;border-radius:50%;border:0;background:var(--primary);color:var(--on-primary);box-shadow:0 10px 24px rgba(15,23,42,.25);display:flex;align-items:center;justify-content:center;transition:transform .12s}
 .fab:active{transform:scale(.94)}

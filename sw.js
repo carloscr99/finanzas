@@ -50,6 +50,7 @@ const APP_FILES = [
   "./js/core/categorize.js",
   "./js/core/interest.js",
   "./js/core/reconcile.js",
+  "./js/core/savings.js",
   "./js/core/recurring.js",
   "./js/core/split.js",
   "./js/core/state.js",
