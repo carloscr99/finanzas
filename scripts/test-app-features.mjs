@@ -533,25 +533,32 @@ test("la tasa de ahorro cuenta las inversiones como ahorro y solo la parte propi
   // El cambio de año se cuenta bien hacia atrás.
   assert.deepEqual(app.monthlySavings([], "2027-02", 3).map(r => r.ym), ["2026-12", "2027-01", "2027-02"]);
 });
-test("el crecimiento del patrimonio se reparte entre ahorro propio y mercado", () => {
-  const h = [
-    { date: "2026-10-14", value: 30000, invested: 10000, funds: 10500 },
-    { date: "2026-12-31", value: 32000, invested: 10600, funds: 11400 },
-    { date: "2027-03-01", value: 33500, invested: 11200, funds: 11700 }
-  ];
-  // Este año: parte del último punto de 2026. El mercado pasa de +800 a +500.
-  assert.deepEqual(app.growthBreakdown(h, "2026-12-31"), { from: "2026-12-31", to: "2027-03-01", partial: false, total: 1500, market: -300, saving: 1800 });
-  // Si se pide desde antes de que haya histórico, usa el primer punto y lo avisa.
-  const all = app.growthBreakdown(h, "2026-01-01");
-  assert.equal(all.partial, true);
-  assert.deepEqual([all.from, all.total, all.market, all.saving], ["2026-10-14", 3500, 0, 3500]);
-  // Con huecos en el histórico no se da por bueno un punto de hace meses: se parte del siguiente y se avisa.
-  const gap = app.growthBreakdown(h, "2026-12-01");
-  assert.deepEqual([gap.from, gap.partial, gap.total], ["2026-12-31", true, 1500]);
-  assert.equal(app.growthBreakdown(h, "2027-01-03").from, "2026-12-31", "un punto de hace tres días sirve");
-  assert.equal(app.growthBreakdown(h, "2027-01-03").partial, false);
-  assert.equal(app.growthBreakdown(h.slice(0, 1), "2026-01-01"), null);
-  assert.equal(app.growthBreakdown(h, "2027-03-01"), null, "sin intervalo no hay reparto");
+test("un mes raro se explica por las categorías que se salen de su media", () => {
+  const movs = [];
+  for (const ym of ["2026-01", "2026-02", "2026-03", "2026-04"]) {
+    movs.push({ date: ym + "-01", type: "Ingreso", categoryId: "nomina", amount: 1700, description: "Nómina" });
+    movs.push({ date: ym + "-01", type: "Gasto", categoryId: "piso", amount: 255, description: "Piso" });
+    movs.push({ date: ym + "-10", type: "Gasto", categoryId: "super", amount: 300, description: "Compra" });
+  }
+  movs.push({ date: "2026-04-24", type: "Gasto", categoryId: "salud", amount: 250, description: "Derma" });
+  movs.push({ date: "2026-04-24", type: "Gasto", categoryId: "formacion", amount: 225, description: "Anglés" });
+  movs.push({ date: "2026-04-25", type: "Gasto", categoryId: "formacion", amount: 10, description: "Libro" });
+  movs.push({ date: "2026-02-15", type: "Gasto", categoryId: "salud", amount: 30, description: "Farmacia" });
+  movs.push({ date: "2026-04-26", type: "Gasto", categoryId: "regalo", amount: 120, ownAmount: 0, description: "Liquidación" });
+  const base = ["2026-01", "2026-02", "2026-03", "2026-04"];
+  const apr = app.explainMonth(movs, "2026-04", base);
+  assert.equal(apr.months, 3, "el propio mes no entra en su media");
+  near(apr.expense, 1040, 1e-9, "gasto de abril");
+  near(apr.avgExpense, 565, 1e-9, "media de los otros meses");
+  near(apr.expenseDiff, 475, 1e-9, "diferencia");
+  assert.deepEqual(apr.expenseCategories.map(c => [c.categoryId, Math.round(c.diff), c.top.description]), [["salud", 240, "Derma"], ["formacion", 235, "Anglés"]]);
+  assert.deepEqual(apr.incomeCategories, [], "ingresos como siempre");
+  // Un mes por debajo de la media señala lo que bajó, no lo que subió.
+  const feb = app.explainMonth([...movs, { date: "2026-01-20", type: "Gasto", categoryId: "ocio", amount: 200, description: "Viaje" }, { date: "2026-03-20", type: "Gasto", categoryId: "ocio", amount: 200, description: "Concierto" }], "2026-02", base);
+  assert.ok(feb.expenseDiff < 0);
+  assert.equal(feb.expenseCategories[0].categoryId, "ocio");
+  assert.ok(feb.expenseCategories.every(c => c.diff < 0));
+  assert.deepEqual(app.explainMonth(movs, "2026-04", ["2026-04"]).expenseCategories, [], "sin otros meses no hay con qué comparar");
 });
 
 console.log(`\n${checks} comprobaciones correctas.`);

@@ -68,6 +68,8 @@ export function persistMovement(d,id){
      const next={...prev,date,type,categoryId,description,amount};
      if(categoryId!==prev.categoryId||type!==prev.type)delete next.categoryInferred;
      if(accountId)next.accountId=accountId;
+     // Traspaso entre fondos: mueve el activo, pero en las estadísticas cuenta 0 (ownAmount) porque no es dinero nuevo.
+     if(d.transfer&&usesUnits){next.transfer=true;next.ownAmount=0}else if(prev.transfer){delete next.transfer;delete next.ownAmount}
      if(usesUnits){next.assetId=assetId;next.units=units;if(estimated)next.unitsEstimated=true;else delete next.unitsEstimated}else{const wasLinked=!!prev.assetId;delete next.assetId;delete next.units;if(wasLinked)linkSavingsAccount(next)}
      const curBefore=currentAccountSnapshot([prev,next]);
      state.movements[i]=next;applyMovementEffects(next,1);
@@ -76,6 +78,7 @@ export function persistMovement(d,id){
  }else{
    const m={id:uuid(),date,type,categoryId,description,amount,createdAt:nowISO()};
    if(accountId)m.accountId=accountId;
+   if(d.transfer&&usesUnits){m.transfer=true;m.ownAmount=0}
    if(usesUnits){m.assetId=assetId;m.units=units;if(estimated)m.unitsEstimated=true}else linkSavingsAccount(m);
    state.movements.push(m);applyMovementEffects(m,1);
  }
@@ -91,6 +94,7 @@ function openSplitOwner(movement){
 // Nota junto al importe de un movimiento compartido: qué parte cuenta en las estadísticas.
 export function ownAmountNote(m){
  if(m.ownAmount==null||Number(m.ownAmount)===Number(m.amount))return "";
+ if(m.transfer)return "traspaso, no cuenta como inversión";
  return Number(m.ownAmount)>0?`tu parte ${euro.format(m.ownAmount)}`:m.split?.kind==="payment"?"liquidación, no cuenta":"no cuenta como gasto";
 }
 function editMovement(id){

@@ -1,12 +1,10 @@
 // Página Inicio: resumen del periodo, patrimonio, colchón y rankings.
 import { state } from "../app-state.js";
 import { isCurrentAccount, isInvestmentAsset, statAmount } from "../core/accounts.js";
-import { addDaysISO, addMonthsISO, todayISO } from "../core/dates.js";
 import { escapeHtml, euro, formatDate, intFmt } from "../core/format.js";
-import { growthBreakdown } from "../core/savings.js";
 import { getCat } from "../core/state.js";
 import { formatDateTime, latestMovementReference, latestPortfolioReference } from "../data/meta.js";
-import { assetInvestmentMovements, assetTotalReturn, defaultAccount, portfolioAnnualizedReturn, portfolioDistributionData, portfolioTotals } from "../data/portfolio.js";
+import { assetInvestmentMovements, assetTotalReturn, defaultAccount, portfolioDistributionData, portfolioTotals } from "../data/portfolio.js";
 import { goToMovements } from "./movements.js";
 import { pct1 } from "../ui/charts.js";
 import { el, isMobile } from "../ui/dom.js";
@@ -130,7 +128,7 @@ let sumType="Gasto";
 const SUM_TYPE_UI={Gasto:{k:"g",cls:"negative",sign:"−",color:"var(--expense)",plural:"gastos"},Ingreso:{k:"i",cls:"positive",sign:"+",color:"var(--income)",plural:"ingresos"},"Inversión":{k:"v",cls:"inv",sign:"",color:"var(--investment)",plural:"inversiones"}};
 export function renderCategorySummary(){
  const movs=periodMovements(),totals=new Map(),counts=new Map(),typeTotals={Ingreso:0,Gasto:0,"Inversión":0};
- movs.forEach(m=>{const amount=statAmount(m);if(!amount&&m.split)return;totals.set(m.categoryId,(totals.get(m.categoryId)||0)+amount);counts.set(m.categoryId,(counts.get(m.categoryId)||0)+1);typeTotals[m.type]+=amount});
+ movs.forEach(m=>{const amount=statAmount(m);if(!amount&&(m.split||m.transfer))return;totals.set(m.categoryId,(totals.get(m.categoryId)||0)+amount);counts.set(m.categoryId,(counts.get(m.categoryId)||0)+1);typeTotals[m.type]+=amount});
  const t=SUM_TYPE_UI[sumType];
  const list=[...totals.entries()].map(([id,total])=>{const c=getCat(id);return{id,c,type:c?.type||"Gasto",total,count:counts.get(id)||0}}).filter(r=>r.type===sumType).sort((a,b)=>b.total-a.total);
  const n=list.reduce((s,r)=>s+r.count,0);
@@ -152,35 +150,6 @@ export function renderPatrimonyRank(){
  renderRank("patrimonyRank",{rows,empty:emptyRank("Sin activos con valor."),
   cols:[colName("Activo"),colBar("% del total"),{h:"Tipo",cls:()=>"muted",cell:r=>escapeHtml(r.kind)},colAmt("Valor")],
   total:{label:"Total patrimonio",amt:euro.format(total),cells:["Total patrimonio","","",euro.format(total)]}});
-}
-// Rentabilidad de toda la cartera y de dónde viene el crecimiento del patrimonio (ahorro propio o mercado).
-export function renderInvestmentInsight(){
- const box=el("portfolioInsight");if(!box)return;
- const t=portfolioTotals(),ann=portfolioAnnualizedReturn(),signed=v=>`${v<0?"−":"+"}${intFmt.format(Math.abs(Math.round(v)))} €`,cls=v=>v<0?"negative":"positive";
- const pct=(r,d=1)=>`${r<0?"−":"+"}${Math.abs(r*100).toFixed(d).replace(".",",")} %`;
- const stat=(label,value,sub,c="")=>`<div class="insight-stat"><span>${label}</span><b class="${c}">${value}</b><small>${sub}</small></div>`;
- if(!(t.invested>0)){
-   el("subGrowth").textContent="Fondos con ISIN y cripto";
-   box.innerHTML=emptyRank("Añade en Patrimonio un fondo con cotización y sus aportaciones para ver su rentabilidad.");
- }else{
-   el("subGrowth").textContent="Todos tus fondos con ISIN y cripto, juntos";
-   const annSub=!ann?"Faltan aportaciones con fecha para calcularla":`desde ${formatDate(ann.since)}${ann.days<365?" · menos de un año: orientativa":""}${ann.excluded?` · sin ${ann.excluded} activo${ann.excluded===1?"":"s"} con datos incompletos`:""}`;
-   const share=t.invValue>0?Math.round(Math.max(0,Math.min(1,t.gain/t.invValue))*100):0;
-   box.innerHTML=`<div class="insight-stats">`
-    +stat("Rentabilidad anualizada",ann?`${pct(ann.rate)} al año`:"—",annSub,ann?cls(ann.rate):"")
-    +stat("Ganancia total",signed(t.gain),`${pct(t.gain/t.invested)} sobre lo aportado`,cls(t.gain))
-    +stat("Aportado → valor",`${intFmt.format(Math.round(t.invested))} € → ${intFmt.format(Math.round(t.invValue))} €`,"Lo que has metido y lo que vale hoy")
-    +`</div><div class="insight-bar" role="img" aria-label="Parte aportada y parte ganada del valor de los fondos"><span style="width:${100-share}%"></span><span class="gain" style="width:${share}%"></span></div>`
-    +`<p class="insight-text">${t.gain>=0?`De cada 100 € que tienes en fondos, <b>${100-share}</b> los has puesto tú y <b>${share}</b> los ha generado el mercado.`:`Ahora mismo el mercado te resta <b>${intFmt.format(Math.abs(Math.round(t.gain)))} €</b> sobre lo que has aportado.`}</p>`;
- }
- // Reparto del crecimiento: se quitan los periodos que acabarían arrancando en el mismo punto del histórico.
- const today=todayISO(),h=state.meta?.netWorthHistory||[],seen=new Set();
- const rows=[["Últimos 30 días",addDaysISO(today,-30)],[`En ${today.slice(0,4)}`,`${Number(today.slice(0,4))-1}-12-31`],["Últimos 12 meses",addMonthsISO(today,-12)],["Todo el registro","1900-01-01"]]
-  .map(([label,from])=>({label,g:growthBreakdown(h,from)})).filter(r=>r.g&&!seen.has(r.g.from)&&seen.add(r.g.from))
-  .map(r=>({...r,label:r.g.partial?`Desde el ${formatDate(r.g.from)}`:r.label}));
- el("growthTable").innerHTML=rows.length?`<table class="insight-table"><thead><tr><th>Periodo</th><th>Patrimonio</th><th>Por tu ahorro</th><th>Por el mercado</th></tr></thead><tbody>`
-   +rows.map(r=>`<tr><td>${r.label}</td><td class="${cls(r.g.total)}">${signed(r.g.total)}</td><td>${signed(r.g.saving)}</td><td class="${cls(r.g.market)}">${signed(r.g.market)}</td></tr>`).join("")+`</tbody></table>`
-  :`<p class="insight-text muted">Aparecerá cuando haya al menos dos días de histórico del patrimonio guardados.</p>`;
 }
 export function renderReturnRank(){
  const data=state.assets.map(a=>({asset:a,name:a.name||"Activo",rate:isInvestmentAsset(a)?assetTotalReturn(a):null,invested:Number(a.invested||0),value:Number(a.value||0),since:assetInvestmentMovements(a)[0]?.date})).filter(x=>x.rate!==null&&Number.isFinite(x.rate)).sort((a,b)=>b.rate-a.rate);

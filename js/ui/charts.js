@@ -2,7 +2,8 @@
 import { state } from "../app-state.js";
 import { todayISO } from "../core/dates.js";
 import { esNumberFormat, escapeHtml, euro, formatDate, intFmt, months } from "../core/format.js";
-import { monthlySavings, savingsBetween } from "../core/savings.js";
+import { explainMonth, monthlySavings, savingsBetween } from "../core/savings.js";
+import { getCat } from "../core/state.js";
 import { goToMovements } from "../pages/movements.js";
 import { colors, el, isMobile, isTouch, tok } from "./dom.js";
 import { currentPage } from "./navigation.js";
@@ -95,6 +96,28 @@ function drawSavingsChart(){
     chartTap("savingsChart",`${lbl} · acumulado ${euro.format(x.cum)} (${x.net>=0?"+":""}${euro.format(x.net)} este mes)`,()=>goToMovements({from:r.from,to:r.to,label:lbl}),()=>highlight(chart,null))},
    onHover:pointerCursor}});
 }
+// Al pulsar un mes del gráfico de tasa de ahorro: cuánto se gastó e ingresó frente a la media de los demás meses
+// completos y qué categorías lo explican, con su movimiento más grande.
+let explainedYm="";
+function renderMonthExplain(rows){
+ const box=el("savingsRateDetail"),i=rows.findIndex(r=>r.ym===explainedYm);
+ if(i<0){explainedYm="";box.hidden=true;box.innerHTML="";return}
+ const r=rows[i],[y,m]=r.ym.split("-").map(Number),current=i===rows.length-1,label=`${months[m-1]} ${y}`;
+ const x=explainMonth(state.movements,r.ym,rows.slice(0,12).map(q=>q.ym)),money=v=>`${intFmt.format(Math.round(v))} €`;
+ const cat=c=>`${escapeHtml(getCat(c.categoryId)?.name||"Sin categoría")} ${c.diff<0?"−":"+"}${money(Math.abs(c.diff))}${c.top&&c.diff>0?` (${escapeHtml(c.top.description)}, ${money(c.top.amount)})`:""}`;
+ const line=(verb,amount,diff,avg,cats)=>{
+   const same=Math.abs(diff)<Math.max(20,avg*0.05);
+   return `<p>${verb} <b>${money(amount)}</b>, ${same?`parecido a tu media de los otros meses (${money(avg)}).`
+    :`<b>${money(Math.abs(diff))} ${diff>0?"más":"menos"}</b> que tu media de los otros meses (${money(avg)}). ${cats.length?`${diff>0?"Lo que más subió":"Lo que más bajó"}: ${cats.map(cat).join(" · ")}.`:"Repartido entre varias categorías, ninguna destaca."}`}</p>`;
+ };
+ box.innerHTML=`<div class="month-explain-head"><b>${label}${current?" (en curso)":""}</b><span>${r.rate===null?"Sin ingresos":`Tasa de ahorro ${pct1(r.rate*100)} %`}</span><button type="button" class="secondary small" data-x aria-label="Cerrar">×</button></div>`
+  +(x.months?line("Gastaste",x.expense,x.expenseDiff,x.avgExpense,x.expenseCategories)+line("Ingresaste",x.income,x.incomeDiff,x.avgIncome,x.incomeCategories):`<p>No hay otros meses con los que comparar.</p>`)
+  +(current?`<p class="muted">El mes no ha terminado: la comparación todavía puede cambiar.</p>`:"")
+  +`<button type="button" class="secondary small" data-go>Ver movimientos del mes</button>`;
+ box.hidden=false;
+ box.querySelector("[data-x]").onclick=()=>{explainedYm="";drawSavingsRateChart()};
+ box.querySelector("[data-go]").onclick=()=>{const range=monthRange(y,m);goToMovements({from:range.from,to:range.to,label})};
+}
 // Tasa de ahorro mes a mes: los 12 últimos meses completos y el mes en curso (atenuado, porque aún puede cambiar).
 function drawSavingsRateChart(){
  if(!el("savingsRateChart"))return;
@@ -109,14 +132,18 @@ function drawSavingsRateChart(){
  const shown=rows.map(r=>r.rate===null?null:Math.max(-1,r.rate)*100);
  const fill=rows.map((r,i)=>{const c=r.rate!==null&&r.rate<0?colors.Gasto:colors.Ingreso;return i===12?withAlpha(c,0.4):c});
  mountChart("savingsRateChart",{data:{labels,datasets:[
-   {type:"bar",label:"Tasa de ahorro",data:shown,backgroundColor:fill,borderRadius:6,order:2},
+   {type:"bar",label:"Tasa de ahorro",data:shown,backgroundColor:fill,borderRadius:6,order:2,borderColor:tok("--text"),borderWidth:rows.map(r=>r.ym===explainedYm?2:0)},
    {type:"line",label:"Media de 12 meses",data:rows.map(()=>avg===null?null:avg*100),borderColor:tok("--chart-neutral"),borderDash:[5,4],borderWidth:2,pointRadius:0,pointHoverRadius:0,order:1}]},
   options:{responsive:true,maintainAspectRatio:false,animation:{duration:250},interaction:{mode:"index",intersect:false},
    plugins:{legend:{display:false},tooltip:{filter:item=>item.datasetIndex===0,callbacks:{
      title:items=>{const [y,m]=rows[items[0].dataIndex].ym.split("-").map(Number);return `${months[m-1]} ${y}${items[0].dataIndex===12?" (en curso)":""}`},
      label:c=>{const r=rows[c.dataIndex];return r.rate===null?[" Sin ingresos este mes",` Gastos: ${euro.format(r.expense)}`]
       :[` Tasa de ahorro: ${pct(r.rate)}`,` Ingresos: ${euro.format(r.income)}`,` Gastos: ${euro.format(r.expense)}`,` Ahorrado: ${euro.format(r.saved)}`,` De ello, invertido: ${euro.format(r.investment)}`]}}}},
-   scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true}},y:{suggestedMin:0,suggestedMax:50,ticks:{callback:v=>`${v} %`}}}}});
+   scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true}},y:{suggestedMin:0,suggestedMax:50,ticks:{callback:v=>`${v} %`}}},
+   // Se actualiza el gráfico en vez de recrearlo: destruirlo dentro de su propio clic hace fallar a Chart.js.
+   onClick:(e,els,chart)=>{if(!els.length)return;const ym=rows[els[0].index].ym;explainedYm=explainedYm===ym?"":ym;chart.data.datasets[0].borderWidth=rows.map(r=>r.ym===explainedYm?2:0);chart.update("none");renderMonthExplain(rows)},
+   onHover:pointerCursor}});
+ renderMonthExplain(rows);
 }
 export function drawNetWorthChart(){
  if(typeof Chart==="undefined")return;

@@ -84,7 +84,7 @@ function applyCategorySuggestion(){
 function updateQsInvest(reset){
  const categoryId=el("qsCategory").value,compatible=state.assets.filter(isInvestmentAsset);
  const show=investmentCategoryUsesUnits(quickMovementType(),categoryId,compatible);
- el("qsInvest").hidden=!show;
+ el("qsInvest").hidden=!show;el("qsAccount").disabled=show&&el("qsTransfer").checked;
  if(!show)return;
  renderInvestmentAssetSelect("qsAsset",categoryId,compatible,reset);
  updateUnitsHint("qsAmount","qsAsset","qsUnits","qsUnitsHint");
@@ -109,8 +109,17 @@ function quickMovementFormValues(){
    date:el("qsDate").value,
    account:el("qsAccountWrap").hidden?"":el("qsAccount").value,
    asset:el("qsInvest").hidden?"":el("qsAsset").value,
-   units:el("qsInvest").hidden?"":el("qsUnits").value
+   units:el("qsInvest").hidden?"":el("qsUnits").value,
+   transfer:!el("qsInvest").hidden&&el("qsTransfer").checked
  });
+}
+// Un traspaso entre fondos no sale de ninguna cuenta: se fija «Ninguna» y se bloquea el selector mientras esté marcado.
+function syncQuickTransfer(){
+ const on=!el("qsInvest").hidden&&el("qsTransfer").checked;
+ if(on)el("qsAccount").value=NO_ACCOUNT;
+ el("qsAccount").disabled=on;
+ updateQuickAccountHint();
+ if(on&&!el("qsAccountWrap").hidden)el("qsAccountHint").textContent="Traspaso entre fondos: no sale de ninguna cuenta.";
 }
 function fillQuickMovementForm(movement){
  qs.editId=movement?.id||null;qs.categoryTouched=false;qs.categorySuggested=false;
@@ -122,6 +131,7 @@ function fillQuickMovementForm(movement){
  el("qsDate").value=movement?movement.date:todayISO();
  syncQuickDateButtons();
  el("qsUnits").value=movement?.units?String(movement.units).replace(".",","):"";
+ el("qsTransfer").checked=!!movement?.transfer;
  const types=[...el("qsType").querySelectorAll("input")];
  const selectedType=types.find(input=>input.value===movement?.type)||types[0];
  selectedType.checked=true;
@@ -129,7 +139,7 @@ function fillQuickMovementForm(movement){
  renderQsCategories(movement?.categoryId);
  if(movement?.assetId&&[...el("qsAsset").options].some(option=>option.value===movement.assetId)){el("qsAsset").value=movement.assetId;updateUnitsHint("qsAmount","qsAsset","qsUnits","qsUnitsHint")}
  renderAccountSelect("qsAccount","qsAccountWrap",movement?(movementAccountId(movement)||NO_ACCOUNT):(defaultAccount()?.id||NO_ACCOUNT));
- updateQuickAccountHint();
+ syncQuickTransfer();
  updateDescSuggestions();
  qs.initialValues=quickMovementFormValues();
 }
@@ -217,9 +227,9 @@ function enableSheetSwipe(){
 }
 function quickSave(keepOpen){
  const amount=parseAmount(el("qsAmount").value),description=el("qsDesc").value.trim(),date=el("qsDate").value,type=quickMovementType(),categoryId=el("qsCategory").value;
- const usesUnits=investmentCategoryUsesUnits(type,categoryId),assetId=usesUnits?el("qsAsset").value:"",units=usesUnits?parseAmount(el("qsUnits").value):0,accountId=el("qsAccountWrap").hidden?"":el("qsAccount").value;
+ const usesUnits=investmentCategoryUsesUnits(type,categoryId),assetId=usesUnits?el("qsAsset").value:"",units=usesUnits?parseAmount(el("qsUnits").value):0,transfer=usesUnits&&el("qsTransfer").checked,accountId=transfer?NO_ACCOUNT:el("qsAccountWrap").hidden?"":el("qsAccount").value;
  const wasEdit=!!qs.editId;
- const err=persistMovement({date,type,categoryId,description,amount,usesUnits,assetId,units,accountId},qs.editId);
+ const err=persistMovement({date,type,categoryId,description,amount,usesUnits,assetId,units,accountId,transfer},qs.editId);
  if(err)return uiError(err);
  toast(wasEdit?"Cambios guardados":`${type} guardado: ${euro.format(amount)}`);
  if(!keepOpen)closeQuickSheet();
@@ -278,7 +288,7 @@ export function initQuickSheet(){
  document.addEventListener("click",event=>{
   if(!el("qsCategoryOptions").hidden&&!el("qsCategoryPicker").contains(event.target))setQsCategoryOptionsOpen(false);
  });
- el("qsAccount").onchange=updateQuickAccountHint;
+ el("qsAccount").onchange=updateQuickAccountHint;el("qsTransfer").onchange=syncQuickTransfer;
  el("qsDate").addEventListener("change",syncQuickDateButtons);
  el("quickSheet").querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{
   el("qsDate").value=addDaysISO(todayISO(),Number(b.dataset.day));

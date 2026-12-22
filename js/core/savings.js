@@ -1,5 +1,5 @@
 // @ts-check
-// Tasa de ahorro por meses y años, y reparto del crecimiento del patrimonio entre ahorro propio y mercado.
+// Tasa de ahorro por meses y por tramos de meses.
 import { statAmount } from "./accounts.js";
 
 /**
@@ -38,24 +38,38 @@ export function savingsBetween(movements,fromYm,toYm){
 }
 
 /**
- * Cuánto ha crecido el patrimonio desde `fromDate` y qué parte se debe al mercado (lo que ganan o pierden los fondos sin
- * contar lo aportado) y qué parte al ahorro propio (el resto: lo que se mete, más los intereses de las cuentas).
- * Usa el histórico diario {date,value,invested,funds}. El punto de partida es el guardado más cercano a `fromDate`; si queda a más
- * de una semana (el histórico empieza después o tiene huecos), `partial` lo indica.
- * @param {{date:string,value:number,invested:number,funds:number}[]} history @param {string} fromDate
+ * Qué hizo distinto un mes: sus totales frente a la media de `baselineYms` (otros meses, sin él) y las categorías que
+ * más se desvían de su propia media, cada una con su movimiento más grande del mes.
+ * @param {any[]} movements @param {string} ym @param {string[]} baselineYms
  */
-export function growthBreakdown(history,fromDate){
- const h=(history||[]).filter(p=>p&&p.date).slice().sort((a,b)=>a.date.localeCompare(b.date));
- if(h.length<2)return null;
- const end=h[h.length-1];
- // Vale el último punto anterior si está a una semana como mucho; si no, el primero posterior (y se avisa si queda lejos).
- const day=iso=>Date.parse(iso+"T00:00:00Z")/864e5,target=day(fromDate);
- let before=null,after=null;
- for(const p of h){if(p.date<=fromDate)before=p;else{after=p;break}}
- const start=before&&(target-day(before.date)<=7||!after)?before:after||before;
- const partial=!Number.isFinite(target)||Math.abs(day(start.date)-target)>7;
- if(start.date>=end.date)return null;
- const gain=p=>(Number(p.funds)||0)-(Number(p.invested)||0);
- const total=(Number(end.value)||0)-(Number(start.value)||0),market=gain(end)-gain(start);
- return{from:start.date,to:end.date,partial,total,market,saving:total-market};
+export function explainMonth(movements,ym,baselineYms){
+ const base=baselineYms.filter(m=>m!==ym),n=base.length;
+ const month=totals(movements,x=>String(x.date||"").slice(0,7)===ym);
+ const baseSet=new Set(base),all=totals(movements,x=>baseSet.has(String(x.date||"").slice(0,7)));
+ const avgIncome=n?all.income/n:0,avgExpense=n?all.expense/n:0;
+ /** @param {string} type */
+ const byCategory=type=>{
+   /** @type {Map<string,{amount:number,base:number,top:any}>} */
+   const map=new Map();
+   for(const m of movements){
+     if(m.type!==type)continue;
+     const key=String(m.date||"").slice(0,7),mine=key===ym;
+     if(!mine&&!baseSet.has(key))continue;
+     const v=statAmount(m);if(!v)continue;
+     const id=m.categoryId||"",row=map.get(id)||{amount:0,base:0,top:null};
+     if(mine){row.amount+=v;if(!row.top||v>statAmount(row.top))row.top=m}else row.base+=v;
+     map.set(id,row);
+   }
+   return [...map].map(([categoryId,r])=>({categoryId,amount:r.amount,avg:n?r.base/n:0,diff:r.amount-(n?r.base/n:0),
+     top:r.top?{description:String(r.top.description||""),amount:statAmount(r.top)}:null}));
+ };
+ // Solo cuentan las desviaciones en el mismo sentido que el total y con peso: al menos 20 € y un 15 % de la diferencia.
+ /** @param {ReturnType<typeof byCategory>} rows @param {number} totalDiff */
+ const notable=(rows,totalDiff)=>{
+   const sign=totalDiff<0?-1:1,min=Math.max(20,Math.abs(totalDiff)*0.15);
+   return rows.filter(r=>r.diff*sign>=min).sort((a,b)=>(b.diff-a.diff)*sign).slice(0,3);
+ };
+ const expenseDiff=month.expense-avgExpense,incomeDiff=month.income-avgIncome;
+ return{ym,...month,months:n,avgIncome,avgExpense,expenseDiff,incomeDiff,
+  expenseCategories:n?notable(byCategory("Gasto"),expenseDiff):[],incomeCategories:n?notable(byCategory("Ingreso"),incomeDiff):[]};
 }
