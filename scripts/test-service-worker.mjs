@@ -180,7 +180,7 @@ const route = (path, mode = "cors", method = "GET") => run("routeFor")({ url: ne
 
 await test("PRECACHE incluye todos los ficheros propios que carga la app", () => {
   const precache = run("PRECACHE");
-  const modules = ["js", "js/core"].flatMap(dir => readdirSync(join(root, dir)).filter(f => f.endsWith(".js")).map(f => `./${dir}/${f}`));
+  const modules = ["js", "js/core", "js/data", "js/pages", "js/ui"].flatMap(dir => readdirSync(join(root, dir)).filter(f => f.endsWith(".js")).map(f => `./${dir}/${f}`));
   const html = readFileSync(join(root, "index.html"), "utf8");
   const local = [...html.matchAll(/(?:src|href)="((?:css|js|vendor)\/[^"]+)"/g)].map(m => `./${m[1]}`);
   for (const file of [...modules, ...local, "./icons.svg", "./index.html", "./firebase-config.js", "./push-config.js"]) {
@@ -196,7 +196,7 @@ await test("PRECACHE incluye todos los ficheros propios que carga la app", () =>
 await test("la app se pide a la red primero; iconos y librerías, a la caché", () => {
   assert.equal(route("./", "navigate"), "page");
   assert.equal(route("./?page=assets", "navigate"), "page");
-  for (const path of ["./index.html", "./js/app.js", "./js/core/sync.js", "./css/app.css", "./icons.svg", "./firebase-config.js"]) assert.equal(route(path), "app", path);
+  for (const path of ["./index.html", "./js/app.js", "./js/core/sync.js", "./js/data/persistence.js", "./js/pages/dashboard.js", "./js/ui/charts.js", "./css/app.css", "./icons.svg", "./firebase-config.js"]) assert.equal(route(path), "app", path);
   for (const path of ["./vendor/chart.umd.min.js", "./vendor/xlsx.full.min.js", "./icon-192.png?v=12", "./manifest.webmanifest?v=12", "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js"]) assert.equal(route(path), "static", path);
   for (const path of ["./prices.json", "./js/dev/firebase-mock.js", "./js/dev/demo-data.json", "https://firestore.googleapis.com/x", "https://fonts.googleapis.com/css2"]) assert.equal(route(path), "network", path);
   assert.equal(route("./js/app.js", "cors", "POST"), "network");

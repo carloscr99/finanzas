@@ -5,7 +5,7 @@
 // Los ficheros propios de la app (index.html, css/, js/, icons.svg) se piden a la red en cada apertura (con revalidación,
 // así nunca se mezclan ficheros de dos versiones) y la caché solo se usa sin conexión: no hace falta subir CACHE al cambiarlos.
 // Al añadir un módulo nuevo en js/ hay que apuntarlo aquí (la prueba scripts/test-service-worker.mjs lo comprueba).
-const CACHE = "finanzas-v17";
+const CACHE = "finanzas-v18";
 const BADGE_CACHE = "finanzas-notification-badge";
 const APP_FILES = [
   "./",
@@ -106,8 +106,9 @@ function routeFor(req) {
   if (url.origin === self.location.origin) {
     const path = scopePath(url);
     if (path === null) return "network";
-    // Código de la app: red primero (revalidando), caché sin conexión. El simulador de pruebas (js/dev/) nunca se guarda.
-    if (path === "" || path === "index.html" || /^(css\/[\w-]+\.css|js\/(core\/)?[\w-]+\.js|icons\.svg|firebase-config\.js|push-config\.js)$/.test(path)) return "app";
+    // Código de la app, con todas sus carpetas (js/, js/core, js/data, js/pages, js/ui): red primero (revalidando), caché sin
+    // conexión. Si una carpeta se queda fuera, el navegador guarda esos módulos 10 minutos y tras publicar conviven con un index.html nuevo. El simulador de pruebas (js/dev/) nunca se guarda.
+    if (path === "" || path === "index.html" || /^(css\/[\w-]+\.css|js\/(?:(?:core|data|pages|ui)\/)?[\w-]+\.js|icons\.svg|firebase-config\.js|push-config\.js)$/.test(path)) return "app";
     // Iconos, manifest y librerías fijadas de vendor/: caché primero.
     if (/^(manifest\.webmanifest|icon-192\.png|icon-512\.png|icon-maskable\.png|badge-96\.png|apple-touch-icon\.png|vendor\/[\w.-]+\.js)$/.test(path)) return "static";
     // Todo lo demás (prices.json, js/dev/…) va directo a la red.
