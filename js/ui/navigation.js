@@ -19,6 +19,7 @@ export function showPage(name,scrollBehavior="smooth"){
    b.classList.toggle("active",active);
    if(b.closest("nav")){if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}
  });
+ ["navAdd","fabAdd"].forEach(id=>{const label=name==="split"?"Añadir gasto compartido":"Añadir movimiento";el(id).setAttribute("aria-label",label);if(el(id).title)el(id).title=label});
  window.scrollTo({top:0,behavior:scrollBehavior});
  if(name==="dashboard"){layoutDashboardCards();setTimeout(renderCharts,20)}
  if(name==="assets")setTimeout(drawNetWorthChart,20);
@@ -48,6 +49,7 @@ export function initNavigation(){
   if(el("movementDiscardDialog").open){el("movementDiscardDialog").close("cancel");syncBackTrap()}
   else if(el("splitHelp")?.open){el("splitHelp").close();syncBackTrap()}
   else if(window.Swal?.isVisible()){Swal.close();syncBackTrap()}
+  else if(el("splitExpenseSheet")&&!el("splitExpenseSheet").hidden){el("closeSplitExpense").click();syncBackTrap()}
   else if(document.querySelector(".chart-pop")){document.querySelectorAll(".chart-pop").forEach(p=>p.remove());syncBackTrap()}
   else if(sheetIsOpen())requestCloseQuickSheet();
   else if(currentPage!=="dashboard")showPage(SUBPAGES.includes(currentPage)&&isMobile()?"more":"dashboard");

@@ -7,10 +7,11 @@ import { escapeHtml, euro } from "../core/format.js";
 import { normText } from "../core/text.js";
 import { defaultAccount, investmentCategoryUsesUnits, renderAccountSelect, renderInvestmentAssetSelect, updateQuickAccountHint, updateUnitsHint } from "../data/portfolio.js";
 import { deleteMovementById, persistMovement } from "../pages/movements.js";
+import { splitAddAction } from "../pages/split.js";
 import { uiConfirm, uiError } from "./dialogs.js";
 import { el, isMobile, parseAmount, toast } from "./dom.js";
 import { catIconSvg } from "./icon-picker.js";
-import { sheetIsOpen, syncBackTrap } from "./navigation.js";
+import { currentPage, sheetIsOpen, syncBackTrap } from "./navigation.js";
 
 // categoryTouched: el usuario ha elegido la categoría a mano; categorySuggested: la ha puesto la app por el concepto.
 const qs={editId:null,initialValues:"",lastAmountInput:"",categoryTouched:false,categorySuggested:false};
@@ -240,7 +241,7 @@ async function quickDelete(){
 // Enganche de eventos y arranque de este apartado (lo llama js/app.js una sola vez).
 export function initQuickSheet(){
  // Hoja rápida de alta, barra inferior con "+", filtro de periodo y filtros plegables
- [el("navAdd"),el("fabAdd")].forEach(b=>b.onclick=()=>openQuickSheet(null));
+ [el("navAdd"),el("fabAdd")].forEach(b=>b.onclick=()=>currentPage==="split"?splitAddAction():openQuickSheet(null)); // en Gastos compartidos el «+» añade un gasto del grupo
  el("qsClose").onclick=requestCloseQuickSheet;el("sheetBackdrop").onclick=requestCloseQuickSheet;
  el("qsSave").onclick=()=>quickSave(false);el("qsSaveMore").onclick=()=>quickSave(true);el("qsDelete").onclick=quickDelete;
  el("qsType").onchange=()=>{qs.categoryTouched=false;qs.categorySuggested=false;renderQsCategories();applyCategorySuggestion();updateQuickAccountHint()};

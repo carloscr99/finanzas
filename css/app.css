@@ -348,6 +348,9 @@ button.primary:focus-visible,button.secondary:focus-visible,button.danger:focus-
 #sxPeople input:checked+.split-track::after{transform:translateX(18px)}
 #sxPeople input:focus-visible+.split-track{outline:2px solid var(--ring);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.split-track,.split-track::after{transition:none}}
+.split-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}#page-split .split-panel-head h2{margin:0}.split-panel-head button{gap:4px}
+#splitExpenseSheet .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#splitExpenseSheet .form-grid>div:first-child{grid-column:1/-1}
+#splitExpenseSheet .footer-tools button.primary{flex:1}
 .split-choices-head{display:flex;align-items:center;gap:8px}.split-choices-head .field-label{margin:0 auto 0 0}
 .split-people-editor{display:grid;gap:8px;margin-bottom:10px;max-width:420px}
 .split-people-editor .split-person-row{display:flex;gap:8px;align-items:center}.split-people-editor input{flex:1;min-width:0}
@@ -375,7 +378,7 @@ button.primary:focus-visible,button.secondary:focus-visible,button.danger:focus-
 #splitHelp form{position:sticky;bottom:-22px;margin:14px -22px -22px;padding:12px 22px 18px;background:var(--panel);border-top:1px solid var(--border);display:flex;justify-content:flex-end}
 #splitHelp form button{min-height:44px}
 @media(max-width:1200px), (max-width:1366px) and (any-hover:none){
- .split-head{flex-direction:column}.split-head .footer-tools{width:100%}.split-head .footer-tools button{flex:1}.split-head .footer-tools .split-help-btn{flex:none}
+ .split-head{flex-direction:column}.split-head .footer-tools{width:100%}.split-head .footer-tools>button{flex:1}.split-head .footer-tools>.split-help-btn{flex:none}.split-head .footer-tools .page-head-actions{margin-left:auto}
  #splitCards{grid-template-columns:repeat(2,minmax(0,1fr))}
  #page-split .form-grid{grid-template-columns:1fr 1fr}#page-split .form-grid>div:first-child{grid-column:1/-1}
  .split-person ul{padding-left:4px}
@@ -814,12 +817,12 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
    inset:0;width:min(560px,calc(100% - 40px));margin:auto;padding:22px;
    border:1px solid var(--border);border-radius:26px;box-shadow:var(--shadow);
  }
- #quickSheet{
+ :is(#quickSheet,#splitExpenseSheet){
    top:50%;bottom:auto;width:min(560px,calc(100% - 40px));padding:22px;
    border:1px solid var(--border);border-radius:26px;transform:translate(-50%,calc(-50% + 12px));
  }
- #quickSheet.open{transform:translate(-50%,-50%)}
- :is(#assetDetail,#quickSheet) .sheet-handle{display:none}
+ :is(#quickSheet,#splitExpenseSheet).open{transform:translate(-50%,-50%)}
+ :is(#assetDetail,#quickSheet,#splitExpenseSheet) .sheet-handle{display:none}
  .fab{background:var(--action-blue);color:#fff}
  #categoryList{display:grid;gap:0;padding-top:6px;border-top:1px solid var(--border)}
  #categoryList .chip{

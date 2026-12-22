@@ -42,7 +42,7 @@ export function goToSplitGroup(groupId){
 // ---------- Pintado ----------
 export function renderSplit(){
  if(!el("page-split"))return;
- const group=openGroup();if(!group)openGroupId=null;
+ const group=openGroup();if(!group){openGroupId=null;closeExpenseSheet()}
  el("splitHome").hidden=!!group;el("splitDetail").hidden=!group;
  const notice=el("splitNotice"),denied=splitsStatus==="denied";
  notice.hidden=splitsStatus==="ready"||splitsStatus==="loading";
@@ -117,16 +117,47 @@ function renderExpensePeople(group,expense){
  updateExpenseHint();
 }
 function updateExpenseHint(){
- const n=el("sxPeople").querySelectorAll("input:checked").length,cents=toCents(parseAmount(el("sxAmount").value));
- el("sxHint").textContent=!n?"Marca al menos una persona.":cents>0?`${n===1?"Lo paga entero una persona":`A partes iguales entre ${n}`}: ${money(Math.floor(cents/n))}${cents%n?" (el céntimo que sobra se reparte solo)":""} cada uno.`:`Se reparte a partes iguales entre ${n===1?"una persona":`las ${n} personas`} marcadas. Si el regalo es para alguien del grupo, desmárcalo.`;
+ const names=[...el("sxPeople").querySelectorAll("input:checked")].map(i=>i.closest("label").querySelector(".split-name").textContent.replace(/ \(tú\)$/,""));
+ const n=names.length,cents=toCents(parseAmount(el("sxAmount").value)),base=Math.floor(cents/n),extra=cents%n;
+ const list=a=>a.length>1?`${a.slice(0,-1).join(", ")} y ${a.at(-1)}`:a[0];
+ el("sxHint").textContent=!n?"Activa al menos a una persona."
+  :cents<=0?`Se reparte a partes iguales entre ${n===1?"una persona":`las ${n} personas`} activadas. Si el regalo es para alguien del grupo, desactívalo.`
+  :n===1?`Todo le toca a ${names[0]}: ${money(cents)}.`
+  :!extra?`A partes iguales entre ${n}: ${money(base)} cada uno.`
+  :`Entre ${n} no sale exacto: ${list(names.slice(0,extra))} ${extra>1?"ponen":"pone"} ${money(base+1)} y ${list(names.slice(extra))} ${n-extra>1?"ponen":"pone"} ${money(base)}.`;
 }
 function resetExpenseForm(){
  editingExpenseId=null;
  el("sxDesc").value="";el("sxAmount").value="";el("sxDate").value=todayISO();
  el("sxPeople").innerHTML="";el("sxPaidBy").innerHTML="";
- el("splitExpenseTitle").textContent="Añadir gasto";el("saveSplitExpense").textContent="Añadir gasto";el("deleteSplitExpense").hidden=true;
- el("splitExpenseDetails").open=false;
+ el("splitExpenseTitle").textContent="Nuevo gasto compartido";el("saveSplitExpense").textContent="Añadir gasto";el("deleteSplitExpense").hidden=true;
  const group=openGroup();if(group)renderExpensePeople(group);
+}
+// El formulario de gasto es una hoja como la de los movimientos: se abre con el «+» o tocando un gasto.
+let expenseSheetTimer=null,expenseSheetOpener=null;
+function openExpenseSheet(){
+ const sheet=el("splitExpenseSheet"),backdrop=el("splitSheetBackdrop");
+ clearTimeout(expenseSheetTimer);expenseSheetOpener=document.activeElement;
+ backdrop.hidden=false;sheet.hidden=false;document.body.style.overflow="hidden";sheet.scrollTop=0;
+ void sheet.offsetHeight; // reflow para que la transición de entrada arranque desde display:none
+ backdrop.classList.add("open");sheet.classList.add("open");
+ if(!editingExpenseId)el("sxDesc").focus({preventScroll:true});
+}
+function closeExpenseSheet(){
+ const sheet=el("splitExpenseSheet"),backdrop=el("splitSheetBackdrop");
+ if(sheet.hidden)return;
+ sheet.classList.remove("open");backdrop.classList.remove("open");document.body.style.overflow="";
+ if(sheet.contains(document.activeElement))/** @type {HTMLElement} */(document.activeElement).blur();
+ expenseSheetOpener?.focus?.({preventScroll:true});expenseSheetOpener=null;
+ clearTimeout(expenseSheetTimer);
+ expenseSheetTimer=setTimeout(()=>{sheet.hidden=true;backdrop.hidden=true;resetExpenseForm()},160);
+}
+// El «+» general, cuando se está en Gastos compartidos: gasto nuevo en el grupo abierto o, sin grupo, el alta de grupo.
+export function splitAddAction(){
+ if(openGroup()){resetExpenseForm();openExpenseSheet();return}
+ if(splitsStatus!=="ready")return;
+ toast(splitGroups.length?"Abre un grupo para añadirle un gasto, o crea uno nuevo":"Crea primero un grupo");
+ el("splitGroupDetails").open=true;el("splitGroupDetails").scrollIntoView({behavior:"smooth",block:"start"});el("sgName").focus({preventScroll:true});
 }
 function editExpense(id){
  const group=openGroup(),e=group?.expenses?.find(x=>x.id===id);if(!e)return;
@@ -134,7 +165,7 @@ function editExpense(id){
  el("sxDesc").value=e.description;el("sxAmount").value=String(fromCents(e.amountCents)).replace(".",",");el("sxDate").value=e.date;
  renderExpensePeople(group,e);
  el("splitExpenseTitle").textContent="Editar gasto";el("saveSplitExpense").textContent="Guardar cambios";el("deleteSplitExpense").hidden=false;
- el("splitExpenseDetails").open=true;el("splitExpenseDetails").scrollIntoView({behavior:"smooth",block:"start"});
+ openExpenseSheet();
 }
 // Si ya hay un movimiento apuntado con ese importe (a mano o por Apple Pay), se ofrece usarlo en vez de duplicarlo.
 async function pickExistingMovement(group,type,cents,date,what){
@@ -158,14 +189,14 @@ async function saveExpense(){
  const current=splitGroups.find(g=>g.id===groupId);if(!current)return;
  persistGroup({...current,expenses:prev?current.expenses.map(e=>e.id===prev.id?expense:e):[...(current.expenses||[]),expense]});
  toast(prev?"Gasto actualizado":`Gasto añadido: ${money(amountCents)}`);
- resetExpenseForm();
+ closeExpenseSheet();
 }
 async function deleteExpense(){
  const group=openGroup(),e=group?.expenses?.find(x=>x.id===editingExpenseId);if(!e)return;
  if(!(await uiConfirm("Los saldos del grupo se recalculan sin este gasto.",{title:`¿Borrar «${e.description}»?`,danger:true,confirmText:"Borrar"})))return;
  const current=splitGroups.find(g=>g.id===group.id);if(!current)return;
  persistGroup({...current,expenses:current.expenses.filter(x=>x.id!==e.id)});
- toast("Gasto borrado");resetExpenseForm();
+ toast("Gasto borrado");closeExpenseSheet();
 }
 
 // ---------- Pagos ----------
@@ -271,7 +302,9 @@ export function initSplit(){
  el("splitBack").onclick=()=>{openGroupId=null;cancelGroupEdit();renderSplit();window.scrollTo({top:0})};
  el("splitShare").onclick=shareGroup;el("splitEdit").onclick=editGroup;
  document.querySelectorAll("[data-split-help]").forEach(b=>b.onclick=()=>{el("splitHelp").showModal();el("splitHelp").scrollTop=0});
- el("saveSplitExpense").onclick=saveExpense;el("cancelSplitExpense").onclick=resetExpenseForm;el("deleteSplitExpense").onclick=deleteExpense;
+ el("saveSplitExpense").onclick=saveExpense;el("closeSplitExpense").onclick=closeExpenseSheet;el("splitSheetBackdrop").onclick=closeExpenseSheet;el("addSplitExpense").onclick=splitAddAction;
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!el("splitExpenseSheet").hidden&&!window.Swal?.isVisible())closeExpenseSheet()});
+ el("deleteSplitExpense").onclick=deleteExpense;
  el("sxAmount").addEventListener("input",updateExpenseHint);
  el("sxAll").onclick=()=>{el("sxPeople").querySelectorAll("input").forEach(i=>{i.checked=true});updateExpenseHint()};
  el("sxNone").onclick=()=>{el("sxPeople").querySelectorAll("input").forEach(i=>{i.checked=false});updateExpenseHint()};

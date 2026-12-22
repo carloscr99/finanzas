@@ -423,20 +423,7 @@
           <div class="footer-tools"><button type="button" class="primary" id="splitShare">Compartir resumen</button><button type="button" class="secondary" id="splitEdit">Editar grupo</button><button type="button" class="secondary icon-btn split-help-btn" data-split-help aria-label="Cómo funciona" title="Cómo funciona">?</button></div></div>
         <div class="summary-grid" id="splitCards"></div>
         <div class="panel"><h2>Para quedar en paz</h2><div id="splitSettle"></div></div>
-        <details class="panel section-gap" id="splitExpenseDetails">
-          <summary id="splitExpenseTitle">Añadir gasto</summary>
-          <div class="form-grid section-gap">
-            <div><label for="sxDesc">Concepto</label><input id="sxDesc" placeholder="Ej. Regalo de la abuela" autocomplete="off"></div>
-            <div><label for="sxAmount">Importe (€)</label><input id="sxAmount" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
-            <div><label for="sxDate">Fecha</label><input id="sxDate" type="date"></div>
-            <div><label for="sxPaidBy">Lo pagó</label><select id="sxPaidBy"></select></div>
-          </div>
-          <div class="split-choices-head section-gap"><span class="field-label">Quién entra</span><button type="button" class="secondary small" id="sxAll">Todos</button><button type="button" class="secondary small" id="sxNone">Ninguno</button></div>
-          <div id="sxPeople" class="goal-asset-choices"></div>
-          <div class="inline-note section-gap" id="sxHint"></div>
-          <div class="footer-tools section-gap"><button type="button" class="primary" id="saveSplitExpense">Añadir gasto</button><button type="button" class="secondary" id="cancelSplitExpense">Cancelar</button><button type="button" class="danger" id="deleteSplitExpense" hidden>Borrar gasto</button></div>
-        </details>
-        <div class="panel section-gap"><h2>Gastos</h2><div id="splitExpenses"></div></div>
+        <div class="panel section-gap"><div class="split-panel-head"><h2>Gastos</h2><button type="button" class="primary small" id="addSplitExpense"><svg class="ico sm" aria-hidden="true"><use href="#i-plus"/></svg>Añadir gasto</button></div><div id="splitExpenses"></div></div>
         <div class="panel section-gap"><h2>Por persona</h2><div id="splitPeople"></div></div>
         <div class="panel section-gap"><h2>Pagos hechos</h2><div id="splitPayments"></div>
           <details class="split-inline-form" id="splitPaymentDetails">
@@ -472,8 +459,8 @@
         <h3>1. Crea un grupo</h3>
         <p>Uno por ocasión, por ejemplo «Navidad 2026». Abre «Nuevo grupo», ponle nombre y añade a las personas; la primera eres tú. Toca un grupo de la lista para entrar. Dentro, con «Editar grupo» puedes cambiarlo o borrarlo; a quien ya tenga gastos o pagos no se le puede quitar.</p>
         <h3>2. Apunta cada gasto</h3>
-        <p>En «Añadir gasto» indica el concepto, el importe, la fecha, quién lo pagó y quién entra. Cada gasto puede tener participantes distintos.</p>
-        <p>Se reparte a partes iguales entre los marcados. Si no sale exacto, los céntimos que sobran les tocan a los primeros de la lista: 100 € entre 3 son 33,34 + 33,33 + 33,33. Toca un gasto de la lista para cambiarlo o borrarlo.</p>
+        <p>Dentro del grupo, pulsa el botón + (o «Añadir gasto») e indica el concepto, el importe, la fecha, quién lo pagó y quién entra. Cada gasto puede tener participantes distintos.</p>
+        <p>Se reparte a partes iguales entre los que dejes activados. Si no sale exacto, los céntimos que sobran les tocan a los primeros de la lista: 100 € entre 3 son 33,34 + 33,33 + 33,33. Toca un gasto de la lista para cambiarlo o borrarlo.</p>
         <h3>3. Mira cómo va</h3>
         <ul>
           <li><b>Total:</b> la suma de todos los gastos del grupo.</li>
@@ -543,6 +530,21 @@
 </div>
 
 <button class="fab" id="fabAdd" aria-label="Añadir movimiento" title="Añadir movimiento" hidden><svg class="ico" aria-hidden="true" style="stroke-width:2.5"><use href="#i-plus"/></svg></button>
+<div class="sheet-backdrop" id="splitSheetBackdrop" hidden></div>
+<section class="sheet" id="splitExpenseSheet" hidden role="dialog" aria-modal="true" aria-labelledby="splitExpenseTitle">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head"><h2 id="splitExpenseTitle">Nuevo gasto compartido</h2><button type="button" class="icon-btn" id="closeSplitExpense" aria-label="Cerrar"><svg class="ico sm" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="form-grid">
+    <div><label for="sxDesc">Concepto</label><input id="sxDesc" placeholder="Ej. Regalo de la abuela" autocomplete="off"></div>
+    <div><label for="sxAmount">Importe (€)</label><input id="sxAmount" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+    <div><label for="sxDate">Fecha</label><input id="sxDate" type="date"></div>
+    <div><label for="sxPaidBy">Lo pagó</label><select id="sxPaidBy"></select></div>
+  </div>
+  <div class="split-choices-head section-gap"><span class="field-label">Quién entra</span><button type="button" class="secondary small" id="sxAll">Todos</button><button type="button" class="secondary small" id="sxNone">Ninguno</button></div>
+  <div id="sxPeople" class="goal-asset-choices"></div>
+  <div class="inline-note section-gap" id="sxHint"></div>
+  <div class="footer-tools section-gap"><button type="button" class="primary" id="saveSplitExpense">Añadir gasto</button><button type="button" class="danger" id="deleteSplitExpense" hidden>Borrar gasto</button></div>
+</section>
 <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
 <section class="sheet" id="quickSheet" hidden role="dialog" aria-modal="true" aria-labelledby="qsTitle">
   <div class="sheet-handle" id="sheetHandle"></div>

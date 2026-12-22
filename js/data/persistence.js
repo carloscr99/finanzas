@@ -80,7 +80,8 @@ function markFirebaseReceived(){
  syncInfo.checkedAt=Date.now();syncInfo.awaiting=false;syncInfo.readError="";renderSyncStatus();
 }
 function initSyncControls(){
- document.querySelectorAll(".page > .page-head").forEach(head=>{
+ // En Gastos compartidos las cabeceras van dentro de la lista y del detalle, no colgando de la página.
+ document.querySelectorAll(".page > .page-head, #page-split .page-head").forEach(head=>{
    const control=document.createElement("details");control.className="sync-control";control.name="firebase-sync";
    control.innerHTML=`<summary aria-label="Sincronización: pendiente de comprobar. Ver detalle"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use data-sync-icon href="#i-sync-download"/><g class="sync-motion"><path d="M9 15a3 3 0 0 1 5-2l1 1m0-2v2h-2M15 17a3 3 0 0 1-5 2l-1-1m0 2v-2h2"/></g></svg></summary>
      <article class="sync-panel" aria-label="Estado de sincronización">
@@ -93,13 +94,13 @@ function initSyncControls(){
    if(!top)head.classList.add("sync-page-head");
    const actions=document.createElement("div");actions.className="page-head-actions";
    if(top)actions.append(el("dashboardPrivacyToggle"));
-   actions.append(control);(top||head).append(actions);
+   actions.append(control);(top||head.querySelector(".footer-tools")||head).append(actions);
    control.querySelector(".sync-close").addEventListener("click",()=>{control.open=false;control.querySelector("summary").focus()});
    control.querySelector(".sync-check").addEventListener("click",()=>refreshFirebaseState({retry:true}));
    control.addEventListener("toggle",()=>{if(control.open)document.querySelectorAll(".sync-control").forEach(other=>{if(other!==control)other.open=false})});
  });
  el("syncWarningAction").addEventListener("click",()=>{
-   const control=document.querySelector(".page.active .sync-control");if(!control)return;
+   const control=[...document.querySelectorAll(".page.active .sync-control")].find(c=>c.getClientRects().length);if(!control)return; // la visible: una página puede tener más de una cabecera
    control.open=true;control.querySelector("summary").focus();
  });
  document.addEventListener("click",event=>{document.querySelectorAll(".sync-control[open]").forEach(control=>{if(!control.contains(event.target)&&!event.target.closest("#syncWarningAction"))control.open=false})});
