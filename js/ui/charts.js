@@ -153,9 +153,20 @@ function drawSavingsRateChart(){
  const labels=rows.map(r=>{const [y,m]=r.ym.split("-").map(Number);return `${months[m-1].slice(0,3)} ${String(y).slice(2)}`});
  // Un mes desastroso (mucho gasto con poco ingreso) no debe aplastar el resto: el eje se corta en −100 %.
  const shown=rows.map(r=>r.rate===null?null:Math.max(-1,r.rate)*100);
- const fill=rows.map((r,i)=>{const c=r.rate!==null&&r.rate<0?colors.Gasto:colors.Ingreso;return i===12?withAlpha(c,0.4):c});
+ const barStyle=()=>{
+   const selected=rows.findIndex(r=>r.ym===explainedYm);
+   return{
+     backgroundColor:rows.map((r,i)=>{
+       const color=r.rate<0?colors.Gasto:colors.Ingreso,current=i===rows.length-1;
+       if(i===selected)return color;
+       if(selected>=0)return withAlpha(color,current?0.18:0.28);
+       return current?withAlpha(color,0.4):color;
+     }),
+     borderWidth:rows.map((_,i)=>i===selected?2:0),
+   };
+ };
  mountChart("savingsRateChart",{data:{labels,datasets:[
-   {type:"bar",label:"Tasa de ahorro",data:shown,backgroundColor:fill,borderRadius:6,order:2,borderColor:tok("--text"),borderWidth:rows.map(r=>r.ym===explainedYm?2:0)},
+   {type:"bar",label:"Tasa de ahorro",data:shown,minBarLength:3,borderRadius:6,order:2,borderColor:tok("--text"),...barStyle()},
    {type:"line",label:"Media de 12 meses",data:rows.map(()=>avg===null?null:avg*100),borderColor:tok("--chart-neutral"),borderDash:[5,4],borderWidth:2,pointRadius:0,pointHoverRadius:0,order:1}]},
   options:{responsive:true,maintainAspectRatio:false,animation:{duration:250},interaction:{mode:"index",axis:"x",intersect:false},
    plugins:{legend:{display:false},tooltip:{...savingsTooltip,filter:item=>item.datasetIndex===0,callbacks:{
@@ -164,7 +175,13 @@ function drawSavingsRateChart(){
       :[` Tasa de ahorro: ${pct(r.rate)}`,` Ingresos: ${euro.format(r.income)}`,` Gastos: ${euro.format(r.expense)}`,` Ahorrado: ${euro.format(r.saved)}`,` De ello, invertido: ${euro.format(r.investment)}`]}}}},
    scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true}},y:{suggestedMin:0,suggestedMax:50,ticks:{callback:v=>`${v} %`}}},
    // Se actualiza el gráfico en vez de recrearlo: destruirlo dentro de su propio clic hace fallar a Chart.js.
-   onClick:(e,els,chart)=>{if(!els.length)return;const ym=rows[els[0].index].ym;explainedYm=explainedYm===ym?"":ym;chart.data.datasets[0].borderWidth=rows.map(r=>r.ym===explainedYm?2:0);chart.update("none");renderMonthExplain(rows)},
+   onClick:(e,els,chart)=>{
+     if(!els.length)return;
+     const ym=rows[els[0].index].ym;
+     explainedYm=explainedYm===ym?"":ym;
+     Object.assign(chart.data.datasets[0],barStyle());
+     chart.update("none");renderMonthExplain(rows);
+   },
    onHover:pointerCursor}});
  renderMonthExplain(rows);
 }
