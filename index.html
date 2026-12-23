@@ -248,9 +248,23 @@
         </div>
         <div class="inline-note section-gap">Los recurrentes se generan cuando abres la aplicación o pulsas “Generar pendientes”. No se ejecutan en segundo plano porque esta versión funciona sin servidor.</div>
       </div>
-      <div class="panel section-gap">
-        <div class="page-head" style="margin-bottom:8px"><div><h2 style="margin:0">Recurrentes activos</h2></div><button class="secondary" id="generateRecurring">Generar pendientes</button></div>
-        <div class="table-wrap"><table><thead><tr><th>Concepto</th><th>Tipo</th><th>Categoría</th><th>Importe</th><th>Frecuencia</th><th>Próxima</th><th></th></tr></thead><tbody id="recurringTable"></tbody></table></div>
+      <div class="panel section-gap recurring-list">
+        <div class="recurring-list-head">
+          <h2 id="recurringListTitle">Recurrentes activos</h2>
+          <button type="button" class="secondary" id="generateRecurring">Generar pendientes</button>
+        </div>
+        <div class="table-wrap">
+          <table class="recurring-table" role="table" aria-labelledby="recurringListTitle">
+            <thead role="rowgroup"><tr role="row">
+              <th scope="col" role="columnheader">Concepto</th>
+              <th scope="col" role="columnheader">Tipo y categoría</th>
+              <th scope="col" role="columnheader" class="recurring-amount">Importe y frecuencia</th>
+              <th scope="col" role="columnheader">Próxima fecha</th>
+              <th scope="col" role="columnheader" class="recurring-actions-heading">Acciones</th>
+            </tr></thead>
+            <tbody id="recurringTable" role="rowgroup"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 

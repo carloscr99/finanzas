@@ -85,19 +85,38 @@ export function checkPendingRecurring(){
  generateRecurring(false);
 }
 function recurringNextCell(r){
- if(recurringEnded(r))return `<span class="muted">Terminado</span><br><small class="muted">último ${formatDate(r.endDate)}</small>`;
- if(!r.endDate)return formatDate(r.nextDate);
+ if(recurringEnded(r))return `<strong>Terminado</strong><small>Último pago · ${formatDate(r.endDate)}</small>`;
+ const next=r.nextDate?`<time datetime="${escapeHtml(r.nextDate)}">${formatDate(r.nextDate)}</time>`:"—";
  const n=recurringRemaining(r);
- return `${formatDate(r.nextDate)}<br><small class="muted">${n===1?"último pago":`quedan ${n} · hasta ${formatDate(r.endDate)}`}</small>`;
+ const ending=r.endDate?`<small>${n===1?"Último pago":`Quedan ${n} · hasta ${formatDate(r.endDate)}`}</small>`:"";
+ return `<span class="recurring-date-label">Próxima fecha</span>${next}${ending}`;
+}
+function recurringRow(r){
+ const account=movementAccountTag(r),paused=r.active===false,id=escapeHtml(r.id);
+ const toggle=paused?iconBtn("secondary",`data-toggle="${id}"`,"i-play","Activar"):iconBtn("secondary",`data-toggle="${id}"`,"i-pause","Pausar");
+ return `<tr role="row" class="recurring-row">
+   <th scope="row" role="rowheader" class="recurring-concept">
+     <span>${escapeHtml(r.description)}</span>${account?`<small>${escapeHtml(account)}</small>`:""}${paused?'<small class="recurring-paused">En pausa</small>':""}
+   </th>
+   <td role="cell" class="recurring-category">
+     <div class="recurring-tags"><span class="pill ${escapeHtml(r.type)}">${escapeHtml(r.type)}</span>${catLabel(getCat(r.categoryId))}</div>
+   </td>
+   <td role="cell" class="recurring-amount"><strong>${euro.format(r.amount)}</strong><small>${freqLabel(r.frequency)}</small></td>
+   <td role="cell" class="recurring-date">${recurringNextCell(r)}</td>
+   <td role="cell" class="actions"><div class="recurring-actions">
+     ${iconBtn("secondary",`data-editrec="${id}"`,"i-pencil","Editar")}${toggle}${iconBtn("danger",`data-delrec="${id}"`,"i-trash","Eliminar")}
+   </div></td>
+ </tr>`;
 }
 export function renderRecurring(){
  const rows=[...state.recurring].sort((a,b)=>(a.nextDate||"").localeCompare(b.nextDate||""));
- el("recurringTable").innerHTML=rows.length?rows.map(r=>`<tr><td>${escapeHtml(r.description)}${movementAccountTag(r)?`<br><small class="muted">${escapeHtml(movementAccountTag(r))}</small>`:""}</td><td><span class="pill ${r.type}">${r.type}</span></td><td>${catLabel(getCat(r.categoryId))}</td><td>${euro.format(r.amount)}</td><td>${freqLabel(r.frequency)}</td><td>${recurringNextCell(r)}</td><td class="actions">${iconBtn("secondary",`data-editrec="${r.id}"`,"i-pencil","Editar")}${r.active===false?iconBtn("secondary",`data-toggle="${r.id}"`,"i-play","Activar"):iconBtn("secondary",`data-toggle="${r.id}"`,"i-pause","Pausar")}${iconBtn("danger",`data-delrec="${r.id}"`,"i-trash","Borrar")}</td></tr>`).join(""):`<tr><td colspan="7" class="empty">No hay recurrentes.</td></tr>`;
- el("recurringTable").querySelectorAll("[data-editrec]").forEach(b=>b.onclick=()=>editRecurring(b.dataset.editrec));
- el("recurringTable").querySelectorAll("[data-toggle]").forEach(b=>b.onclick=async()=>{const r=state.recurring.find(x=>x.id===b.dataset.toggle);if(!r)return;const paused=r.active===false;
+ const table=el("recurringTable");
+ table.innerHTML=rows.length?rows.map(recurringRow).join(""):'<tr role="row"><td role="cell" colspan="5" class="empty">No hay recurrentes.</td></tr>';
+ table.querySelectorAll("[data-editrec]").forEach(b=>b.onclick=()=>editRecurring(b.dataset.editrec));
+ table.querySelectorAll("[data-toggle]").forEach(b=>b.onclick=async()=>{const r=state.recurring.find(x=>x.id===b.dataset.toggle);if(!r)return;const paused=r.active===false;
    if(!(await uiConfirm(paused?`Volverá a generar movimientos desde el ${formatDate(r.nextDate)}; si esa fecha ya pasó, se crearán los pendientes al generar.`:"No generará movimientos hasta que lo actives de nuevo.",{title:`¿${paused?"Activar":"Pausar"} «${escapeHtml(r.description)}»?`,confirmText:paused?"Activar":"Pausar"})))return;
    r.active=paused;saveState();renderAll()});
- el("recurringTable").querySelectorAll("[data-delrec]").forEach(b=>b.onclick=async()=>{if(await uiConfirm("Dejará de generarse; los movimientos ya creados se conservan.",{title:"¿Eliminar este recurrente?",danger:true,confirmText:"Eliminar"})){state.recurring=state.recurring.filter(x=>x.id!==b.dataset.delrec);if(editingRecurringId===b.dataset.delrec)cancelRecurringEdit();saveState();renderAll()}});
+ table.querySelectorAll("[data-delrec]").forEach(b=>b.onclick=async()=>{if(await uiConfirm("Dejará de generarse; los movimientos ya creados se conservan.",{title:"¿Eliminar este recurrente?",danger:true,confirmText:"Eliminar"})){state.recurring=state.recurring.filter(x=>x.id!==b.dataset.delrec);if(editingRecurringId===b.dataset.delrec)cancelRecurringEdit();saveState();renderAll()}});
 }
 
 // Enganche de eventos y arranque de este apartado (lo llama js/app.js una sola vez).

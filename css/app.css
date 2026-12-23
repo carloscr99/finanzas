@@ -739,26 +739,20 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
  #categoryList [data-rencat]{grid-area:1 / 3 / 3}
  #categoryList [data-delcat]{grid-area:1 / 4 / 3}
  #categoryList .chip button{min-height:44px;min-width:36px}
- #page-recurring #generateRecurring{margin-top:8px}
- :is(#page-recurring,#budgetsPanel) .table-wrap table,
- :is(#recurringTable,#budgetTable){display:block}
- :is(#page-recurring,#budgetsPanel) .table-wrap thead{
+ #budgetsPanel .table-wrap table,#budgetTable{display:block}
+ #budgetsPanel .table-wrap thead{
    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
  }
- :is(#recurringTable,#budgetTable) tr{
+ #budgetTable tr{
    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;
    padding:12px;margin-bottom:8px;border:1px solid var(--border);border-radius:16px;background:var(--soft);
  }
- :is(#recurringTable,#budgetTable) td{
+ #budgetTable td{
    padding:0;border:0;text-align:left;white-space:normal;overflow-wrap:anywhere;
  }
- :is(#recurringTable,#budgetTable) td:first-child{
+ #budgetTable td:first-child{
    grid-column:1 / -1;font-weight:650;color:var(--text);
  }
- /* La celda deja de ser una columna de tabla del 1% al convertirse en tarjeta. */
- #recurringTable td.actions{grid-column:1 / -1;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;width:auto;min-width:0}
- #recurringTable td.actions .icon-btn+.icon-btn{margin-inline-start:0}
- #recurringTable .actions button{min-height:44px;min-width:44px;flex:none}
  #budgetTable td:last-child:not(.empty){grid-column:1 / -1;width:auto!important}
  #budgetTable td[data-label]::before{
    content:attr(data-label);display:block;color:var(--muted);font-size:11px;
@@ -906,3 +900,54 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 .sync-warning button{min-height:36px;font-size:13px}
 .sync-announcement{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .category-suggested{font-size:12px;font-weight:500;color:var(--muted);margin-left:6px}
+
+.recurring-list{container:recurring-list / inline-size}
+.recurring-list-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 16px;margin-bottom:12px}
+.recurring-list-head h2{margin:0}
+.recurring-list .table-wrap{border:1px solid var(--border);border-radius:16px;background:var(--soft)}
+.recurring-table thead th{background:var(--btn2-bg)}
+.recurring-table :is(th,td){overflow-wrap:anywhere}
+.recurring-table .recurring-concept{color:var(--text);font-size:14px;font-weight:700}
+.recurring-table :is(.recurring-concept,.recurring-amount,.recurring-date) small{display:block;color:var(--muted);font-size:12px;font-weight:500}
+.recurring-table .recurring-paused{margin-top:4px;padding:2px 7px;border-radius:999px;background:var(--btn2-bg);width:max-content;max-width:100%}
+.recurring-tags{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px}
+.recurring-tags .cat-cell{min-width:0;max-width:100%;color:var(--muted);font-size:13px}
+.recurring-table .recurring-amount{text-align:right;font-variant-numeric:tabular-nums}
+.recurring-amount strong{font-size:16px;font-weight:750}
+.recurring-date time{font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.recurring-date-label{display:none}
+.recurring-table .recurring-actions-heading{text-align:right}
+.recurring-actions{display:flex;justify-content:flex-end;gap:6px}
+.recurring-table .recurring-actions .icon-btn{flex:none}
+.recurring-table td.actions .icon-btn+.icon-btn{margin-inline-start:0}
+.recurring-actions .danger.icon-btn{background:var(--expense-soft);color:var(--expense);border-color:transparent}
+.recurring-table tbody tr:last-child>*{border-bottom:0}
+
+@container recurring-list (max-width:640px){
+  .recurring-list .table-wrap{overflow:visible;border:0;background:none}
+  .recurring-table,.recurring-table tbody{display:block}
+  .recurring-table thead{display:none}
+  #recurringTable .recurring-row{
+    display:grid;grid-template-columns:minmax(0,1fr) 44px 90px;gap:8px 10px;
+    padding:12px;border:1px solid var(--border);border-radius:16px;background:var(--soft);
+  }
+  #recurringTable .recurring-row+.recurring-row{margin-top:8px}
+  #recurringTable .recurring-row>*{min-width:0;padding:0;border:0;align-self:start}
+  #recurringTable .recurring-concept{grid-area:1 / 1 / 2 / 3;font-size:15px}
+  #recurringTable .recurring-amount{grid-area:1 / 3}
+  #recurringTable .recurring-category{grid-area:2 / 1 / 3 / -1}
+  #recurringTable .recurring-row::before{content:"";grid-area:3 / 1 / 4 / -1;height:1px;background:var(--border)}
+  #recurringTable .recurring-date{grid-area:4 / 1;align-self:center}
+  #recurringTable .recurring-date-label{display:block;color:var(--muted);font-size:12px}
+  #recurringTable .actions{grid-area:4 / 2 / 5 / -1;width:auto}
+  #recurringTable .recurring-actions{flex-wrap:wrap}
+  #recurringTable .recurring-actions .icon-btn{min-width:44px;min-height:44px}
+  #recurringTable .empty{display:block}
+}
+@container recurring-list (max-width:300px){
+  #recurringTable .recurring-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #recurringTable .recurring-concept{grid-area:1 / 1}
+  #recurringTable .recurring-amount{grid-area:1 / 2}
+  #recurringTable .recurring-date{grid-column:1 / -1}
+  #recurringTable .actions{grid-area:5 / 1 / 6 / -1}
+}
