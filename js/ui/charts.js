@@ -28,12 +28,35 @@ function mountChart(id,config){
  y.border={display:false};
  y.grid={color:tok("--border"),drawTicks:false};
  y.ticks={...y.ticks,maxTicksLimit:5,padding:8};
- if(charts[id])charts[id].destroy();
+ if(charts[id]){
+   charts[id].destroy();
+   canvas.parentElement.querySelector(".savings-tooltip")?.remove();
+ }
  charts[id]=new Chart(canvas,config);
  return charts[id];
 }
 function withAlpha(hex,a){return hex+Math.round(a*255).toString(16).padStart(2,"0")}
 function pointerCursor(e,els){if(e?.native?.target)e.native.target.style.cursor=els.length?"pointer":"default"}
+function renderSavingsTooltip({chart,tooltip}){
+ const box=chart.canvas.parentElement;
+ let popup=box.querySelector(".savings-tooltip");
+ const point=tooltip.dataPoints?.[0];
+ if(!tooltip.opacity||!point){if(popup)popup.hidden=true;return}
+ if(!popup){
+   popup=document.createElement("div");popup.className="savings-tooltip";
+   popup.setAttribute("aria-hidden","true");box.append(popup);
+ }
+ popup.innerHTML=`<strong>${escapeHtml(tooltip.title.join(" "))}</strong>`
+   +tooltip.body.flatMap(item=>item.lines).map(line=>`<span>${escapeHtml(line.trim())}</span>`).join("");
+ popup.hidden=false;
+ const {x,y}=point.element.tooltipPosition(),width=popup.offsetWidth;
+ const left=Math.max(0,Math.min(x-width/2,chart.width-width));
+ // El borde superior de una barra negativa es su base. Deja libre la mitad inferior al elegir un mes bajo.
+ const {top,bottom}=chart.chartArea,anchorY=Math.min(y,point.element.base??y,(top+bottom)/2);
+ popup.style.left=`${left}px`;popup.style.top=`${anchorY-8}px`;
+ popup.style.setProperty("--tooltip-caret",`${x-left}px`);
+}
+const savingsTooltip={enabled:false,external:renderSavingsTooltip};
 export function pct1(v){return v.toFixed(1).replace(".",",")}
 function drawMonthlyChart(){
  const p=selectedPeriod();let labels,rows,ranges,sub;
@@ -86,8 +109,8 @@ function drawSavingsChart(){
  const radius=hit=>series.map((_,i)=>i===(hit??sel)?6:series.length>40?0:3),pointColor=hit=>series.map((_,i)=>i===(hit??sel)?colors["Inversión"]:tok("--chart-neutral"));
  const highlight=(chart,hit)=>{const d=chart.data.datasets[0];d.pointRadius=radius(hit);d.pointBackgroundColor=pointColor(hit);chart.update("none")};
  mountChart("savingsChart",{type:"line",data:{labels,datasets:[{label:"Ahorro acumulado",data:series.map(x=>x.cum),borderColor:tok("--chart-neutral"),backgroundColor:withAlpha(tok("--chart-neutral"),0.08),fill:true,tension:0.25,pointRadius:radius(null),pointHoverRadius:6,pointBackgroundColor:pointColor(null)}]},
-  options:{responsive:true,maintainAspectRatio:false,animation:{duration:250},interaction:{mode:"index",intersect:false},
-   plugins:{legend:{display:false},tooltip:{callbacks:{title:items=>{const x=series[items[0].dataIndex];return `${months[x.m-1]} ${x.y}`},label:c=>{const x=series[c.dataIndex];return[` Acumulado: ${euro.format(x.cum)}`,` Este mes: ${x.net>=0?"+":""}${euro.format(x.net)}`]}}}},
+  options:{responsive:true,maintainAspectRatio:false,animation:{duration:250},interaction:{mode:"index",axis:"x",intersect:false},
+   plugins:{legend:{display:false},tooltip:{...savingsTooltip,callbacks:{title:items=>{const x=series[items[0].dataIndex];return `${months[x.m-1]} ${x.y}`},label:c=>{const x=series[c.dataIndex];return[` Acumulado: ${euro.format(x.cum)}`,` Este mes: ${x.net>=0?"+":""}${euro.format(x.net)}`]}}}},
    scales:{x:{grid:{display:false}},y:{ticks:{callback:axisMoney}}},
    onClick:(e,els,chart)=>{
     if(!els.length){highlight(chart,null);el("savingsChart").closest(".panel").querySelector(".chart-pop")?.remove();return}
@@ -110,7 +133,7 @@ function renderMonthExplain(rows){
    return `<p>${verb} <b>${money(amount)}</b>, ${same?`parecido a tu media de los otros meses (${money(avg)}).`
     :`<b>${money(Math.abs(diff))} ${diff>0?"más":"menos"}</b> que tu media de los otros meses (${money(avg)}). ${cats.length?`${diff>0?"Lo que más subió":"Lo que más bajó"}: ${cats.map(cat).join(" · ")}.`:"Repartido entre varias categorías, ninguna destaca."}`}</p>`;
  };
- box.innerHTML=`<div class="month-explain-head"><b>${label}${current?" (en curso)":""}</b><span>${r.rate===null?"Sin ingresos":`Tasa de ahorro ${pct1(r.rate*100)} %`}</span><button type="button" class="secondary small" data-x aria-label="Cerrar">×</button></div>`
+ box.innerHTML=`<div class="month-explain-head"><div class="month-explain-summary"><b>${label}${current?" (en curso)":""}</b><span>${r.rate===null?"Sin ingresos":`Tasa de ahorro ${pct1(r.rate*100)} %`}</span></div><button type="button" class="secondary small" data-x aria-label="Cerrar">×</button></div>`
   +(x.months?line("Gastaste",x.expense,x.expenseDiff,x.avgExpense,x.expenseCategories)+line("Ingresaste",x.income,x.incomeDiff,x.avgIncome,x.incomeCategories):`<p>No hay otros meses con los que comparar.</p>`)
   +(current?`<p class="muted">El mes no ha terminado: la comparación todavía puede cambiar.</p>`:"")
   +`<button type="button" class="secondary small" data-go>Ver movimientos del mes</button>`;
@@ -134,8 +157,8 @@ function drawSavingsRateChart(){
  mountChart("savingsRateChart",{data:{labels,datasets:[
    {type:"bar",label:"Tasa de ahorro",data:shown,backgroundColor:fill,borderRadius:6,order:2,borderColor:tok("--text"),borderWidth:rows.map(r=>r.ym===explainedYm?2:0)},
    {type:"line",label:"Media de 12 meses",data:rows.map(()=>avg===null?null:avg*100),borderColor:tok("--chart-neutral"),borderDash:[5,4],borderWidth:2,pointRadius:0,pointHoverRadius:0,order:1}]},
-  options:{responsive:true,maintainAspectRatio:false,animation:{duration:250},interaction:{mode:"index",intersect:false},
-   plugins:{legend:{display:false},tooltip:{filter:item=>item.datasetIndex===0,callbacks:{
+  options:{responsive:true,maintainAspectRatio:false,animation:{duration:250},interaction:{mode:"index",axis:"x",intersect:false},
+   plugins:{legend:{display:false},tooltip:{...savingsTooltip,filter:item=>item.datasetIndex===0,callbacks:{
      title:items=>{const [y,m]=rows[items[0].dataIndex].ym.split("-").map(Number);return `${months[m-1]} ${y}${items[0].dataIndex===12?" (en curso)":""}`},
      label:c=>{const r=rows[c.dataIndex];return r.rate===null?[" Sin ingresos este mes",` Gastos: ${euro.format(r.expense)}`]
       :[` Tasa de ahorro: ${pct(r.rate)}`,` Ingresos: ${euro.format(r.income)}`,` Gastos: ${euro.format(r.expense)}`,` Ahorrado: ${euro.format(r.saved)}`,` De ello, invertido: ${euro.format(r.investment)}`]}}}},
