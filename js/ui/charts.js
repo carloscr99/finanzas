@@ -51,8 +51,9 @@ function renderSavingsTooltip({chart,tooltip}){
  popup.hidden=false;
  const {x,y}=point.element.tooltipPosition(),width=popup.offsetWidth;
  const left=Math.max(0,Math.min(x-width/2,chart.width-width));
- // El borde superior de una barra negativa es su base. Deja libre la mitad inferior al elegir un mes bajo.
- const {top,bottom}=chart.chartArea,anchorY=Math.min(y,point.element.base??y,(top+bottom)/2);
+ // Solo las barras necesitan dejar libre la mitad inferior. En una línea el aviso sigue la altura del punto.
+ const {base}=point.element,{top,bottom}=chart.chartArea;
+ const anchorY=base==null?y:Math.min(y,base,(top+bottom)/2);
  popup.style.left=`${left}px`;popup.style.top=`${anchorY-8}px`;
  popup.style.setProperty("--tooltip-caret",`${x-left}px`);
 }
