@@ -7,8 +7,8 @@ import { recurringEnded, recurringRemaining } from "../core/recurring.js";
 import { getCat, uuid } from "../core/state.js";
 import { markDataUpdate, nowISO } from "../data/meta.js";
 import { appReady, currentUser, saveState, startupUpdatesPending, startupUpdatesRunning } from "../data/persistence.js";
-import { applyMovementEffects, linkFundEstimate, linkSavingsAccount, renderAccountSelect, resetAccountSelect } from "../data/portfolio.js";
-import { iconBtn, movementAccountTag } from "./movements.js";
+import { accountLabel, applyMovementEffects, linkFundEstimate, linkSavingsAccount, renderAccountSelect, resetAccountSelect } from "../data/portfolio.js";
+import { iconBtn } from "./movements.js";
 import { uiAlert, uiConfirm, uiError } from "../ui/dialogs.js";
 import { el, toast } from "../ui/dom.js";
 import { catLabel } from "../ui/icon-picker.js";
@@ -92,11 +92,11 @@ function recurringNextCell(r){
  return `<span class="recurring-date-label">Próxima fecha</span>${next}${ending}`;
 }
 function recurringRow(r){
- const account=movementAccountTag(r),paused=r.active===false,id=escapeHtml(r.id);
+ const account=accountLabel(r)||"Sin cuenta asignada",paused=r.active===false,id=escapeHtml(r.id);
  const toggle=paused?iconBtn("secondary",`data-toggle="${id}"`,"i-play","Activar"):iconBtn("secondary",`data-toggle="${id}"`,"i-pause","Pausar");
  return `<tr role="row" class="recurring-row">
    <th scope="row" role="rowheader" class="recurring-concept">
-     <span>${escapeHtml(r.description)}</span>${account?`<small>${escapeHtml(account)}</small>`:""}${paused?'<small class="recurring-paused">En pausa</small>':""}
+     <span>${escapeHtml(r.description)}</span><small>${escapeHtml(account)}</small>${paused?'<small class="recurring-paused">En pausa</small>':""}
    </th>
    <td role="cell" class="recurring-category">
      <div class="recurring-tags"><span class="pill ${escapeHtml(r.type)}">${escapeHtml(r.type)}</span>${catLabel(getCat(r.categoryId))}</div>

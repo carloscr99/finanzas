@@ -241,8 +241,8 @@
           <div id="rAccountWrap" hidden><label>Cuenta</label><select id="rAccount"></select></div>
           <div><label>Frecuencia</label><select id="rFrequency"><option value="monthly">Mensual</option><option value="weekly">Semanal</option><option value="yearly">Anual</option></select></div>
         </div>
-        <div class="grid-3 section-gap">
-          <div><label id="rStartDateLabel">Primera fecha</label><input id="rStartDate" type="date"></div>
+        <div class="grid-3 section-gap recurring-dates">
+          <div><label for="rStartDate" id="rStartDateLabel">Primera fecha</label><input id="rStartDate" type="date" required></div>
           <div><label for="rEndDate">Último pago <small class="muted">(opcional)</small></label><input id="rEndDate" type="date" title="Fecha del último movimiento: a partir de ahí deja de generarse"></div>
           <div style="display:flex;align-items:end;gap:8px"><button class="primary" id="addRecurring">Añadir recurrente</button><button class="secondary" id="cancelRecurringEdit" hidden>Cancelar</button></div>
         </div>

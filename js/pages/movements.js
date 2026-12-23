@@ -5,7 +5,7 @@ import { escapeHtml, euro, formatDate, intFmt } from "../core/format.js";
 import { getCat, uuid } from "../core/state.js";
 import { markDataUpdate, nowISO } from "../data/meta.js";
 import { saveState } from "../data/persistence.js";
-import { accountAffectsPortfolio, accountLabel, applyInvestmentMovementToAsset, applyMovementEffects, applyMovementToAccount, currentAccountSnapshot, defaultAccount, keepCurrentAccountsByDifference, latestAssetPrice, linkSavingsAccount, movementUnitsInfo } from "../data/portfolio.js";
+import { accountAffectsPortfolio, accountLabel, applyInvestmentMovementToAsset, applyMovementEffects, applyMovementToAccount, currentAccountSnapshot, keepCurrentAccountsByDifference, latestAssetPrice, linkSavingsAccount, movementUnitsInfo } from "../data/portfolio.js";
 import { updateMarketPrices } from "../data/prices.js";
 import { uiConfirm, uiError } from "../ui/dialogs.js";
 import { el, toast } from "../ui/dom.js";
@@ -137,8 +137,6 @@ async function bulkRecategorize(){
 }
 // Botón de acción solo con icono (editar, borrar, pausar…); el texto va en aria-label y en el tooltip.
 export function iconBtn(cls,attrs,icon,label){return `<button type="button" class="${cls} small icon-btn" ${attrs} aria-label="${label}" title="${label}"><svg class="ico" aria-hidden="true"><use href="#${icon}"/></svg></button>`}
-// Etiqueta de cuenta en los listados: en recurrentes solo cuando no es la cuenta por defecto (el caso normal no se etiqueta).
-export function movementAccountTag(m){if(!m.accountId)return "";const def=defaultAccount()?.id||"";return m.accountId===def?"":accountLabel(m)}
 // En Movimientos la cuenta sale siempre, también en apuntes antiguos sin cuenta guardada (pertenecen a la cuenta corriente original).
 function movementAccountLabel(m){return accountLabel(m)}
 function movementOrigin(m){
