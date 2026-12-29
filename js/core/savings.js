@@ -116,7 +116,7 @@ function compareSavings(current,previous,categoryTypes){
  * @param {string} today Fecha actual (AAAA-MM-DD).
  */
 export function financialHealth(movements,categories,month,today){
- if(month>today)return{comparison:null,opportunity:null};
+ if(month>today)return{comparison:null,opportunity:null,opportunityStatus:"future"};
  const currentMonth=month===monthStartISO(today);
  const priorMonths=[-1,-2,-3].map(offset=>addMonthsISO(month,offset)),previousMonth=priorMonths[0];
  const endOfMonth=/** @param {string} from */ from=>addMonthsISO(from,0,31);
@@ -141,13 +141,17 @@ export function financialHealth(movements,categories,month,today){
  const history=priorMonths.map(from=>variableExpenses(opportunityRangeFor(from)));
  /** @type {{categoryId:string,excess:number,annual:number|null,from:string,to:string}|null} */
  let opportunity=null;
+ let hasExpenses=false,hasComparableHistory=false;
  for(const [categoryId,amount] of variableExpenses(opportunityRange)){
-   if(categoryTypes.get(categoryId)!=="Gasto")continue;
+   if(categoryTypes.get(categoryId)!=="Gasto"||amount<=0)continue;
+   hasExpenses=true;
    const past=history.map(totals=>totals.get(categoryId)||0);
    if(past.some(total=>total<=0))continue;
+   hasComparableHistory=true;
    const excess=roundMoney(amount-past.reduce((sum,total)=>sum+total,0)/past.length);
    if(excess<10||(opportunity&&excess<=opportunity.excess))continue;
    opportunity={categoryId,excess,annual:currentMonth?null:roundMoney(excess*12),...opportunityRange};
  }
- return{comparison,opportunity};
+ const opportunityStatus=opportunity?"available":hasComparableHistory?"below-threshold":hasExpenses?"insufficient-history":"no-expenses";
+ return{comparison,opportunity,opportunityStatus};
 }

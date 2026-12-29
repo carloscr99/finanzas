@@ -526,6 +526,7 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 .financial-health-link{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-height:44px;padding:4px 0;border:0;background:none;color:var(--investment);font-size:13px;font-weight:650;text-align:left;overflow-wrap:anywhere}
 .financial-health-link:hover{text-decoration:underline}
 .financial-health-opportunity{margin-top:8px;padding:10px 12px 2px;background:var(--soft);border:1px solid var(--border);border-radius:14px}
+.financial-health-opportunity-empty{padding-bottom:10px}
 .financial-health-opportunity-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 12px;margin-bottom:3px}
 .financial-health-opportunity-head h3{margin:0;font-size:14px}
 .financial-health-opportunity-head>strong{color:var(--income);font-size:16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}

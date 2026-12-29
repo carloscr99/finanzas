@@ -596,7 +596,7 @@ test("Salud financiera atribuye la variación a los ingresos cuando explican la 
   assert.equal(comparison.difference, 270);
   assert.deepEqual(comparison.driver, { type: "Ingreso", categoryId: "nomina", change: 300 });
   assert.equal(app.financialHealth(movements, categories, "2026-11-01", "2027-01-03").comparison, null);
-  assert.deepEqual(app.financialHealth(movements, categories, "2027-02-01", "2027-01-03"), { comparison: null, opportunity: null });
+  assert.deepEqual(app.financialHealth(movements, categories, "2027-02-01", "2027-01-03"), { comparison: null, opportunity: null, opportunityStatus: "future" });
 });
 
 test("en un mes cerrado la oportunidad usa tres meses completos de gasto variable", () => {
@@ -615,6 +615,11 @@ test("en un mes cerrado la oportunidad usa tres meses completos de gasto variabl
   assert.equal(getOpportunity(movements.slice(1)), null, "una categoría nueva o con poco historial no da una estimación");
   const reduced = movements.map(m => m.ownAmount === 85 ? { ...m, ownAmount: 52 } : m);
   assert.equal(getOpportunity(reduced), null, "no merece mostrar una diferencia pequeña");
+  const status = entries => app.financialHealth(entries, categories, "2026-12-01", "2027-01-07").opportunityStatus;
+  assert.equal(status(movements), "available");
+  assert.equal(status(movements.slice(1)), "insufficient-history");
+  assert.equal(status(movements.filter(m => !m.date.startsWith("2026-12"))), "no-expenses");
+  assert.equal(status(reduced), "below-threshold");
 });
 
 test("en el mes en curso la oportunidad compara solo los mismos días de los tres meses anteriores", () => {

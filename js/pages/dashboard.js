@@ -110,12 +110,18 @@ function healthMonth(date){
 function healthAction(target,label){
  return `<button type="button" class="financial-health-link" data-health-link="${target}">${escapeHtml(label)}<svg class="ico sm" aria-hidden="true"><use href="#i-caret-right"/></svg></button>`;
 }
+const opportunityEmptyMessages={
+ future:"Este mes todavía no ha empezado.",
+ "no-expenses":"Aún no hay gastos no recurrentes con categoría que revisar en este periodo.",
+ "insufficient-history":"Aún faltan gastos de la misma categoría en los tres periodos anteriores para poder compararlos.",
+ "below-threshold":"Ninguna de las categorías comparables supera su media en 10 € o más durante este periodo.",
+};
 function renderFinancialHealth(period){
  const card=el("financialHealth"),content=el("financialHealthContent");
  card.hidden=period.mode!=="month";
  if(card.hidden||dashboardBalancesHidden){content.textContent=card.hidden?"":"Importes ocultos";return}
 
- const {comparison,opportunity}=financialHealth(state.movements,state.categories,monthRange(period.year,period.month).from,todayISO());
+ const {comparison,opportunity,opportunityStatus}=financialHealth(state.movements,state.categories,monthRange(period.year,period.month).from,todayISO());
  let summary='<p class="muted">Aún faltan movimientos para comparar este mes con el anterior.</p>',driverBlock="",opportunityBlock="";
  if(comparison){
    const {difference,driver,currentRange,previousRange,partial}=comparison;
@@ -140,6 +146,11 @@ function renderFinancialHealth(period){
      <div class="financial-health-opportunity-head"><h3>Oportunidad de ahorro</h3><strong>${partial?`${amount} de más`:`${amount}/mes`}</strong></div>
      <p>${detail}</p>
      ${healthAction("opportunity",`Ver gastos en ${category.name}`)}
+   </div>`;
+ }else{
+   opportunityBlock=`<div class="financial-health-opportunity financial-health-opportunity-empty">
+     <div class="financial-health-opportunity-head"><h3>Oportunidad de ahorro</h3></div>
+     <p>${opportunityEmptyMessages[opportunityStatus]}</p>
    </div>`;
  }
  content.innerHTML=`<div class="financial-health-overview">${summary}${driverBlock}</div>${opportunityBlock}`;
