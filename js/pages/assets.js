@@ -270,11 +270,13 @@ function assetBuysHtml(asset){
  const rows=movs.map((m,i)=>{
    const amount=Number(m.amount),units=m.assetId===asset.id?Number(m.units)||0:0,info=movementUnitsInfo(m);
    const ret=units>0&&price>0&&amount>0?(units*price-amount)/amount:null;
-   const sub=[info?.text,units>0?`a ${euro.format(amount/units)}`:""].filter(Boolean).join(" · ");
-   return `<li${i>=BUYS_SHOWN?" hidden":""}><span><b>${formatDate(m.date)}</b>${sub?`<small>${escapeHtml(sub)}</small>`:""}</span>
-     <span><b>${euro.format(amount)}</b>${ret===null?"":`<small class="${ret<0?"negative":"positive"}">${signedPct(ret)}</small>`}</span></li>`;
+   const now=units*price,gain=now-amount;
+   return `<li${i>=BUYS_SHOWN?" hidden":""}><div><b>${formatDate(m.date)}</b><b>${euro.format(amount)}</b></div>
+     ${info?`<small>Compraste ${escapeHtml(info.text)}${units>0?` a ${euro.format(amount/units)} cada una`:""}</small>`:""}
+     ${ret===null?"":`<small class="${ret<0?"negative":"positive"}">Hoy valen ${euro.format(now)} · ${gain<0?"−":"+"}${euro.format(Math.abs(gain))} (${signedPct(ret)})</small>`}</li>`;
  }).join("");
- return `<section class="asset-buys"><h3>Tus aportaciones <small>${intFmt.format(movs.length)}</small></h3><ul>${rows}</ul>
+ return `<section class="asset-buys"><h3>Tus aportaciones <small>${intFmt.format(movs.length)}</small></h3>
+   <p class="asset-detail-source">Lo que pusiste cada vez y lo que vale hoy esa compra con la cotización actual.</p><ul>${rows}</ul>
    ${movs.length>BUYS_SHOWN?`<button type="button" class="secondary small" data-more-buys>Ver las ${intFmt.format(movs.length)}</button>`:""}</section>`;
 }
 function showAssetDetail(id){

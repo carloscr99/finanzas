@@ -672,12 +672,12 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 .asset-buys h3{margin:0 0 6px;font-size:15px}
 .asset-buys h3 small{color:var(--muted);font-weight:600}
 .asset-buys ul{list-style:none;margin:0;padding:0}
-.asset-buys li{display:flex;justify-content:space-between;gap:12px;padding:9px 0}
+.asset-buys li{padding:10px 0}
+.asset-buys li > div{display:flex;justify-content:space-between;gap:12px}
 .asset-buys li + li{border-top:1px solid var(--border)}
-.asset-buys li > span{min-width:0}
-.asset-buys li > span:last-child{text-align:right;flex-shrink:0}
-.asset-buys :is(b,li small){display:block}
-.asset-buys li small{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.asset-buys li small{display:block;margin-top:2px}
+.asset-buys h3 + p{margin:0 0 4px}
+.asset-buys li small{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
 .asset-buys [data-more-buys]{width:100%;margin-top:6px}
 .asset-detail-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
 .asset-detail-actions button{min-height:44px;white-space:normal;border-radius:14px;font-size:13px}
