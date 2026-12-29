@@ -530,9 +530,23 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 .financial-health-opportunity-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 12px;margin-bottom:3px}
 .financial-health-opportunity-head h3{margin:0;font-size:14px}
 .financial-health-opportunity-head>strong{color:var(--income);font-size:16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.financial-health-comparison{margin-top:8px;border-block:1px solid var(--border)}
+.financial-health-comparison summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;list-style:none;cursor:pointer;font-size:13px;font-weight:650}
+.financial-health-comparison summary::-webkit-details-marker{display:none}
+.financial-health-comparison summary .ico{flex:none;color:var(--muted);transform:rotate(90deg)}
+.financial-health-comparison[open] summary .ico{transform:rotate(-90deg)}
+.financial-health-comparison-values{display:grid;gap:10px;padding-block:8px 12px;font-size:13px}
+.financial-health-comparison-values dl{display:grid;align-content:start;gap:7px;min-width:0;margin:0}
+.financial-health-comparison-values dl:first-child{font-weight:650}
+.financial-health-comparison-values dl+dl{padding-top:10px;border-top:1px solid var(--border)}
+.financial-health-comparison-values dl>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:8px}
+.financial-health-comparison-values dt{overflow-wrap:anywhere}
+.financial-health-comparison-values dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 @container financial-health (min-width:520px){
  .financial-health-overview:has(.financial-health-driver){grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
  .financial-health-driver{border-top:0;border-inline-start:1px solid var(--border);padding:0 0 0 16px}
+ .financial-health-comparison-values{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+ .financial-health-comparison-values dl+dl{padding:0 0 0 16px;border-top:0;border-inline-start:1px solid var(--border)}
 }
 @media(max-width:1200px), (max-width:1366px) and (any-hover:none){
  #page-dashboard .page-head{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;position:relative}

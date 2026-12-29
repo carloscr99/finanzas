@@ -138,8 +138,9 @@ export function financialHealth(movements,categories,month,today){
  const opportunityRange=opportunityRangeFor(month);
  /** @param {{from:string,to:string}} range */
  const variableExpenses=range=>categoryTotals(inRange(range).filter(m=>!m.recurringId),"Gasto");
- const history=priorMonths.map(from=>variableExpenses(opportunityRangeFor(from)));
- /** @type {{categoryId:string,excess:number,annual:number|null,from:string,to:string}|null} */
+ const historyRanges=priorMonths.map(opportunityRangeFor);
+ const history=historyRanges.map(variableExpenses);
+ /** @type {{categoryId:string,excess:number,annual:number|null,from:string,to:string,spent:number,average:number,history:{from:string,to:string,spent:number}[]}|null} */
  let opportunity=null;
  let hasExpenses=false,hasComparableHistory=false;
  for(const [categoryId,amount] of variableExpenses(opportunityRange)){
@@ -148,9 +149,13 @@ export function financialHealth(movements,categories,month,today){
    const past=history.map(totals=>totals.get(categoryId)||0);
    if(past.some(total=>total<=0))continue;
    hasComparableHistory=true;
-   const excess=roundMoney(amount-past.reduce((sum,total)=>sum+total,0)/past.length);
+   const average=past.reduce((sum,total)=>sum+total,0)/past.length;
+   const excess=roundMoney(amount-average);
    if(excess<10||(opportunity&&excess<=opportunity.excess))continue;
-   opportunity={categoryId,excess,annual:currentMonth?null:roundMoney(excess*12),...opportunityRange};
+   opportunity={
+     categoryId,excess,annual:currentMonth?null:roundMoney(excess*12),...opportunityRange,
+     spent:amount,average,history:historyRanges.map((range,index)=>({...range,spent:past[index]})),
+   };
  }
  const opportunityStatus=opportunity?"available":hasComparableHistory?"below-threshold":hasExpenses?"insufficient-history":"no-expenses";
  return{comparison,opportunity,opportunityStatus};

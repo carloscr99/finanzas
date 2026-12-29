@@ -611,7 +611,14 @@ test("en un mes cerrado la oportunidad usa tres meses completos de gasto variabl
     { date: "2027-01-04", type: "Gasto", categoryId: "restaurantes", amount: 200 },
   ];
   const getOpportunity = entries => app.financialHealth(entries, categories, "2026-12-01", "2027-01-07").opportunity;
-  assert.deepEqual(getOpportunity(movements), { categoryId: "restaurantes", excess: 35, annual: 420, from: "2026-12-01", to: "2026-12-31" });
+  assert.deepEqual(getOpportunity(movements), {
+    categoryId: "restaurantes", excess: 35, annual: 420, from: "2026-12-01", to: "2026-12-31",
+    spent: 85, average: 50, history: [
+      { from: "2026-11-01", to: "2026-11-30", spent: 60 },
+      { from: "2026-10-01", to: "2026-10-31", spent: 50 },
+      { from: "2026-09-01", to: "2026-09-30", spent: 40 },
+    ],
+  });
   assert.equal(getOpportunity(movements.slice(1)), null, "una categoría nueva o con poco historial no da una estimación");
   const reduced = movements.map(m => m.ownAmount === 85 ? { ...m, ownAmount: 52 } : m);
   assert.equal(getOpportunity(reduced), null, "no merece mostrar una diferencia pequeña");
@@ -632,7 +639,14 @@ test("en el mes en curso la oportunidad compara solo los mismos días de los tre
     expense("2027-01-04", 85), expense("2027-01-08", 500),
   ];
   const { opportunity } = app.financialHealth(movements, categories, "2027-01-01", "2027-01-07");
-  assert.deepEqual(opportunity, { categoryId: "restaurantes", excess: 35, annual: null, from: "2027-01-01", to: "2027-01-07" });
+  assert.deepEqual(opportunity, {
+    categoryId: "restaurantes", excess: 35, annual: null, from: "2027-01-01", to: "2027-01-07",
+    spent: 85, average: 50, history: [
+      { from: "2026-12-01", to: "2026-12-07", spent: 60 },
+      { from: "2026-11-01", to: "2026-11-07", spent: 50 },
+      { from: "2026-10-01", to: "2026-10-07", spent: 40 },
+    ],
+  });
   assert.equal(app.financialHealth(movements, categories, "2027-01-01", "2027-01-06").opportunity, null);
 });
 
@@ -644,7 +658,14 @@ test("la oportunidad del mes en curso se corta en el último día común aunque 
     expense("2027-04-29", 120), expense("2027-05-28", 85), expense("2027-05-29", 160),
   ];
   const { opportunity } = app.financialHealth(movements, categories, "2027-05-01", "2027-05-30");
-  assert.deepEqual(opportunity, { categoryId: "restaurantes", excess: 35, annual: null, from: "2027-05-01", to: "2027-05-28" });
+  assert.deepEqual(opportunity, {
+    categoryId: "restaurantes", excess: 35, annual: null, from: "2027-05-01", to: "2027-05-28",
+    spent: 85, average: 50, history: [
+      { from: "2027-04-01", to: "2027-04-28", spent: 60 },
+      { from: "2027-03-01", to: "2027-03-28", spent: 50 },
+      { from: "2027-02-01", to: "2027-02-28", spent: 40 },
+    ],
+  });
 });
 
 console.log(`\n${checks} comprobaciones correctas.`);

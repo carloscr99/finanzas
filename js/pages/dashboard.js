@@ -110,6 +110,23 @@ function healthMonth(date){
 function healthAction(target,label){
  return `<button type="button" class="financial-health-link" data-health-link="${target}">${escapeHtml(label)}<svg class="ico sm" aria-hidden="true"><use href="#i-caret-right"/></svg></button>`;
 }
+function renderOpportunityComparison(opportunity,open){
+ const {from,to,categoryId,spent,average,annual,history}=opportunity;
+ const periodLabel=annual===null?`Del 1 al ${Number(to.slice(-2))} de cada mes`:"Meses completos";
+ const monthLabel=date=>{
+   const [year,month]=date.split("-").map(Number);
+   return `${months[month-1]} ${year}`;
+ };
+ const row=(label,amount)=>`<div><dt>${label}</dt><dd>${euro.format(amount)}</dd></div>`;
+ return `<details class="financial-health-comparison" data-period="${from}" data-category="${escapeHtml(categoryId)}"${open?" open":""}>
+   <summary>Ver comparación<svg class="ico sm" aria-hidden="true"><use href="#i-caret-right"/></svg></summary>
+   <p>${periodLabel}</p>
+   <div class="financial-health-comparison-values">
+     <dl>${row(monthLabel(from),spent)}${row("Media de los 3 meses anteriores",average)}</dl>
+     <dl>${history.map(month=>row(monthLabel(month.from),month.spent)).join("")}</dl>
+   </div>
+ </details>`;
+}
 const opportunityEmptyMessages={
  future:"Este mes todavía no ha empezado.",
  "no-expenses":"Aún no hay gastos no recurrentes con categoría que revisar en este periodo.",
@@ -142,9 +159,12 @@ function renderFinancialHealth(period){
    const detail=partial
      ?`Del 1 al ${Number(opportunity.to.slice(-2))} de ${month}, tu gasto no recurrente en <strong>${name}</strong> superó la media de esos mismos días de los tres meses anteriores.`
      :`En <strong>${name}</strong>, el gasto no recurrente de ${month} superó tu media de los tres meses anteriores. Si recortaras esa diferencia cada mes, serían <strong>${euro.format(opportunity.annual)} al año</strong>.`;
+   const previousComparison=content.querySelector(".financial-health-comparison[open]");
+   const open=previousComparison?.dataset.period===opportunity.from&&previousComparison.dataset.category===opportunity.categoryId;
    opportunityBlock=`<div class="financial-health-opportunity">
      <div class="financial-health-opportunity-head"><h3>Oportunidad de ahorro</h3><strong>${partial?`${amount} de más`:`${amount}/mes`}</strong></div>
      <p>${detail}</p>
+     ${renderOpportunityComparison(opportunity,open)}
      ${healthAction("opportunity",`Ver gastos en ${category.name}`)}
    </div>`;
  }else{
