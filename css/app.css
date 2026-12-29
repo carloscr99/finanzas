@@ -655,6 +655,25 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 .asset-detail-metrics :is(small,strong){display:block;overflow-wrap:anywhere}
 .asset-detail-metrics small,.asset-detail-source{color:var(--muted)}
 .asset-detail-source{margin:12px 0;font-size:13px;overflow-wrap:anywhere}
+.asset-price{margin:14px 0}
+.asset-price-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-bottom:8px}
+.asset-price-head small{flex-basis:100%;color:var(--muted)}
+.asset-price-head strong{font-size:18px}
+.asset-price-head span{font-size:13px;font-weight:600}
+.asset-price .chart-box{height:180px}
+.asset-price .seg{display:flex;margin-top:10px}
+.asset-price .seg button{flex:1;min-height:36px}
+.asset-buys{margin-top:16px}
+.asset-buys h3{margin:0 0 6px;font-size:15px}
+.asset-buys h3 small{color:var(--muted);font-weight:600}
+.asset-buys ul{list-style:none;margin:0;padding:0}
+.asset-buys li{display:flex;justify-content:space-between;gap:12px;padding:9px 0}
+.asset-buys li + li{border-top:1px solid var(--border)}
+.asset-buys li > span{min-width:0}
+.asset-buys li > span:last-child{text-align:right;flex-shrink:0}
+.asset-buys :is(b,li small){display:block}
+.asset-buys li small{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.asset-buys [data-more-buys]{width:100%;margin-top:6px}
 .asset-detail-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
 .asset-detail-actions button{min-height:44px;white-space:normal;border-radius:14px;font-size:13px}
 .asset-detail-actions :is(.primary,.danger,[data-defacc]){grid-column:1/-1}

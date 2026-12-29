@@ -6,12 +6,17 @@
 // pasada. Sin ese secreto (por ejemplo en local) se omite este paso y solo se actualizan los activos que ya están en el fichero.
 // Reglas: si no se obtiene un precio fiable para un activo, se conserva el anterior y se anota el motivo en la salida.
 // Cada activo guarda además "history" ({fecha: precio}) con los últimos HISTORY_DAYS días: la app lo usa para calcular las
-// participaciones de una compra con el valor liquidativo de su fecha, no con el de cuando se abre la app.
+// participaciones de una compra con el valor liquidativo de su fecha, no con el de cuando se abre la app, y para dibujar
+// el gráfico de precio de la ficha de cada activo. La primera vez que se ve un activo se rellena ese histórico hacia atrás
+// con los precios pasados de la misma fuente (campo "historyBackfilled"); si falla, se reintenta en la siguiente pasada.
 import { readFile, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
-const FILE = new URL("../prices.json", import.meta.url);
+// PRICES_FILE permite probar el script sobre una copia sin tocar el prices.json del repositorio.
+const FILE = process.env.PRICES_FILE ? pathToFileURL(resolve(process.env.PRICES_FILE)) : new URL("../prices.json", import.meta.url);
 const UA = "Mozilla/5.0 (compatible; mis-finanzas-prices/1.0; +https://github.com/carloscr99/finanzas)";
-const HISTORY_DAYS = 120;
+const HISTORY_DAYS = 400; // algo más de un año: la ficha del activo dibuja el precio hasta el periodo "1A"
 const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
 
 function isoToday() {
@@ -65,6 +70,50 @@ async function bitcoinPriceFromCoinGecko() {
   const price = Number(json?.bitcoin?.eur);
   if (!Number.isFinite(price) || price <= 0) throw new Error("respuesta de CoinGecko sin precio");
   return { price, priceDate: isoToday(), source: "CoinGecko" };
+}
+
+// Filas de la tabla de precios históricos del FT -> {fecha: cierre}. Cada fila trae fecha, apertura, máximo, mínimo, cierre y volumen.
+export function parseFtHistory(html) {
+  const out = {};
+  const row = /<tr><td[^>]*><span[^>]*>([^<]+)<\/span>.*?<\/td><td>[\d.,]+<\/td><td>[\d.,]+<\/td><td>[\d.,]+<\/td><td>([\d.,]+)<\/td>/g;
+  for (const m of String(html || "").matchAll(row)) {
+    const d = /([A-Za-z]{3})[a-z]* (\d{1,2}), (\d{4})/.exec(m[1]);
+    const month = d && MONTHS[d[1].toLowerCase()];
+    const price = Number(m[2].replace(/,/g, ""));
+    if (month && Number.isFinite(price) && price > 0) out[`${d[3]}-${String(month).padStart(2, "0")}-${String(d[2]).padStart(2, "0")}`] = price;
+  }
+  return out;
+}
+
+// Precios pasados de un fondo o ETF: la página "historical" del FT da su identificador interno (xid) y con él se pide la tabla.
+async function historyFromFT(key, asset) {
+  const page = asset.symbol
+    ? `https://markets.ft.com/data/etfs/tearsheet/historical?s=${encodeURIComponent(asset.symbol)}`
+    : `https://markets.ft.com/data/funds/tearsheet/historical?s=${encodeURIComponent(key)}:EUR`;
+  const xid = /xid&quot;:&quot;(\d+)/.exec(await fetchText(page));
+  if (!xid) throw new Error("no se encontró el identificador del FT para el histórico");
+  const day = ms => new Date(ms).toISOString().slice(0, 10).replace(/-/g, "/");
+  const url = `https://markets.ft.com/data/equities/ajax/get-historical-prices?startDate=${day(Date.now() - HISTORY_DAYS * 864e5)}&endDate=${day(Date.now())}&symbol=${xid[1]}`;
+  return parseFtHistory(JSON.parse(await fetchText(url))?.html);
+}
+
+async function bitcoinHistoryFromCoinGecko() {
+  const json = JSON.parse(await fetchText("https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=eur&days=365&interval=daily"));
+  const out = {};
+  for (const [ms, price] of json?.prices || []) {
+    if (Number.isFinite(ms) && Number.isFinite(price) && price > 0) out[new Date(ms).toISOString().slice(0, 10)] = Math.round(price * 100) / 100;
+  }
+  return out;
+}
+
+// Rellena una sola vez el histórico de un activo. Los precios que ya guardó el robot mandan sobre los descargados.
+async function backfillHistory(key, asset) {
+  const past = key === "BTC" ? await bitcoinHistoryFromCoinGecko() : await historyFromFT(key, asset);
+  const days = Object.keys(past).length;
+  if (!days) throw new Error("la fuente no devolvió precios pasados");
+  asset.history = { ...past, ...(asset.history || {}) };
+  asset.historyBackfilled = isoToday();
+  return days;
 }
 
 function addToHistory(asset) {
@@ -136,7 +185,7 @@ async function addNewIsins(feed) {
 async function main() {
   const feed = JSON.parse(await readFile(FILE, "utf8"));
   await addNewIsins(feed);
-  let updated = 0;
+  let updated = 0, backfilled = 0;
   for (const [key, asset] of Object.entries(feed.assets || {})) {
     try {
       const result = key === "BTC" ? await bitcoinPriceFromCoinGecko() : asset.symbol ? await etfPriceFromFT(asset.symbol) : await fundPriceFromFT(key);
@@ -150,9 +199,17 @@ async function main() {
       const kept = asset.price > 0 ? `se conserva el precio anterior (${asset.price} EUR, ${asset.priceDate})` : "sigue sin precio, se reintentará en la próxima pasada";
       console.log(`${key} ${asset.name || ""}: ${kept}. Motivo: ${err.message}`);
     }
+    if (!asset.historyBackfilled) {
+      try {
+        console.log(`${key}: histórico rellenado con ${await backfillHistory(key, asset)} días anteriores`);
+        backfilled++;
+      } catch (err) {
+        console.log(`${key}: no se pudo rellenar el histórico, se reintentará. Motivo: ${err.message}`);
+      }
+    }
     addToHistory(asset);
   }
-  if (updated) feed.updatedAt = new Date().toISOString();
+  if (updated || backfilled) feed.updatedAt = new Date().toISOString();
   await writeFile(FILE, JSON.stringify(feed, null, 2) + "\n", "utf8");
   console.log(`Activos actualizados: ${updated}/${Object.keys(feed.assets || {}).length}`);
 }

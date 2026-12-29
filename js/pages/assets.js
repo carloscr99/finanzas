@@ -8,9 +8,10 @@ import { upcomingEvents } from "../core/recurring.js";
 import { uuid } from "../core/state.js";
 import { formatDateTime, latestPortfolioReference, markDataUpdate, nowISO } from "../data/meta.js";
 import { saveState } from "../data/persistence.js";
-import { assetAnnualizedReturn, assetDisplayUnits, assetHoldingDays, assetInvestmentMovements, assetTotalReturn, assetUnitLabel, defaultAccount, portfolioTotals, resetAccountSelect, setAccountReference } from "../data/portfolio.js";
+import { assetAnnualizedReturn, assetAverageCost, assetDisplayUnits, assetHoldingDays, assetInvestmentMovements, assetPriceSeries, assetTotalReturn, assetUnitLabel, defaultAccount, movementUnitsInfo, portfolioTotals, pricePeriods, resetAccountSelect, setAccountReference, sliceByPeriod } from "../data/portfolio.js";
 import { updateMarketPrices } from "../data/prices.js";
 import { renderReconcile, reportBalanceDifference } from "./reconcile.js";
+import { drawAssetPriceChart } from "../ui/charts.js";
 import { fitDialogToViewport, swalBase, uiAlert, uiConfirm, uiError, uiSelect } from "../ui/dialogs.js";
 import { el, toast } from "../ui/dom.js";
 import { applyIconChoice, assetIconId, assetIconSvg, chooseAssetIcon, pickIcon } from "../ui/icon-picker.js";
@@ -230,6 +231,43 @@ function renderAssetGroups(grid){
    button.onclick=()=>showAssetDetail(button.dataset.assetDetail);
  });
 }
+const signedPct=v=>`${v>=0?"+":"−"}${Math.abs(v*100).toFixed(2).replace(".",",")} %`;
+// Periodo elegido en el gráfico de precio de la ficha; se conserva al pasar de un activo a otro.
+let assetPricePeriod="1M";
+const BUYS_SHOWN=5;
+// Gráfico de precio de la ficha: cabecera con el cambio del periodo, la línea y los botones de periodo.
+function drawAssetPrice(asset){
+ const box=el("assetPrice");if(!box)return;
+ const all=assetPriceSeries(asset),periods=pricePeriods(all);
+ const period=periods.find(p=>p.key===assetPricePeriod)||periods[periods.length-1],series=sliceByPeriod(all,period.days);
+ const first=series[0],last=series[series.length-1],change=(last.price-first.price)/first.price;
+ el("assetPriceNow").textContent=euro.format(last.price);
+ const ch=el("assetPriceChange");ch.textContent=`${signedPct(change)} desde el ${formatDate(first.date)}`;ch.className=change<0?"negative":"positive";
+ box.querySelectorAll("[data-price-period]").forEach(b=>{const on=b.dataset.pricePeriod===period.key;b.classList.toggle("active",on);b.setAttribute("aria-pressed",String(on))});
+ box.querySelector(".chart-box").hidden=!drawAssetPriceChart("assetPriceChart",series);
+}
+function assetPriceHtml(asset){
+ const periods=pricePeriods(assetPriceSeries(asset));if(!periods.length)return "";
+ return `<section class="asset-price" id="assetPrice">
+   <div class="asset-price-head"><small>Cotización por ${assetUnitLabel(asset)==="BTC"?"BTC":String(asset.type)==="Fondo"?"participación":"título"}</small><strong id="assetPriceNow"></strong><span id="assetPriceChange"></span></div>
+   <div class="chart-box"><canvas id="assetPriceChart" role="img" aria-label="Evolución de la cotización de ${escapeHtml(asset.name)}"></canvas></div>
+   <div class="seg" role="group" aria-label="Periodo del gráfico">${periods.map(p=>`<button type="button" data-price-period="${p.key}">${p.key}</button>`).join("")}</div>
+ </section>`;
+}
+// Aportaciones al activo, de la más reciente a la más antigua, con lo que ha rentado cada una a la cotización actual.
+function assetBuysHtml(asset){
+ const movs=assetInvestmentMovements(asset).reverse();if(!movs.length)return "";
+ const price=Number(asset.unitPrice||0);
+ const rows=movs.map((m,i)=>{
+   const amount=Number(m.amount),units=m.assetId===asset.id?Number(m.units)||0:0,info=movementUnitsInfo(m);
+   const ret=units>0&&price>0&&amount>0?(units*price-amount)/amount:null;
+   const sub=[info?.text,units>0?`a ${euro.format(amount/units)}`:""].filter(Boolean).join(" · ");
+   return `<li${i>=BUYS_SHOWN?" hidden":""}><span><b>${formatDate(m.date)}</b>${sub?`<small>${escapeHtml(sub)}</small>`:""}</span>
+     <span><b>${euro.format(amount)}</b>${ret===null?"":`<small class="${ret<0?"negative":"positive"}">${signedPct(ret)}</small>`}</span></li>`;
+ }).join("");
+ return `<section class="asset-buys"><h3>Tus aportaciones <small>${intFmt.format(movs.length)}</small></h3><ul>${rows}</ul>
+   ${movs.length>BUYS_SHOWN?`<button type="button" class="secondary small" data-more-buys>Ver las ${intFmt.format(movs.length)}</button>`:""}</section>`;
+}
 function showAssetDetail(id){
  const asset=state.assets.find(a=>a.id===id);
  if(!asset)return;
@@ -238,10 +276,11 @@ function showAssetDetail(id){
  const gain=Number(asset.value)-Number(asset.invested||0),irr=assetAnnualizedReturn(asset),tot=assetTotalReturn(asset),unit=assetUnitLabel(asset,true);
  const metric=(label,value,cls="")=>`<div><small>${label}</small><strong class="${cls}">${value}</strong></div>`;
  const changeClass=value=>value<0?"negative":"positive";
+ const priceChart=account||debt?"":assetPriceHtml(asset),avgCost=assetAverageCost(asset);
  const source=debt?["Pendiente de pagar. Resta del patrimonio neto. Puedes registrar un pago con un traspaso hacia esta deuda."]:account
    ?[`Saldo calculado desde la referencia de ${euro.format(asset.refBalance||0)} del ${formatDate(asset.refDate)}, más los movimientos posteriores.`]
    :[
-     price>0?`Cotización: ${euro.format(price)} por unidad`:"",
+     price>0&&!priceChart?`Cotización: ${euro.format(price)} por unidad`:"",
      [asset.priceSource?`Fuente: ${escapeHtml(asset.priceSource)}`:"",asset.updatedAt?formatDate(asset.updatedAt):""].filter(Boolean).join(" · ")
    ].filter(Boolean);
  if(!account&&!debt&&irr===null&&!units&&assetInvestmentMovements(asset).length){
@@ -257,10 +296,12 @@ function showAssetDetail(id){
    </header>
    <div class="metric-label">${debt?"Pendiente de pagar":account?"Saldo actual":"Valor actual"}</div>
    <div class="asset-detail-total ${debt?"negative":""}">${debt?"−":""}${euro.format(asset.value)}</div>
+   ${priceChart}
    ${account||debt?"":`<div class="asset-detail-metrics">
      ${metric("Aportado",euro.format(asset.invested||0))}
      ${metric("Diferencia",euro.format(gain),changeClass(gain))}
      ${units>0||isInvestmentAsset(asset)?metric(unit[0].toUpperCase()+unit.slice(1),assetDisplayUnits(units,unit==="BTC"?8:6)):""}
+     ${avgCost===null?"":metric("Coste medio",euro.format(avgCost))}
      ${metric("Rentabilidad",tot===null?"—":`${tot>=0?"+":""}${(tot*100).toFixed(2).replace(".",",")} %`,tot===null?"":changeClass(tot))}
      ${irr!==null&&assetHoldingDays(asset)>=365?metric("Anualizada",`${(irr*100).toFixed(2).replace(".",",")} %`,changeClass(irr)):""}
    </div>`}
@@ -274,6 +315,7 @@ function showAssetDetail(id){
        :isCurrentAccount(asset)?"":"No se suman solos: actívalo en «Editar activo» si la cuenta los abona cada mes."}${extra}</p>`})():""}
    ${asset.maturityDate&&supportsMaturity(asset)?`<p class="asset-detail-source">${asset.maturityDate<todayISO()?"Venció":"Vence"} el ${formatDate(asset.maturityDate)} (${inTimeText(asset.maturityDate)}). Te aviso por push 7 días antes y ese mismo día.</p>`:""}
    ${isDefault?'<p class="asset-detail-source">Cuenta por defecto de los nuevos movimientos</p>':""}
+   ${account||debt?"":assetBuysHtml(asset)}
    <div class="asset-detail-actions">
      <button type="button" class="primary" data-editasset="${key}">Editar activo</button>
      ${eligible&&!isDefault?`<button type="button" class="secondary" data-defacc="${key}">Usar por defecto</button>`:""}
@@ -281,6 +323,8 @@ function showAssetDetail(id){
      <button type="button" class="danger" data-delasset="${key}">Eliminar activo</button>
    </div>`;
  detail.querySelector("[data-close-asset]").onclick=()=>detail.close();
+ detail.querySelectorAll("[data-price-period]").forEach(b=>{b.onclick=()=>{assetPricePeriod=b.dataset.pricePeriod;drawAssetPrice(asset)}});
+ detail.querySelector("[data-more-buys]")?.addEventListener("click",e=>{detail.querySelectorAll(".asset-buys li[hidden]").forEach(li=>{li.hidden=false});e.currentTarget.remove()});
  detail.querySelector("[data-reconcile]")?.addEventListener("click",()=>{detail.close();showPage("reconcile");el("rcAccount").value=id;renderReconcile()});
  bindAssetActions(detail,async action=>{
    detail.close();
@@ -288,6 +332,7 @@ function showAssetDetail(id){
    if(currentPage==="assets")showAssetDetail(id);
  });
  if(!detail.open)detail.showModal();
+ drawAssetPrice(asset);
 }
 export function renderAssets(){
  const {nw:total,invested,gain,liquidity,invValue,debts}=portfolioTotals(),portfolioRef=latestPortfolioReference();

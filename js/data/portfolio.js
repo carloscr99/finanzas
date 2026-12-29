@@ -43,6 +43,26 @@ function movementAsset(m){
  if(m?.type!=="Inversión")return null;
  return bestAssetForText((getCat(m.categoryId)?.name||"")+" "+String(m.description||""));
 }
+// Serie de precios de un activo con cotización, ordenada por fecha: el histórico de prices.json más la última cotización.
+export function assetPriceSeries(asset){
+ const h={...(priceHistories[asset?.id]||{})};
+ if(Number(asset?.unitPrice)>0&&asset.updatedAt)h[String(asset.updatedAt).slice(0,10)]=Number(asset.unitPrice);
+ return Object.entries(h).map(([date,price])=>({date,price:Number(price)})).filter(p=>p.price>0&&Number.isFinite(dateToMs(p.date))).sort((a,b)=>a.date.localeCompare(b.date));
+}
+// Periodos del gráfico de precio: solo los que caben en el histórico disponible, y siempre "Todo" al final.
+const PRICE_PERIODS=[["1S",7],["1M",30],["3M",91],["6M",182],["1A",365]];
+export function pricePeriods(series){
+ if(series.length<2)return[];
+ const span=(dateToMs(series[series.length-1].date)-dateToMs(series[0].date))/86400000;
+ return[...PRICE_PERIODS.filter(([,days])=>days<span).map(([key,days])=>({key,days})),{key:"Todo",days:Infinity}];
+}
+export function sliceByPeriod(series,days){
+ if(!Number.isFinite(days))return series;
+ const from=dateToMs(series[series.length-1].date)-days*86400000,out=series.filter(p=>dateToMs(p.date)>=from);
+ return out.length>=2?out:series.slice(-2);
+}
+// Coste medio por participación: lo aportado entre las participaciones que se tienen.
+export function assetAverageCost(asset){const u=Number(asset?.units||0),inv=Number(asset?.invested||0);return u>0&&inv>0?inv/u:null}
 export function assetInvestmentMovements(asset){
  return state.movements.filter(m=>m.type==="Inversión"&&movementAsset(m)?.id===asset.id&&Number(m.amount)>0&&Number.isFinite(dateToMs(m.date))).sort((a,b)=>a.date.localeCompare(b.date));
 }

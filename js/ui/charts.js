@@ -212,6 +212,18 @@ export function drawNetWorthChart(){
    plugins:{legend:{labels:{usePointStyle:true,boxWidth:8,font:{family:FONT}}},tooltip:{callbacks:{title:items=>formatDate(series[items[0].dataIndex].date),label:c=>` ${c.dataset.label}: ${euro.format(c.parsed.y)}`}}},
    scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:8}},y:{ticks:{callback:axisMoney}}}}});
 }
+// Precio de un activo en la ficha de Patrimonio: una sola línea, verde si sube en el periodo y roja si baja.
+export function drawAssetPriceChart(id,series){
+ if(typeof Chart==="undefined"||!el(id))return false;
+ const color=tok(series[series.length-1].price>=series[0].price?"--income":"--expense");
+ Chart.defaults.color=tok("--muted");Chart.defaults.font.family=FONT;
+ mountChart(id,{type:"line",data:{labels:series.map(p=>series.length>120?`${months[Number(p.date.slice(5,7))-1].slice(0,3)} ${p.date.slice(2,4)}`:`${p.date.slice(8,10)}/${p.date.slice(5,7)}`),datasets:[
+   {label:"Precio",data:series.map(p=>p.price),borderColor:color,backgroundColor:withAlpha(color,0.08),fill:true,tension:0.25,borderWidth:2,pointRadius:0,pointHoverRadius:5}]},
+  options:{responsive:true,maintainAspectRatio:false,animation:{duration:250},interaction:{mode:"index",intersect:false},
+   plugins:{legend:{display:false},tooltip:{displayColors:false,callbacks:{title:items=>formatDate(series[items[0].dataIndex].date),label:c=>euro.format(c.parsed.y)}}},
+   scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:5}},y:{ticks:{callback:axisMoney}}}}});
+ return true;
+}
 export function renderCharts(){
  if(typeof Chart==="undefined"){document.querySelectorAll(".chart-sub").forEach(n=>n.textContent="No se ha podido cargar la librería de gráficos (sin conexión).");return}
  // Colores de los gráficos según el tema activo (claro u oscuro)
