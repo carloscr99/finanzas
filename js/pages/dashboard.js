@@ -131,10 +131,14 @@ function renderFinancialHealth(period){
    }
  }
  if(opportunity){
-   const category=getCat(opportunity.categoryId);
+   const category=getCat(opportunity.categoryId),name=escapeHtml(category.name),month=healthMonth(opportunity.from);
+   const amount=euro.format(opportunity.excess),partial=opportunity.annual===null;
+   const detail=partial
+     ?`Del 1 al ${Number(opportunity.to.slice(-2))} de ${month}, tu gasto no recurrente en <strong>${name}</strong> superó la media de esos mismos días de los tres meses anteriores.`
+     :`En <strong>${name}</strong>, el gasto no recurrente de ${month} superó tu media de los tres meses anteriores. Si recortaras esa diferencia cada mes, serían <strong>${euro.format(opportunity.annual)} al año</strong>.`;
    opportunityBlock=`<div class="financial-health-opportunity">
-     <div class="financial-health-opportunity-head"><h3>Oportunidad de ahorro</h3><strong>${euro.format(opportunity.monthly)}/mes</strong></div>
-     <p>En <strong>${escapeHtml(category.name)}</strong>, el gasto no recurrente de ${healthMonth(opportunity.from)} superó tu media de los tres meses anteriores. Si recortaras esa diferencia cada mes, serían <strong>${euro.format(opportunity.annual)} al año</strong>.</p>
+     <div class="financial-health-opportunity-head"><h3>Oportunidad de ahorro</h3><strong>${partial?`${amount} de más`:`${amount}/mes`}</strong></div>
+     <p>${detail}</p>
      ${healthAction("opportunity",`Ver gastos en ${category.name}`)}
    </div>`;
  }

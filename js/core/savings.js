@@ -111,18 +111,19 @@ function compareSavings(current,previous,categoryTypes){
 
 /**
  * Compara ingresos menos gastos entre meses completos o hasta el mismo día de ambos meses.
- * Estima el exceso de gasto variable del último mes completo visible frente a la media de los tres anteriores.
+ * Compara el gasto variable del mes elegido con los tres anteriores, usando los mismos días si está en curso.
  * @param {any[]} movements @param {any[]} categories @param {string} month Primer día del mes elegido (AAAA-MM-01).
  * @param {string} today Fecha actual (AAAA-MM-DD).
  */
 export function financialHealth(movements,categories,month,today){
  if(month>today)return{comparison:null,opportunity:null};
- const currentMonth=month===monthStartISO(today),previousMonth=addMonthsISO(month,-1);
+ const currentMonth=month===monthStartISO(today);
+ const priorMonths=[-1,-2,-3].map(offset=>addMonthsISO(month,offset)),previousMonth=priorMonths[0];
  const endOfMonth=/** @param {string} from */ from=>addMonthsISO(from,0,31);
  const sharedDay=Math.min(Number(today.slice(-2)),Number(endOfMonth(previousMonth).slice(-2)));
  const rangeFor=/** @param {string} from */ from=>({from,to:currentMonth?addMonthsISO(from,0,sharedDay):endOfMonth(from)});
  const currentRange=rangeFor(month),previousRange=rangeFor(previousMonth);
- const opportunityMonth=currentMonth?previousMonth:month,oldest=addMonthsISO(opportunityMonth,-3);
+ const oldest=priorMonths[2];
  const cashflow=movements.filter(m=>m.date>=oldest&&m.date<=currentRange.to&&!m.transfer&&(m.type==="Ingreso"||m.type==="Gasto")&&statAmount(m)!==0);
  /** @param {{from:string,to:string}} range */
  const inRange=({from,to})=>cashflow.filter(m=>m.date>=from&&m.date<=to);
@@ -132,18 +133,21 @@ export function financialHealth(movements,categories,month,today){
    ?{...compareSavings(current,previous,categoryTypes),currentRange,previousRange,partial:currentMonth}
    :null;
 
- /** @param {string} from */
- const variableExpenses=from=>categoryTotals(inRange({from,to:endOfMonth(from)}).filter(m=>!m.recurringId),"Gasto");
- const history=[-1,-2,-3].map(offset=>variableExpenses(addMonthsISO(opportunityMonth,offset)));
- /** @type {{categoryId:string,monthly:number,annual:number,from:string,to:string}|null} */
+ const opportunityDay=currentMonth?Math.min(sharedDay,...priorMonths.map(from=>Number(endOfMonth(from).slice(-2)))):31;
+ const opportunityRangeFor=/** @param {string} from */ from=>({from,to:addMonthsISO(from,0,opportunityDay)});
+ const opportunityRange=opportunityRangeFor(month);
+ /** @param {{from:string,to:string}} range */
+ const variableExpenses=range=>categoryTotals(inRange(range).filter(m=>!m.recurringId),"Gasto");
+ const history=priorMonths.map(from=>variableExpenses(opportunityRangeFor(from)));
+ /** @type {{categoryId:string,excess:number,annual:number|null,from:string,to:string}|null} */
  let opportunity=null;
- for(const [categoryId,amount] of variableExpenses(opportunityMonth)){
+ for(const [categoryId,amount] of variableExpenses(opportunityRange)){
    if(categoryTypes.get(categoryId)!=="Gasto")continue;
    const past=history.map(totals=>totals.get(categoryId)||0);
    if(past.some(total=>total<=0))continue;
-   const monthly=roundMoney(amount-past.reduce((sum,total)=>sum+total,0)/past.length);
-   if(monthly<10||(opportunity&&monthly<=opportunity.monthly))continue;
-   opportunity={categoryId,monthly,annual:roundMoney(monthly*12),from:opportunityMonth,to:endOfMonth(opportunityMonth)};
+   const excess=roundMoney(amount-past.reduce((sum,total)=>sum+total,0)/past.length);
+   if(excess<10||(opportunity&&excess<=opportunity.excess))continue;
+   opportunity={categoryId,excess,annual:currentMonth?null:roundMoney(excess*12),...opportunityRange};
  }
  return{comparison,opportunity};
 }

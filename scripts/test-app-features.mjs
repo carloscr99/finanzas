@@ -599,7 +599,7 @@ test("Salud financiera atribuye la variación a los ingresos cuando explican la 
   assert.deepEqual(app.financialHealth(movements, categories, "2027-02-01", "2027-01-03"), { comparison: null, opportunity: null });
 });
 
-test("la oportunidad usa tres meses de gasto variable y el último mes completo", () => {
+test("en un mes cerrado la oportunidad usa tres meses completos de gasto variable", () => {
   const categories = [{ id: "restaurantes", type: "Gasto" }, { id: "viajes", type: "Gasto" }];
   const movements = [
     { date: "2026-09-10", type: "Gasto", categoryId: "restaurantes", amount: 40 },
@@ -610,11 +610,36 @@ test("la oportunidad usa tres meses de gasto variable y el último mes completo"
     { date: "2026-12-14", type: "Gasto", categoryId: "viajes", amount: 700 },
     { date: "2027-01-04", type: "Gasto", categoryId: "restaurantes", amount: 200 },
   ];
-  const getOpportunity = entries => app.financialHealth(entries, categories, "2027-01-01", "2027-01-07").opportunity;
-  assert.deepEqual(getOpportunity(movements), { categoryId: "restaurantes", monthly: 35, annual: 420, from: "2026-12-01", to: "2026-12-31" });
+  const getOpportunity = entries => app.financialHealth(entries, categories, "2026-12-01", "2027-01-07").opportunity;
+  assert.deepEqual(getOpportunity(movements), { categoryId: "restaurantes", excess: 35, annual: 420, from: "2026-12-01", to: "2026-12-31" });
   assert.equal(getOpportunity(movements.slice(1)), null, "una categoría nueva o con poco historial no da una estimación");
   const reduced = movements.map(m => m.ownAmount === 85 ? { ...m, ownAmount: 52 } : m);
   assert.equal(getOpportunity(reduced), null, "no merece mostrar una diferencia pequeña");
+});
+
+test("en el mes en curso la oportunidad compara solo los mismos días de los tres meses anteriores", () => {
+  const categories = [{ id: "restaurantes", type: "Gasto" }];
+  const expense = (date, amount) => ({ date, amount, type: "Gasto", categoryId: "restaurantes" });
+  const movements = [
+    expense("2026-10-05", 40), expense("2026-10-17", 100),
+    expense("2026-11-06", 50), expense("2026-11-08", 120),
+    expense("2026-12-07", 60), expense("2026-12-20", 120),
+    expense("2027-01-04", 85), expense("2027-01-08", 500),
+  ];
+  const { opportunity } = app.financialHealth(movements, categories, "2027-01-01", "2027-01-07");
+  assert.deepEqual(opportunity, { categoryId: "restaurantes", excess: 35, annual: null, from: "2027-01-01", to: "2027-01-07" });
+  assert.equal(app.financialHealth(movements, categories, "2027-01-01", "2027-01-06").opportunity, null);
+});
+
+test("la oportunidad del mes en curso se corta en el último día común aunque febrero no sea el mes anterior", () => {
+  const categories = [{ id: "restaurantes", type: "Gasto" }];
+  const expense = (date, amount) => ({ date, amount, type: "Gasto", categoryId: "restaurantes" });
+  const movements = [
+    expense("2027-02-28", 40), expense("2027-03-28", 50), expense("2027-04-28", 60),
+    expense("2027-04-29", 120), expense("2027-05-28", 85), expense("2027-05-29", 160),
+  ];
+  const { opportunity } = app.financialHealth(movements, categories, "2027-05-01", "2027-05-30");
+  assert.deepEqual(opportunity, { categoryId: "restaurantes", excess: 35, annual: null, from: "2027-05-01", to: "2027-05-28" });
 });
 
 console.log(`\n${checks} comprobaciones correctas.`);
