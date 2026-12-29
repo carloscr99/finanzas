@@ -130,7 +130,7 @@ function renderOpportunityComparison(opportunity,open){
 const opportunityEmptyMessages={
  future:"Este mes todavía no ha empezado.",
  "no-expenses":"Aún no hay gastos no recurrentes con categoría que revisar en este periodo.",
- "insufficient-history":"Aún faltan gastos de la misma categoría en los tres periodos anteriores para poder compararlos.",
+ "insufficient-history":"Para comparar hacen falta movimientos en los tres meses anteriores y gasto no recurrente de la misma categoría en al menos dos periodos.",
  "below-threshold":"Ninguna de las categorías comparables supera su media en 10 € o más durante este periodo.",
 };
 function renderFinancialHealth(period){

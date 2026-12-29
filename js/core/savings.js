@@ -140,14 +140,20 @@ export function financialHealth(movements,categories,month,today){
  const variableExpenses=range=>categoryTotals(inRange(range).filter(m=>!m.recurringId),"Gasto");
  const historyRanges=priorMonths.map(opportunityRangeFor);
  const history=historyRanges.map(variableExpenses);
+ // Comprobamos si hay historial del mes completo aunque el gasto se compare solo hasta el día común.
+ const hasRecordedHistory=priorMonths.every(from=>{
+   const to=endOfMonth(from);
+   return movements.some(m=>m.date>=from&&m.date<=to);
+ });
  /** @type {{categoryId:string,excess:number,annual:number|null,from:string,to:string,spent:number,average:number,history:{from:string,to:string,spent:number}[]}|null} */
  let opportunity=null;
  let hasExpenses=false,hasComparableHistory=false;
  for(const [categoryId,amount] of variableExpenses(opportunityRange)){
    if(categoryTypes.get(categoryId)!=="Gasto"||amount<=0)continue;
    hasExpenses=true;
+   if(!hasRecordedHistory)continue;
    const past=history.map(totals=>totals.get(categoryId)||0);
-   if(past.some(total=>total<=0))continue;
+   if(past.some(total=>total<0)||past.filter(total=>total>0).length<2)continue;
    hasComparableHistory=true;
    const average=past.reduce((sum,total)=>sum+total,0)/past.length;
    const excess=roundMoney(amount-average);

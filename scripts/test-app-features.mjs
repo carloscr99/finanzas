@@ -647,7 +647,27 @@ test("en el mes en curso la oportunidad compara solo los mismos días de los tre
       { from: "2026-10-01", to: "2026-10-07", spent: 40 },
     ],
   });
-  assert.equal(app.financialHealth(movements, categories, "2027-01-01", "2027-01-06").opportunity, null);
+  const earlier = app.financialHealth(movements, categories, "2027-01-01", "2027-01-06").opportunity;
+  assert.deepEqual(earlier.history[0], { from: "2026-12-01", to: "2026-12-06", spent: 0 });
+});
+
+test("la oportunidad admite un periodo a cero si hay historial y gasto comparable en los otros dos", () => {
+  const categories = [{ id: "restaurantes", type: "Gasto" }];
+  const expense = (date, amount) => ({ date, amount, type: "Gasto", categoryId: "restaurantes" });
+  const movements = [expense("2026-09-05", 40), expense("2026-11-05", 50), expense("2026-12-07", 85)];
+  const octoberActivity = { date: "2026-10-25", amount: 25, type: "Inversión" };
+  const withOctober = [...movements, octoberActivity];
+  for (const today of ["2026-12-07", "2027-01-01"]) {
+    const health = entries => app.financialHealth(entries, categories, "2026-12-01", today);
+    const { opportunity, opportunityStatus } = health(withOctober);
+    assert.equal(opportunityStatus, "available");
+    assert.deepEqual(opportunity.history.map(month => month.spent), [50, 0, 40]);
+    assert.equal(opportunity.average, 30);
+    assert.equal(opportunity.excess, 55);
+    assert.equal(health(movements).opportunityStatus, "insufficient-history");
+    const withRecurringNovember = withOctober.map(m => m.date === "2026-11-05" ? { ...m, recurringId: "r1" } : m);
+    assert.equal(health(withRecurringNovember).opportunityStatus, "insufficient-history");
+  }
 });
 
 test("la oportunidad del mes en curso se corta en el último día común aunque febrero no sea el mes anterior", () => {
