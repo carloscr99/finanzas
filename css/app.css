@@ -630,7 +630,12 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 .asset-row:active{background:var(--soft)}
 .asset-row b,.asset-row small{display:block;overflow-wrap:anywhere}
 .asset-row small,.asset-row > .ico{color:var(--muted)}
-.asset-row strong{font-size:14px;text-align:right;font-variant-numeric:tabular-nums}
+.asset-row strong{display:block;font-size:14px;text-align:right;font-variant-numeric:tabular-nums}
+.asset-row-end{display:flex;align-items:center;gap:8px}
+.asset-row-end small{text-align:right;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.asset-spark{flex-shrink:0;color:var(--muted)}
+.asset-spark-inline{display:none;margin-left:8px;vertical-align:middle}
+@media(max-width:480px){.asset-row-end .asset-spark{display:none}.asset-spark-inline{display:inline-block}}
 .asset-row-icon{
  display:grid;place-items:center;width:36px;height:36px;border-radius:11px;
  color:var(--investment);background:var(--investment-soft);

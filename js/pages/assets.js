@@ -208,6 +208,14 @@ async function editAsset(id){
  markDataUpdate("portfolio");saveState({notify:true});renderAll();
  if(balanceCheck)reportBalanceDifference(...balanceCheck);else toast("Activo actualizado");
 }
+// Mini-gráfico de la fila: la cotización del último año resumida en unos 24 puntos, sin ejes. En gris, porque el color lo lleva la rentabilidad.
+function sparklineSvg(asset,cls=""){
+ const all=assetPriceSeries(asset);if(all.length<2)return "";
+ const year=sliceByPeriod(all,365),step=Math.max(1,Math.ceil(year.length/24)),last=year.length-1;
+ const s=year.filter((_,i)=>(last-i)%step===0),W=44,H=24,prices=s.map(p=>p.price),min=Math.min(...prices),range=(Math.max(...prices)-min)||1;
+ const pts=s.map((p,i)=>`${(i/(s.length-1)*W).toFixed(1)},${(H-2-(p.price-min)/range*(H-4)).toFixed(1)}`).join(" ");
+ return `<svg class="asset-spark${cls}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
 function renderAssetGroups(grid){
  const transfer=el("transferDetails");
  const transferFocus=transfer.contains(document.activeElement)?document.activeElement:null;
@@ -221,8 +229,9 @@ function renderAssetGroups(grid){
    <section class="panel asset-group${name==="Cuentas y liquidez"?" asset-liquidity":""}"><h3>${name}</h3>
    ${assets.map(a=>`<button type="button" class="asset-row" data-asset-detail="${escapeHtml(a.id)}">
      <span class="asset-row-icon">${assetIconSvg(a)}</span>
-     <span><b>${escapeHtml(a.name)}</b><small>${escapeHtml(a.type)}${assetInterestRate(a)?` · ${fmtRate(assetInterestRate(a))}`:""}${a.maturityDate&&supportsMaturity(a)?` · vence ${formatDate(a.maturityDate)}`:""}</small></span>
-     <strong class="${isDebt(a)?"negative":""}">${isDebt(a)?"−":""}${euro.format(a.value)}</strong>
+     <span><b>${escapeHtml(a.name)}</b><small>${escapeHtml(a.type)}${assetInterestRate(a)?` · ${fmtRate(assetInterestRate(a))}`:""}${a.maturityDate&&supportsMaturity(a)?` · vence ${formatDate(a.maturityDate)}`:""}${name==="Inversiones"?sparklineSvg(a," asset-spark-inline"):""}</small></span>
+     <span class="asset-row-end">${name==="Inversiones"?sparklineSvg(a):""}<span><strong class="${isDebt(a)?"negative":""}">${isDebt(a)?"−":""}${euro.format(a.value)}</strong>${
+       name==="Inversiones"&&assetTotalReturn(a)!==null?`<small class="${assetTotalReturn(a)<0?"negative":"positive"}">${signedPct(assetTotalReturn(a))}</small>`:""}</span></span>
      <svg class="ico sm" aria-hidden="true"><use href="#i-caret-right"/></svg>
    </button>`).join("")}</section>`).join("")||'<div class="empty">No has añadido activos.</div>';
  grid.querySelector(".asset-liquidity")?.append(transfer);
