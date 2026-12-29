@@ -561,4 +561,60 @@ test("un mes raro se explica por las categorías que se salen de su media", () =
   assert.deepEqual(app.explainMonth(movs, "2026-04", ["2026-04"]).expenseCategories, [], "sin otros meses no hay con qué comparar");
 });
 
+test("Salud financiera compara los mismos días incluso si el mes anterior es más corto", () => {
+  const categories = [{ id: "vivienda", type: "Gasto" }, { id: "ocio", type: "Gasto" }];
+  const movements = [
+    { date: "2027-02-02", type: "Ingreso", amount: 1500 },
+    { date: "2027-02-05", type: "Gasto", categoryId: "vivienda", amount: 500 },
+    { date: "2027-02-21", type: "Gasto", categoryId: "ocio", amount: 100 },
+    { date: "2027-03-02", type: "Ingreso", amount: 1500 },
+    { date: "2027-03-05", type: "Gasto", categoryId: "vivienda", amount: 650 },
+    { date: "2027-03-21", type: "Gasto", categoryId: "ocio", amount: 240, ownAmount: 100 },
+    { date: "2027-03-22", type: "Ingreso", amount: 500, transfer: true },
+    { date: "2027-03-22", type: "Inversión", amount: 300 },
+    { date: "2027-03-29", type: "Gasto", categoryId: "ocio", amount: 500 },
+  ];
+  const { comparison } = app.financialHealth(movements, categories, "2027-03-01", "2027-03-30");
+  assert.equal(comparison.difference, -150);
+  assert.equal(comparison.currentRange.to, "2027-03-28");
+  assert.equal(comparison.previousRange.to, "2027-02-28");
+  assert.deepEqual(comparison.driver, { type: "Gasto", categoryId: "vivienda", change: 150 });
+  const closed = app.financialHealth(movements, categories, "2027-03-01", "2027-04-04").comparison;
+  assert.equal(closed.currentRange.to, "2027-03-31");
+  assert.equal(closed.difference, -650);
+});
+
+test("Salud financiera atribuye la variación a los ingresos cuando explican la mayor diferencia", () => {
+  const categories = [{ id: "nomina", type: "Ingreso" }, { id: "ocio", type: "Gasto" }];
+  const movements = [
+    { date: "2026-11-30", type: "Ingreso", categoryId: "nomina", amount: 1700 },
+    { date: "2026-11-20", type: "Gasto", categoryId: "ocio", amount: 80 },
+    { date: "2026-12-30", type: "Ingreso", categoryId: "nomina", amount: 2000 },
+    { date: "2026-12-20", type: "Gasto", categoryId: "ocio", amount: 110 },
+  ];
+  const { comparison } = app.financialHealth(movements, categories, "2026-12-01", "2027-01-03");
+  assert.equal(comparison.difference, 270);
+  assert.deepEqual(comparison.driver, { type: "Ingreso", categoryId: "nomina", change: 300 });
+  assert.equal(app.financialHealth(movements, categories, "2026-11-01", "2027-01-03").comparison, null);
+  assert.deepEqual(app.financialHealth(movements, categories, "2027-02-01", "2027-01-03"), { comparison: null, opportunity: null });
+});
+
+test("la oportunidad usa tres meses de gasto variable y el último mes completo", () => {
+  const categories = [{ id: "restaurantes", type: "Gasto" }, { id: "viajes", type: "Gasto" }];
+  const movements = [
+    { date: "2026-09-10", type: "Gasto", categoryId: "restaurantes", amount: 40 },
+    { date: "2026-10-10", type: "Gasto", categoryId: "restaurantes", amount: 50 },
+    { date: "2026-11-10", type: "Gasto", categoryId: "restaurantes", amount: 60 },
+    { date: "2026-12-10", type: "Gasto", categoryId: "restaurantes", amount: 160, ownAmount: 85 },
+    { date: "2026-12-10", type: "Gasto", categoryId: "restaurantes", amount: 80, recurringId: "r1" },
+    { date: "2026-12-14", type: "Gasto", categoryId: "viajes", amount: 700 },
+    { date: "2027-01-04", type: "Gasto", categoryId: "restaurantes", amount: 200 },
+  ];
+  const getOpportunity = entries => app.financialHealth(entries, categories, "2027-01-01", "2027-01-07").opportunity;
+  assert.deepEqual(getOpportunity(movements), { categoryId: "restaurantes", monthly: 35, annual: 420, from: "2026-12-01", to: "2026-12-31" });
+  assert.equal(getOpportunity(movements.slice(1)), null, "una categoría nueva o con poco historial no da una estimación");
+  const reduced = movements.map(m => m.ownAmount === 85 ? { ...m, ownAmount: 52 } : m);
+  assert.equal(getOpportunity(reduced), null, "no merece mostrar una diferencia pequeña");
+});
+
 console.log(`\n${checks} comprobaciones correctas.`);

@@ -1,7 +1,9 @@
 // Página Inicio: resumen del periodo, patrimonio, colchón y rankings.
 import { state } from "../app-state.js";
 import { isCurrentAccount, isInvestmentAsset, statAmount } from "../core/accounts.js";
-import { escapeHtml, euro, formatDate, intFmt } from "../core/format.js";
+import { todayISO } from "../core/dates.js";
+import { escapeHtml, euro, formatDate, intFmt, months } from "../core/format.js";
+import { financialHealth } from "../core/savings.js";
 import { getCat } from "../core/state.js";
 import { formatDateTime, latestMovementReference, latestPortfolioReference } from "../data/meta.js";
 import { assetInvestmentMovements, assetTotalReturn, defaultAccount, portfolioDistributionData, portfolioTotals } from "../data/portfolio.js";
@@ -9,7 +11,7 @@ import { goToMovements } from "./movements.js";
 import { pct1 } from "../ui/charts.js";
 import { el, isMobile } from "../ui/dom.js";
 import { assetIconSvg, catIconSvg } from "../ui/icon-picker.js";
-import { calcSummary, monthMovements, pctChange, periodLabel, periodMovements, periodRange, prevMonth, selectedPeriod } from "../ui/period.js";
+import { calcSummary, monthMovements, monthRange, pctChange, periodLabel, periodMovements, periodRange, prevMonth, selectedPeriod } from "../ui/period.js";
 import { colAmt, colBar, colName, emptyRank, pctTxt, renderRank } from "../ui/rankings.js";
 
 const DASHBOARD_BALANCES_KEY="finanzas.dashboardBalancesHidden";
@@ -97,8 +99,54 @@ export function renderSummary(){
  el("portfolioUpdateDashboard").textContent=portfolioRef?`Actualizado ${formatDateTime(portfolioRef)}`:(state.assets.length?"Pendiente de registrar actualización":"Sin patrimonio");
  const all=calcSummary(state.movements);el("cumulativeSavings").textContent=euro.format(all.income-all.expense);
  renderCushion();
+ renderFinancialHealth(p);
  applyDashboardPrivacy();
  layoutDashboardCards();
+}
+function healthMonth(date){
+ const [year,month]=date.split("-").map(Number);
+ return `${months[month-1].toLowerCase()} de ${year}`;
+}
+function healthAction(target,label){
+ return `<button type="button" class="financial-health-link" data-health-link="${target}">${escapeHtml(label)}<svg class="ico sm" aria-hidden="true"><use href="#i-caret-right"/></svg></button>`;
+}
+function renderFinancialHealth(period){
+ const card=el("financialHealth"),content=el("financialHealthContent");
+ card.hidden=period.mode!=="month";
+ if(card.hidden||dashboardBalancesHidden){content.textContent=card.hidden?"":"Importes ocultos";return}
+
+ const {comparison,opportunity}=financialHealth(state.movements,state.categories,monthRange(period.year,period.month).from,todayISO());
+ let summary='<p class="muted">Aún faltan movimientos para comparar este mes con el anterior.</p>',driverBlock="",opportunityBlock="";
+ if(comparison){
+   const {difference,driver,currentRange,previousRange,partial}=comparison;
+   const change=difference?`Has ahorrado <span class="${difference>0?"positive":"financial-health-change"}">${euro.format(Math.abs(difference))} ${difference>0?"más":"menos"}</span>`:"Tu ahorro se mantiene";
+   const context=partial
+     ?`Del 1 al ${Number(currentRange.to.slice(-2))} de ${healthMonth(currentRange.from)}, frente a los mismos días de ${healthMonth(previousRange.from)}.`
+     :`Comparación entre ${healthMonth(currentRange.from)} y ${healthMonth(previousRange.from)}.`;
+   summary=`<div class="financial-health-summary"><strong>${change}</strong><p>${context}</p></div>`;
+   if(driver){
+     const category=getCat(driver.categoryId),name=category?.name||(driver.type==="Gasto"?"Gastos":"Ingresos");
+     const type=driver.type==="Gasto"?"gasto":"ingreso";
+     driverBlock=`<div class="financial-health-driver">${catIconSvg(category)}<div><strong>${escapeHtml(name)}</strong><p><strong>${euro.format(Math.abs(driver.change))} ${driver.change>0?"más":"menos"}</strong> de ${type} frente al periodo anterior.</p>${healthAction("driver",category?`Ver movimientos de ${name}`:`Ver ${name.toLowerCase()}`)}</div></div>`;
+   }
+ }
+ if(opportunity){
+   const category=getCat(opportunity.categoryId);
+   opportunityBlock=`<div class="financial-health-opportunity">
+     <div class="financial-health-opportunity-head"><h3>Oportunidad de ahorro</h3><strong>${euro.format(opportunity.monthly)}/mes</strong></div>
+     <p>En <strong>${escapeHtml(category.name)}</strong>, el gasto no recurrente de ${healthMonth(opportunity.from)} superó tu media de los tres meses anteriores. Si recortaras esa diferencia cada mes, serían <strong>${euro.format(opportunity.annual)} al año</strong>.</p>
+     ${healthAction("opportunity",`Ver gastos en ${category.name}`)}
+   </div>`;
+ }
+ content.innerHTML=`<div class="financial-health-overview">${summary}${driverBlock}</div>${opportunityBlock}`;
+ const driverLink=content.querySelector('[data-health-link="driver"]');
+ if(driverLink){
+   const {driver,currentRange,previousRange}=comparison;
+   const range=driver.change>0?currentRange:previousRange;
+   driverLink.onclick=()=>goToMovements({...range,type:driver.type,categoryId:driver.categoryId,label:healthMonth(range.from)});
+ }
+ const opportunityLink=content.querySelector('[data-health-link="opportunity"]');
+ if(opportunityLink)opportunityLink.onclick=()=>goToMovements({from:opportunity.from,to:opportunity.to,type:"Gasto",categoryId:opportunity.categoryId,label:healthMonth(opportunity.from)});
 }
 // Colchón de liquidez: cuántos meses de gasto medio cubre el saldo de las cuentas corrientes (sin ahorro, depósitos, efectivo ni fondos).
 // El gasto medio sale de los últimos 12 meses completos, o de los que haya desde el primer movimiento.

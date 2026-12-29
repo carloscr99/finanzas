@@ -1,6 +1,7 @@
 // @ts-check
 // Tasa de ahorro por meses y por tramos de meses.
 import { statAmount } from "./accounts.js";
+import { addMonthsISO, monthStartISO } from "./dates.js";
 
 /**
  * Parte de los ingresos que no se gasta. Las inversiones cuentan como ahorro, no como gasto.
@@ -72,4 +73,77 @@ export function explainMonth(movements,ym,baselineYms){
  const expenseDiff=month.expense-avgExpense,incomeDiff=month.income-avgIncome;
  return{ym,...month,months:n,avgIncome,avgExpense,expenseDiff,incomeDiff,
   expenseCategories:n?notable(byCategory("Gasto"),expenseDiff):[],incomeCategories:n?notable(byCategory("Ingreso"),incomeDiff):[]};
+}
+
+/** @param {number} amount */
+const roundMoney=amount=>Math.round(amount*100)/100;
+
+/** @param {any[]} movements @param {string} type */
+function categoryTotals(movements,type){
+ /** @type {Map<string,number>} */
+ const byCategory=new Map();
+ for(const m of movements){
+   if(m.type!==type)continue;
+   const id=m.categoryId||"";
+   byCategory.set(id,(byCategory.get(id)||0)+statAmount(m));
+ }
+ return byCategory;
+}
+
+/** @param {any[]} current @param {any[]} previous @param {Map<string,string>} categoryTypes */
+function compareSavings(current,previous,categoryTypes){
+ const now=totals(current,()=>true),before=totals(previous,()=>true);
+ const difference=roundMoney(now.saved-before.saved);
+ if(!difference)return{difference,driver:null};
+ const incomeChange=roundMoney(now.income-before.income),expenseChange=roundMoney(now.expense-before.expense);
+ const type=Math.abs(incomeChange)>Math.abs(expenseChange)?"Ingreso":"Gasto";
+ const change=type==="Ingreso"?incomeChange:expenseChange;
+ const currentGroups=categoryTotals(current,type),previousGroups=categoryTotals(previous,type);
+ let categoryId="",categoryChange=0;
+ for(const id of new Set([...currentGroups.keys(),...previousGroups.keys()])){
+   const diff=roundMoney((currentGroups.get(id)||0)-(previousGroups.get(id)||0));
+   if(Math.sign(diff)===Math.sign(change)&&Math.abs(diff)>Math.abs(categoryChange)){
+     categoryId=id;categoryChange=diff;
+   }
+ }
+ return{difference,driver:categoryTypes.get(categoryId)===type?{type,categoryId,change:categoryChange}:{type,categoryId:"",change}};
+}
+
+/**
+ * Compara ingresos menos gastos entre meses completos o hasta el mismo día de ambos meses.
+ * Estima el exceso de gasto variable del último mes completo visible frente a la media de los tres anteriores.
+ * @param {any[]} movements @param {any[]} categories @param {string} month Primer día del mes elegido (AAAA-MM-01).
+ * @param {string} today Fecha actual (AAAA-MM-DD).
+ */
+export function financialHealth(movements,categories,month,today){
+ if(month>today)return{comparison:null,opportunity:null};
+ const currentMonth=month===monthStartISO(today),previousMonth=addMonthsISO(month,-1);
+ const endOfMonth=/** @param {string} from */ from=>addMonthsISO(from,0,31);
+ const sharedDay=Math.min(Number(today.slice(-2)),Number(endOfMonth(previousMonth).slice(-2)));
+ const rangeFor=/** @param {string} from */ from=>({from,to:currentMonth?addMonthsISO(from,0,sharedDay):endOfMonth(from)});
+ const currentRange=rangeFor(month),previousRange=rangeFor(previousMonth);
+ const opportunityMonth=currentMonth?previousMonth:month,oldest=addMonthsISO(opportunityMonth,-3);
+ const cashflow=movements.filter(m=>m.date>=oldest&&m.date<=currentRange.to&&!m.transfer&&(m.type==="Ingreso"||m.type==="Gasto")&&statAmount(m)!==0);
+ /** @param {{from:string,to:string}} range */
+ const inRange=({from,to})=>cashflow.filter(m=>m.date>=from&&m.date<=to);
+ const current=inRange(currentRange),previous=inRange(previousRange);
+ const categoryTypes=new Map(categories.map(c=>[c.id,c.type]));
+ const comparison=current.length&&previous.length
+   ?{...compareSavings(current,previous,categoryTypes),currentRange,previousRange,partial:currentMonth}
+   :null;
+
+ /** @param {string} from */
+ const variableExpenses=from=>categoryTotals(inRange({from,to:endOfMonth(from)}).filter(m=>!m.recurringId),"Gasto");
+ const history=[-1,-2,-3].map(offset=>variableExpenses(addMonthsISO(opportunityMonth,offset)));
+ /** @type {{categoryId:string,monthly:number,annual:number,from:string,to:string}|null} */
+ let opportunity=null;
+ for(const [categoryId,amount] of variableExpenses(opportunityMonth)){
+   if(categoryTypes.get(categoryId)!=="Gasto")continue;
+   const past=history.map(totals=>totals.get(categoryId)||0);
+   if(past.some(total=>total<=0))continue;
+   const monthly=roundMoney(amount-past.reduce((sum,total)=>sum+total,0)/past.length);
+   if(monthly<10||(opportunity&&monthly<=opportunity.monthly))continue;
+   opportunity={categoryId,monthly,annual:roundMoney(monthly*12),from:opportunityMonth,to:endOfMonth(opportunityMonth)};
+ }
+ return{comparison,opportunity};
 }
