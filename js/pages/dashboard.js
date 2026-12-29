@@ -162,7 +162,7 @@ function renderFinancialHealth(period){
    const previousComparison=content.querySelector(".financial-health-comparison[open]");
    const open=previousComparison?.dataset.period===opportunity.from&&previousComparison.dataset.category===opportunity.categoryId;
    opportunityBlock=`<div class="financial-health-opportunity">
-     <div class="financial-health-opportunity-head"><h3>Oportunidad de ahorro</h3><strong>${partial?`${amount} de más`:`${amount}/mes`}</strong></div>
+     <div class="financial-health-opportunity-head"><h3>Oportunidad de ahorro</h3><strong${partial?' class="negative"':""}>${partial?`${amount} de más`:`${amount}/mes`}</strong></div>
      <p>${detail}</p>
      ${renderOpportunityComparison(opportunity,open)}
      ${healthAction("opportunity",`Ver gastos en ${category.name}`)}
