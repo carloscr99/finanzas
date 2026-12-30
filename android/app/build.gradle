@@ -1,0 +1,57 @@
+plugins {
+    id 'com.android.application'
+}
+
+// La versión sale del número de ejecución de GitHub Actions: cada instalador nuevo se instala encima del anterior.
+def buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+// Firma estable: solo si el workflow recibe el almacén de claves desde los secretos del repositorio.
+def keystorePath = System.getenv("ANDROID_KEYSTORE_FILE")
+
+android {
+    namespace 'io.github.carloscr99.finanzas'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'io.github.carloscr99.finanzas'
+        minSdk 29
+        targetSdk 34
+        versionCode buildNumber
+        versionName "1.0.${buildNumber}"
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePath) {
+                storeFile file(keystorePath)
+                storeType 'pkcs12'
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keystorePath) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+dependencies {
+    // Abre la web publicada a pantalla completa (Trusted Web Activity) con el navegador del móvil.
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+    testImplementation 'junit:junit:4.13.2'
+}

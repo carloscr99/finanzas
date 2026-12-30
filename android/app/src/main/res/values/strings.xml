@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Finanzas</string>
+    <string name="settings_name">Finanzas · Pagos</string>
+    <string name="listener_name">Captura de pagos de Finanzas</string>
+    <string name="web_url">https://carloscr99.github.io/finanzas/</string>
+    <string name="asset_statements">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://carloscr99.github.io\" } }]</string>
+    <string name="channel_name">Gastos anotados</string>
+</resources>

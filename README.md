@@ -155,7 +155,7 @@ Los recurrentes activos generan sus movimientos pendientes al abrir la app. En e
 
 ## Registro automático de compras
 
-Cada usuario de Finanzas vincula su propio dispositivo con una cuenta corriente de su patrimonio. En iPhone, la automatización de Apple Pay envía el comercio, la fecha y el importe en EUR desde Atajos con Finanzas cerrada. La confirmación la muestra Atajos cuando Firestore devuelve el recibo guardado. La siguiente sincronización de Finanzas incorpora el recibo a Movimientos en la cuenta elegida. El identificador del recibo evita duplicados si se vuelve a enviar. La captura de compras en Android está pendiente.
+Cada usuario de Finanzas vincula su propio dispositivo con una cuenta corriente de su patrimonio. En iPhone, la automatización de Apple Pay envía el comercio, la fecha y el importe en EUR desde Atajos con Finanzas cerrada. La confirmación la muestra Atajos cuando Firestore devuelve el recibo guardado. La siguiente sincronización de Finanzas incorpora el recibo a Movimientos en la cuenta elegida. El identificador del recibo evita duplicados si se vuelve a enviar. En Android lo hace la app de la carpeta `android/` (ver «App Android»), que lee el aviso del pago.
 
 Al incorporar una compra, Finanzas usa el historial del usuario para asignar la categoría si encuentra al menos dos gastos del mismo comercio con la misma categoría y ninguno con otra. Si el usuario todavía no ha clasificado ese comercio, Finanzas puede reconocer tipos claros por el nombre, como restaurante, supermercado, aparcamiento, gasolinera, farmacia, cine, veterinaria o peluquería. Solo asigna categoría si existe una única categoría de gasto compatible en esa cuenta. Si el nombre o el historial dan señales contradictorias, queda **Sin categoría**. Las categorías asignadas automáticamente no se cuentan como decisiones del usuario.
 
@@ -194,6 +194,30 @@ Puedes copiar el siguiente texto para preparar las acciones. Selecciona después
 1. Ejecuta el atajo de prueba con Finanzas cerrada. Comprueba el aviso y, al abrir Finanzas, el gasto de 1,23 € en tu cuenta vinculada. Vuelve a ejecutar el mismo atajo con el mismo identificador. Firestore debe rechazar este segundo envío y Finanzas debe seguir mostrando un solo gasto. Puedes borrar el gasto de prueba en Movimientos. Para repetir la prueba con un gasto nuevo, cambia el identificador de prueba.
 2. En la automatización real de Cartera, usa el importe y el comercio del pago. Genera un identificador nuevo por compra. Puedes unir una fecha con formato `yyyyMMddHHmmssSSS`, un guion y un número aleatorio de nueve cifras. Si reintentas el envío de esa compra, conserva el mismo identificador. Sustituye el aviso de prueba por la confirmación condicionada a la respuesta de Firestore. Este atajo está pensado para compras en euros.
 3. En tu siguiente compra presencial, confirma que Atajos avisa y que el gasto aparece al abrir Finanzas. Si no hay conexión en el momento del pago, el atajo no puede confirmar el guardado. Comprueba si el movimiento llegó antes de introducirlo manualmente.
+
+### App Android
+
+La carpeta `android/` contiene una app que hace dos cosas:
+
+- **Abre la web publicada** (`https://carloscr99.github.io/finanzas/`) con el navegador Chrome del móvil. La web no va dentro del instalador: cualquier cambio publicado llega solo, sin reinstalar. La sesión es la de Chrome, así que la primera vez hay que iniciar sesión ahí.
+- **Captura los pagos**: con el permiso de «acceso a notificaciones», lee los avisos de las apps que elijas (por defecto Google Wallet), saca comercio e importe y los envía al mismo buzón que el atajo de iPhone. Si no hay conexión, los guarda y los reenvía en el siguiente aviso o al abrir «Finanzas · Pagos».
+
+Se instalan dos iconos: **Finanzas** (la app) y **Finanzas · Pagos** (ajustes de la captura).
+
+**Instalar y configurar**
+
+1. Descarga `finanzas.apk` del artefacto `finanzas-android` de la última ejecución del workflow **App Android** en GitHub e instálalo (Android pedirá permitir la instalación desde el navegador o el gestor de archivos).
+2. Abre **Finanzas**, inicia sesión y en **Ajustes → Registro automático de compras** elige tu cuenta y pulsa **Vincular y descargar configuración**. Se descarga `mis-finanzas-compras.json`: contiene una credencial revocable, no lo compartas.
+3. Abre **Finanzas · Pagos** y sigue los pasos: elegir ese archivo, conceder el acceso a notificaciones y marcar las apps de pago.
+4. Pulsa **Enviar compra de prueba**: debe aparecer un gasto de 0,01 € al abrir Finanzas. Bórralo después en Movimientos.
+
+**Apps de pago.** Solo se leen los avisos de las apps marcadas. Cuando otra app (Bizum, el banco) muestre un aviso con un pago en euros, aparecerá en la lista para activarla; de las apps sin marcar solo se guarda el nombre. El registro de «Finanzas · Pagos» enseña el texto de cada aviso leído y qué se hizo con él: si un formato no se reconoce bien, ese texto es lo que hace falta para ajustar `PaymentParser.java` (tiene pruebas en `PaymentParserTest.java`).
+
+**Límites.** No apunta ingresos, devoluciones ni pagos rechazados. Una misma compra avisada por dos apps marcadas (Wallet y el banco) se apuntaría dos veces: marca solo una. Si Android cierra la app para ahorrar batería puede dejar de leer avisos; en ese caso exclúyela de la optimización de batería.
+
+**Firma y actualizaciones.** El workflow firma el instalador con la clave guardada en los secretos `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` y `ANDROID_KEY_ALIAS`; así cada versión nueva se instala encima de la anterior. Sin esos secretos compila una versión de depuración que solo sirve para probar. La parte Android solo cambia cuando se toca `android/`.
+
+**Barra de dirección.** Para que la web se vea a pantalla completa, Chrome exige el archivo `/.well-known/assetlinks.json` en la raíz de `carloscr99.github.io` con la huella de la clave de firma. Eso requiere un repositorio `carloscr99.github.io`; hasta entonces la app funciona igual, con una barra fina de dirección arriba.
 
 ## Avisos push (gratis)
 
