@@ -5,7 +5,7 @@
 // Los ficheros propios de la app (index.html, css/, js/, icons.svg) se piden a la red en cada apertura (con revalidación,
 // así nunca se mezclan ficheros de dos versiones) y la caché solo se usa sin conexión: no hace falta subir CACHE al cambiarlos.
 // Al añadir un módulo nuevo en js/ hay que apuntarlo aquí (la prueba scripts/test-service-worker.mjs lo comprueba).
-const CACHE = "finanzas-v18";
+const CACHE = "finanzas-v19";
 const BADGE_CACHE = "finanzas-notification-badge";
 const APP_FILES = [
   "./",
@@ -33,6 +33,7 @@ const APP_FILES = [
   "./js/pages/recurring.js",
   "./js/pages/settings.js",
   "./js/pages/split.js",
+  "./js/ui/category-picker.js",
   "./js/ui/charts.js",
   "./js/ui/dialogs.js",
   "./js/ui/dom.js",

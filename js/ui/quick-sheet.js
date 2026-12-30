@@ -4,74 +4,24 @@ import { suggestCategory } from "../core/categorize.js";
 import { NO_ACCOUNT, isInvestmentAsset, movementAccountId } from "../core/accounts.js";
 import { addDaysISO, todayISO } from "../core/dates.js";
 import { escapeHtml, euro } from "../core/format.js";
-import { normText } from "../core/text.js";
 import { defaultAccount, investmentCategoryUsesUnits, renderAccountSelect, renderInvestmentAssetSelect, updateQuickAccountHint, updateUnitsHint } from "../data/portfolio.js";
 import { deleteMovementById, persistMovement } from "../pages/movements.js";
 import { splitAddAction } from "../pages/split.js";
+import { createCategoryPicker } from "./category-picker.js";
 import { uiConfirm, uiError } from "./dialogs.js";
 import { el, isMobile, parseAmount, toast } from "./dom.js";
-import { catIconSvg } from "./icon-picker.js";
 import { currentPage, sheetIsOpen, syncBackTrap } from "./navigation.js";
 
 // categoryTouched: el usuario ha elegido la categoría a mano; categorySuggested: la ha puesto la app por el concepto.
 const qs={editId:null,initialValues:"",lastAmountInput:"",categoryTouched:false,categorySuggested:false};
 const amountInputPattern=/^\d*(?:[.,]\d*)?$/;
+let categoryPicker;
 export function quickMovementType(){return el("qsType").querySelector("input:checked").value}
 function categoryUsage(type){const c=new Map();state.movements.forEach(m=>{if(m.type===type)c.set(m.categoryId,(c.get(m.categoryId)||0)+1)});return c}
 function qsCategories(){const type=quickMovementType(),usage=categoryUsage(type);return state.categories.filter(c=>c.type===type).sort((a,b)=>(usage.get(b.id)||0)-(usage.get(a.id)||0)||a.name.localeCompare(b.name,"es"))}
-function setQsCategoryOptionsOpen(open){
- const dropdown=el("qsCategoryOptions");
- el("qsCategoryToggle").setAttribute("aria-expanded",String(open));
- dropdown.hidden=!open;
- if(open){
-   el("qsCategorySearch").value="";
-   filterQsCategoryOptions();
- }else{
-   dropdown.style.removeProperty("--category-options-height");
- }
-}
-function filterQsCategoryOptions(){
- const query=normText(el("qsCategorySearch").value.trim());
- const results=el("qsCategoryResults");
- let visible=0;
- for(const option of results.querySelectorAll("button")){
-   option.hidden=!option.dataset.search.includes(query);
-   if(!option.hidden)visible++;
- }
- el("qsCategoryEmpty").hidden=visible>0;
- results.scrollTop=0;
-}
-function selectQsCategory(category){
- el("qsCategory").value=category?.id||"";
- el("qsCategoryValue").innerHTML=category
-   ?`${catIconSvg(category)}<span>${escapeHtml(category.name)}${qs.categorySuggested?' <small class="category-suggested">Sugerida</small>':""}</span>`
-   :"<span>Crea una categoría de este tipo</span>";
-}
-function renderQsCategories(selectedId){
- const categories=qsCategories(),selected=categories.find(c=>c.id===selectedId)||categories[0];
- const options=el("qsCategoryResults");
- setQsCategoryOptionsOpen(false);
- el("qsCategorySearch").value="";
- selectQsCategory(selected);
- el("qsCategoryToggle").disabled=!selected;
- options.replaceChildren();
- for(const category of categories){
-   const option=document.createElement("button");
-   option.type="button";
-   option.className="movement-category-option";
-   option.dataset.search=normText(category.name);
-   option.setAttribute("aria-pressed",String(category===selected));
-   option.innerHTML=`${catIconSvg(category)}<span>${escapeHtml(category.name)}</span>`;
-   option.onclick=()=>{
-     const wasSuggested=qs.categorySuggested;
-     qs.categoryTouched=true;qs.categorySuggested=false;
-     if(el("qsCategory").value!==category.id||wasSuggested)renderQsCategories(category.id);
-     else setQsCategoryOptionsOpen(false);
-     el("qsCategoryToggle").focus({preventScroll:true});
-   };
-   options.append(option);
- }
- filterQsCategoryOptions();
+function renderQsCategories(selectedId=""){
+ categoryPicker.close();
+ categoryPicker.render(qsCategories(),{selectedId,suggested:qs.categorySuggested});
  updateQsInvest(true);
 }
 // Al escribir el concepto de un movimiento nuevo se propone la categoría, salvo que el usuario ya haya elegido una.
@@ -164,14 +114,12 @@ function keepMovementFieldVisible(){
  editorScrollFrame=requestAnimationFrame(()=>{
    const field=document.activeElement,fields=el("quickSheet").querySelector(".movement-editor-fields");
    if(!sheetIsOpen()||!field?.matches("input:not([type=hidden]),select,#qsCategoryToggle")||!fields.contains(field))return;
-   const gap=8,dropdown=el("qsCategoryOptions");
-   const searching=field===el("qsCategorySearch")&&!dropdown.hidden;
-   if(searching){
-     // El buscador y su lista comparten el espacio que queda por encima del teclado.
-     dropdown.style.setProperty("--category-options-height",`${Math.max(0,fields.clientHeight-2*gap)}px`);
-   }
    const bounds=fields.getBoundingClientRect();
-   const target=(searching?dropdown:field).getBoundingClientRect();
+   if(categoryPicker.searching){
+     fields.scrollTop+=categoryPicker.scrollDelta(bounds.top,bounds.bottom);
+     return;
+   }
+   const gap=8,target=field.getBoundingClientRect();
    if(target.top<bounds.top+gap)fields.scrollTop+=target.top-bounds.top-gap;
    else if(target.bottom>bounds.bottom-gap)fields.scrollTop+=target.bottom-bounds.bottom+gap;
  });
@@ -209,6 +157,7 @@ export function closeQuickSheet(){
  if(el("movementDiscardDialog").open)el("movementDiscardDialog").close("cancel");
  qs.editId=null;document.body.style.overflow="";
  if(sheet.hidden)return;
+ categoryPicker.close();
  sheet.classList.remove("open","dragging");backdrop.classList.remove("open");sheet.style.transform="";
  if(sheet.contains(document.activeElement))document.activeElement.blur();
  sheetOpener?.focus({preventScroll:true});
@@ -250,44 +199,20 @@ async function quickDelete(){
 
 // Enganche de eventos y arranque de este apartado (lo llama js/app.js una sola vez).
 export function initQuickSheet(){
+ categoryPicker=createCategoryPicker("qs",{
+  onSearch:keepMovementFieldVisible,
+  onSelect:(selected,previous)=>{
+   const wasSuggested=qs.categorySuggested;
+   qs.categoryTouched=true;qs.categorySuggested=false;
+   if(selected!==previous||wasSuggested)updateQsInvest(true);
+  },
+ });
  // Hoja rápida de alta, barra inferior con "+", filtro de periodo y filtros plegables
  [el("navAdd"),el("fabAdd")].forEach(b=>b.onclick=()=>currentPage==="split"?splitAddAction():openQuickSheet(null)); // en Gastos compartidos el «+» añade un gasto del grupo
  el("qsClose").onclick=requestCloseQuickSheet;el("sheetBackdrop").onclick=requestCloseQuickSheet;
  el("qsSave").onclick=()=>quickSave(false);el("qsSaveMore").onclick=()=>quickSave(true);el("qsDelete").onclick=quickDelete;
  el("qsType").onchange=()=>{qs.categoryTouched=false;qs.categorySuggested=false;renderQsCategories();applyCategorySuggestion();updateQuickAccountHint()};
  el("qsDesc").addEventListener("input",applyCategorySuggestion);
- el("qsCategoryToggle").onclick=()=>{
-  const open=el("qsCategoryOptions").hidden;
-  setQsCategoryOptionsOpen(open);
-  if(open)el("qsCategorySearch").focus({preventScroll:true});
- };
- el("qsCategorySearch").addEventListener("input",()=>{
-  filterQsCategoryOptions();
-  keepMovementFieldVisible();
- });
- el("qsCategoryPicker").addEventListener("keydown",event=>{
-  if(el("qsCategoryOptions").hidden||event.isComposing)return;
-  if(event.key==="Escape"){
-    event.preventDefault();
-    event.stopPropagation();
-    setQsCategoryOptionsOpen(false);
-    el("qsCategoryToggle").focus();
-  }
-  if(event.key==="ArrowDown"||event.key==="ArrowUp"){
-    const options=[...el("qsCategoryResults").querySelectorAll("button:not([hidden])")];
-    const index=options.indexOf(document.activeElement);
-    const next=index<0?(event.key==="ArrowDown"?0:options.length-1):index+(event.key==="ArrowDown"?1:-1);
-    event.preventDefault();
-    options[Math.max(0,Math.min(next,options.length-1))]?.focus();
-  }
-  if(event.key==="Enter"&&document.activeElement===el("qsCategorySearch")){
-    event.preventDefault();
-    el("qsCategoryResults").querySelector("button:not([hidden])")?.click();
-  }
- });
- document.addEventListener("click",event=>{
-  if(!el("qsCategoryOptions").hidden&&!el("qsCategoryPicker").contains(event.target))setQsCategoryOptionsOpen(false);
- });
  el("qsAccount").onchange=updateQuickAccountHint;el("qsTransfer").onchange=syncQuickTransfer;
  el("qsDate").addEventListener("change",syncQuickDateButtons);
  el("quickSheet").querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{

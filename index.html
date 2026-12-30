@@ -240,7 +240,7 @@
       <div class="panel">
         <div class="form-grid">
           <div><label>Tipo</label><select id="rType"><option>Gasto</option><option>Ingreso</option><option>Inversión</option></select></div>
-          <div><label>Categoría</label><select id="rCategory"></select></div>
+          <div class="category-picker" id="rCategoryPicker"></div>
           <div><label>Concepto</label><input id="rDescription" placeholder="Ej. Alquiler"></div>
           <div><label>Importe (€)</label><input id="rAmount" type="number" min="0" step="0.01"></div>
           <div id="rAccountWrap" hidden><label>Cuenta</label><select id="rAccount"></select></div>
@@ -592,21 +592,7 @@
       <label for="qsDesc">Concepto</label>
       <input id="qsDesc" list="qsDescList" placeholder="Ej. Supermercado" autocomplete="off"><datalist id="qsDescList"></datalist>
     </div>
-    <div class="movement-editor-wide movement-editor-category" id="qsCategoryPicker">
-      <span class="movement-editor-category-label" id="qsCategoryLabel">Categoría</span>
-      <input type="hidden" id="qsCategory">
-      <button type="button" id="qsCategoryToggle" aria-labelledby="qsCategoryLabel qsCategoryValue" aria-expanded="false" aria-controls="qsCategoryOptions">
-        <span id="qsCategoryValue"></span><svg class="ico sm" aria-hidden="true"><use href="#i-caret-right"/></svg>
-      </button>
-      <div id="qsCategoryOptions" role="group" aria-labelledby="qsCategoryLabel" hidden>
-        <div class="movement-category-search">
-          <label for="qsCategorySearch">Buscar categoría</label>
-          <input type="search" id="qsCategorySearch" placeholder="Nombre de la categoría" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-controls="qsCategoryResults">
-        </div>
-        <div id="qsCategoryResults"></div>
-        <p id="qsCategoryEmpty" role="status" hidden>No hay categorías que coincidan.</p>
-      </div>
-    </div>
+    <div class="movement-editor-wide category-picker" id="qsCategoryPicker"></div>
     <fieldset class="movement-editor-wide movement-editor-investment" id="qsInvest" hidden>
       <legend>Datos de la inversión</legend>
       <div><label for="qsAsset">Activo del patrimonio</label><select id="qsAsset"></select></div>

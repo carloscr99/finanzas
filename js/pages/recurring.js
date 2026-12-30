@@ -9,8 +9,9 @@ import { markDataUpdate, nowISO } from "../data/meta.js";
 import { appReady, currentUser, saveState, startupUpdatesPending, startupUpdatesRunning } from "../data/persistence.js";
 import { accountLabel, applyMovementEffects, linkFundEstimate, linkSavingsAccount, renderAccountSelect, resetAccountSelect } from "../data/portfolio.js";
 import { iconBtn } from "./movements.js";
+import { createCategoryPicker } from "../ui/category-picker.js";
 import { uiAlert, uiConfirm, uiError } from "../ui/dialogs.js";
-import { el, toast } from "../ui/dom.js";
+import { el, isMobile, toast } from "../ui/dom.js";
 import { catLabel } from "../ui/icon-picker.js";
 import { updateYearOptions } from "../ui/period.js";
 import { renderAll } from "../ui/render.js";
@@ -30,10 +31,23 @@ function repairRecurringDay(r){
  }
  return true;
 }
-export function updateRecurringCategories(){
- const type=el("rType").value,cats=state.categories.filter(c=>c.type===type).sort((a,b)=>a.name.localeCompare(b.name,"es")),cur=el("rCategory").value;
- el("rCategory").innerHTML=cats.length?cats.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}</option>`).join(""):`<option value="">Sin categorías</option>`;
- if(cur&&cats.some(c=>c.id===cur))el("rCategory").value=cur;
+let categoryPicker,categoryScrollFrame;
+export function updateRecurringCategories(selectedId,defaultToFirst=!editingRecurringId){
+ const type=el("rType").value,categories=state.categories.filter(c=>c.type===type).sort((a,b)=>a.name.localeCompare(b.name,"es"));
+ categoryPicker.render(categories,{selectedId,defaultToFirst});
+}
+function keepRecurringCategoriesVisible(){
+ if(!isMobile()||!categoryPicker.searching)return;
+ cancelAnimationFrame(categoryScrollFrame);
+ categoryScrollFrame=requestAnimationFrame(()=>{
+  if(!categoryPicker.searching||!el("page-recurring").classList.contains("active"))return;
+  const viewport=window.visualViewport;
+  const top=viewport?.offsetTop??0;
+  const navTop=document.querySelector(".mobile-nav").getBoundingClientRect().top;
+  const bottom=Math.min(top+(viewport?.height??window.innerHeight),navTop);
+  const delta=categoryPicker.scrollDelta(top,bottom);
+  if(delta)window.scrollBy({top:delta,behavior:"instant"});
+ });
 }
 
 // El mismo formulario sirve para crear y editar: con editingRecurringId se actualiza el recurrente en vez de añadir uno nuevo.
@@ -52,12 +66,15 @@ function addRecurring(){
 function editRecurring(id){
  const r=state.recurring.find(x=>x.id===id);if(!r)return;
  editingRecurringId=id;
- el("rType").value=r.type;updateRecurringCategories();el("rCategory").value=r.categoryId;el("rDescription").value=r.description;el("rAmount").value=r.amount;el("rFrequency").value=r.frequency;el("rStartDate").value=r.nextDate||"";el("rEndDate").value=r.endDate||"";
+ categoryPicker.close();
+ el("rType").value=r.type;updateRecurringCategories(r.categoryId);
+ el("rDescription").value=r.description;el("rAmount").value=r.amount;el("rFrequency").value=r.frequency;el("rStartDate").value=r.nextDate||"";el("rEndDate").value=r.endDate||"";
  renderAccountSelect("rAccount","rAccountWrap",r.accountId||"");
  el("rStartDateLabel").textContent="Próxima fecha";el("addRecurring").textContent="Guardar cambios";el("cancelRecurringEdit").hidden=false;
  el("page-recurring").scrollIntoView({behavior:"smooth",block:"start"});el("rDescription").focus({preventScroll:true});
 }
 function cancelRecurringEdit(){
+ categoryPicker.close();
  editingRecurringId=null;resetAccountSelect("rAccount");
  el("rDescription").value="";el("rAmount").value="";el("rEndDate").value="";
  el("rStartDateLabel").textContent="Primera fecha";el("addRecurring").textContent="Añadir recurrente";el("cancelRecurringEdit").hidden=true;
@@ -121,8 +138,11 @@ export function renderRecurring(){
 
 // Enganche de eventos y arranque de este apartado (lo llama js/app.js una sola vez).
 export function initRecurring(){
+ categoryPicker=createCategoryPicker("r",{onSearch:keepRecurringCategoriesVisible,emptyLabel:"Sin categorías"});
  el("rStartDate").value=todayISO();
- el("rType").onchange=updateRecurringCategories;
+ el("rType").onchange=()=>{categoryPicker.close();updateRecurringCategories(undefined,true)};
+ window.visualViewport?.addEventListener("resize",keepRecurringCategoriesVisible);
+ window.visualViewport?.addEventListener("scroll",keepRecurringCategoriesVisible);
  el("addRecurring").onclick=addRecurring;el("cancelRecurringEdit").onclick=cancelRecurringEdit;
  el("generateRecurring").onclick=()=>generateRecurring(true);
  setInterval(checkPendingRecurring,60000); // por si la app se queda abierta y cambia el día sin salir de ella
